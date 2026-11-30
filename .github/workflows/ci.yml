@@ -1,0 +1,105 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - giap
+      - deploy/railway-phase1
+  pull_request:
+    branches:
+      - main
+      - giap
+      - deploy/railway-phase1
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: Frontend (typecheck, build, test)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Verify resolver script LF and syntax
+        run: |
+          sh -n 19-railway-resolver.envsh
+          ! grep -q $'\r' 19-railway-resolver.envsh
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Typecheck and build
+        env:
+          VITE_IOT_HARDWARE_ENABLED: "false"
+        run: npm run build
+
+      - name: Run unit tests
+        run: npm test
+
+  backend:
+    name: Backend (prisma generate, tsc build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Generate Prisma Client
+        run: npm run prisma:generate
+
+      - name: Build TypeScript
+        run: npm run build
+
+  face-auth:
+    name: Face Auth (syntax & PAD artifact integrity)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: face_auth
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Python syntax check
+        run: |
+          python -m compileall -q \
+            api_service.py config.py remote_extraction.py vision_pipeline.py \
+            alignment database detection enrollment face_login recognition tracking antispoof
+
+      - name: Verify PAD ONNX checksum matches runtime JSON
+        run: |
+          python - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+
+          cfg = json.loads(Path("antispoof/models/R7_SC_FULL_pi_final_conservative_runtime.json").read_text(encoding="utf-8"))
+          actual = hashlib.sha256(Path("antispoof/models/R7_SC_FULL_crop15.onnx").read_bytes()).hexdigest()
+          expected = cfg.get("model_sha256")
+          assert actual == expected, f"PAD SHA-256 mismatch: {actual} != {expected}"
+          print("PAD SHA-256 OK:", actual)
+          PY

@@ -1,0 +1,46 @@
+# syntax=docker/dockerfile:1
+FROM python:3.11-slim-bookworm
+RUN apt-get update && apt-get install -y --no-install-recommends build-essential libgl1 libglib2.0-0 && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY requirements.txt requirements-api-constraints.txt ./
+RUN pip install --no-cache-dir cython setuptools wheel && pip install --no-cache-dir --no-build-isolation -r requirements.txt -c requirements-api-constraints.txt
+
+RUN python - <<'PY'
+import hashlib
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from urllib.request import urlretrieve
+from zipfile import ZipFile
+
+target = Path("/root/.insightface/models/buffalo_s")
+url = "https://github.com/deepinsight/insightface/releases/download/model-zoo/buffalo_s.zip"
+expected = "d85a87f503f691807cd8bb97128bdf7a0660326cd9cd02657127fa978bab8b5e"
+with TemporaryDirectory() as tmp:
+    archive = Path(tmp) / "buffalo_s.zip"
+    urlretrieve(url, archive)
+    with archive.open("rb") as stream:
+        if hashlib.file_digest(stream, "sha256").hexdigest() != expected:
+            raise SystemExit("Unexpected buffalo_s SHA-256")
+    with ZipFile(archive) as models:
+        target.mkdir(parents=True, exist_ok=True)
+        for name in ("det_500m.onnx", "w600k_mbf.onnx"):
+            members = [item for item in models.namelist() if Path(item).name == name]
+            if len(members) != 1:
+                raise SystemExit(f"Expected exactly one {name}")
+            (target / name).write_bytes(models.read(members[0]))
+PY
+
+COPY config.py api_service.py remote_extraction.py vision_pipeline.py ./
+COPY alignment ./alignment
+COPY database ./database
+COPY detection ./detection
+COPY enrollment ./enrollment
+COPY recognition ./recognition
+COPY tracking ./tracking
+COPY face_login ./face_login
+COPY antispoof/*.py ./antispoof/
+COPY antispoof/models/R7_SC_FULL_pi_final_conservative_runtime.json /app/login-models/
+COPY antispoof/models/R7_SC_FULL_crop15.onnx /app/login-models/
+ENV PYTHONUNBUFFERED=1
+EXPOSE 5000
+CMD ["python", "-m", "uvicorn", "api_service:app", "--host", "::", "--port", "5000"]

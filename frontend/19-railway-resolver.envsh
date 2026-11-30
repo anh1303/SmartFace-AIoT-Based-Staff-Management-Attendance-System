@@ -1,0 +1,25 @@
+#!/bin/sh
+# Sourced by the Nginx entrypoint. Do not change its shell options.
+if ! printf '%s\n' "${BACKEND_UPSTREAM:-}" | awk '
+    NR == 1 && /^[A-Za-z0-9][A-Za-z0-9.-]*:[0-9]+$/ {
+        split($0, parts, ":")
+        valid = (parts[2] + 0 >= 1 && parts[2] + 0 <= 65535)
+    }
+    END { exit !(NR == 1 && valid) }
+'; then
+    echo "BACKEND_UPSTREAM must be host:port, without scheme or path" >&2
+    exit 1
+fi
+
+BACKEND_DNS_RESOLVERS=$(awk '
+    $1 == "nameserver" {
+        printf "%s%s", sep, ($2 ~ /:/ ? "[" $2 "]" : $2)
+        sep = " "
+    }
+' /etc/resolv.conf) || exit 1
+
+if [ -z "$BACKEND_DNS_RESOLVERS" ]; then
+    echo "No DNS resolver found in /etc/resolv.conf" >&2
+    exit 1
+fi
+export BACKEND_DNS_RESOLVERS

@@ -42,7 +42,9 @@ Các ví dụ dùng `npm`; trên PowerShell bị chặn `npm.ps1`, dùng `npm.cm
 
 Xem [stack local](docs/tutorial/deployment/run_full_stack.md), [stack dùng database cloud](docs/tutorial/deployment/run_cloud_stack.md) và [ThingsBoard/Pi](docs/tutorial/thingsboard/THINGSBOARD_PI_SETUP.md).
 
-`docker-compose.phase1.yml` là stack riêng cho web/backend/Face Auth. Dùng cùng override `docker-compose.phase1.local-https.yml` hoặc `docker-compose.phase1.oci.yml`, với mẫu `.env.phase1.local.example` hoặc `.env.phase1.oci.example`. Không ghép base này với stack local/cloud/IoT khác.
+`docker-compose.phase1.yml` là stack riêng để chạy web, backend và Face Auth ở local. Dùng cùng `docker-compose.phase1.local-https.yml` và mẫu `.env.phase1.local.example` để chạy HTTPS local.
+
+Xem [kế hoạch triển khai Railway](docs/superpowers/plans/2026-11-26-railway-web-backend-face-auth.md) để chuẩn bị đưa frontend, backend và Face Auth lên Railway với Neon.
 
 ## Kiểm tra
 

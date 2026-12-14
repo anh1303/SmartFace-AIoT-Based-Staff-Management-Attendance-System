@@ -8,7 +8,6 @@ face_auth/pad_captures*
 !.env.compose.example
 !.env.iot.example
 !.env.phase1.local.example
-!.env.phase1.oci.example
 !/scripts/realtime/.env.simulator.example
 *.pem
 *.key

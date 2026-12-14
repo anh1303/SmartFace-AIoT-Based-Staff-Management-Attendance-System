@@ -3,7 +3,6 @@
 # Hardware services (Pi, ThingsBoard, Mosquitto/MQTT, MediaMTX) are intentionally excluded in Phase 1.
 # Use with an explicit override:
 #   Local HTTPS: -f docker-compose.phase1.yml -f docker-compose.phase1.local-https.yml
-#   OCI HTTPS:   -f docker-compose.phase1.yml -f docker-compose.phase1.oci.yml
 x-logging: &phase1-logging
   driver: json-file
   options:
@@ -61,7 +60,7 @@ services:
       ATTENDANCE_ALERTS_INTERVAL_MS: ${PHASE1_ATTENDANCE_ALERTS_INTERVAL_MS:-900000}
       FACE_AUTH_URL: http://face-auth:5000
       FACE_AUTH_MODEL_VERSION: ${PHASE1_FACE_MODEL_PACK:-buffalo_s}
-      CORS_ORIGIN: ${PHASE1_CORS_ORIGIN:?Set PHASE1_CORS_ORIGIN in .env.phase1.local or .env.phase1.oci}
+      CORS_ORIGIN: ${PHASE1_CORS_ORIGIN:?Set PHASE1_CORS_ORIGIN in .env.phase1.local}
     healthcheck:
       test:
         - CMD

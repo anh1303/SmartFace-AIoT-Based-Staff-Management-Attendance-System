@@ -42,17 +42,7 @@ export function resolveDefaultWhepUrl(params?: {
 
 export const WebRTCPlayer: React.FC<WebRTCPlayerProps> = (props) => {
   const { role } = useAuth();
-  if (role !== 'admin') return null;
-  if (!config.iotHardwareEnabled) {
-    return (
-      <div
-        role="status"
-        className="p-4 rounded-xl bg-slate-50 dark:bg-[#13162b]/60 border border-slate-200/80 dark:border-[#21264b] text-xs text-slate-600 dark:text-slate-300"
-      >
-        Luồng camera cổng trực tiếp (Pi/MediaMTX) thuộc phạm vi Đợt 2 và đang tắt ở Đợt 1. Camera đăng nhập khuôn mặt trên trình duyệt vẫn hoạt động bình thường.
-      </div>
-    );
-  }
+  if (role !== 'admin' || !config.iotHardwareEnabled) return null;
   return <AdminWebRTCPlayer {...props}/>;
 };
 
@@ -281,7 +271,8 @@ const AdminWebRTCPlayer: React.FC<WebRTCPlayerProps> = ({
       // Lưu lại Location Header để giải phóng phiên (WHEP RFC session termination)
       const locationHeader = res.headers.get('Location');
       if (locationHeader) {
-        sessionUrlRef.current = new URL(locationHeader, streamUrl).toString();
+        const endpoint = new URL(streamUrl, window.location.href);
+        sessionUrlRef.current = new URL(locationHeader, endpoint).toString();
       }
 
       const answerSdp = await res.text();

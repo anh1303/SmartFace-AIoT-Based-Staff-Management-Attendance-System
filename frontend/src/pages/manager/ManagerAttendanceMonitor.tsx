@@ -122,7 +122,8 @@ export const ManagerAttendanceMonitor: React.FC = () => {
     departmentFilter,
   });
 
-  const { devices, isError: isDevicesError } = useDevices(role === 'admin' && config.iotHardwareEnabled);
+  const showHardware = role === 'admin' && config.iotHardwareEnabled;
+  const { devices, isError: isDevicesError } = useDevices(showHardware);
   const { isDateLocked, toggleLockAsync, isLoading: locksLoading, isError: locksError, refetch: refetchLocks } = useAttendanceLocks();
   // useAttendanceSummaries lấy đúng khoảng ngày đang xem [startDate, endDate]
   const { customOvertimeMap, customLateEarlyMap, workingHoursMap, summaryMap, adjustAttendance, unlockEmployeeAttendance, refetch: refetchSummaries, isLoading: summariesLoading, isError: summariesError } = useAttendanceSummaries(startDate, endDate);
@@ -366,11 +367,11 @@ export const ManagerAttendanceMonitor: React.FC = () => {
         </div>
       )}
 
-      {role === 'admin' && <DeviceStatusCards devices={devices} isError={isDevicesError} />}
+      {showHardware && <DeviceStatusCards devices={devices} isError={isDevicesError} />}
 
       {/* AIoT Realtime Gate Camera & Live Events Section */}
-      <div className={role === 'admin' ? 'grid grid-cols-1 lg:grid-cols-3 gap-6 items-start' : ''}>
-        {role === 'admin' && <div className="lg:col-span-2">
+      <div className={showHardware ? 'grid grid-cols-1 lg:grid-cols-3 gap-6 items-start' : ''}>
+        {showHardware && <div className="lg:col-span-2">
           <WebRTCPlayer
             deviceId="PI4_FRONT_GATE"
             deviceName="Cổng Kiểm Soát — Raspberry Pi 4 Edge AI"

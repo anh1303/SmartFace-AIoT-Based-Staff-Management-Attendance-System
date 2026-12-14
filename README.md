@@ -12,7 +12,7 @@
 [![Raspberry Pi](https://img.shields.io/badge/Edge%20AIoT-Raspberry%20Pi-C51A4A?logo=raspberrypi&logoColor=white)](https://www.raspberrypi.com/)
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](https://www.docker.com/)
 
-[Tính năng](#-tính-năng-nổi-bật) · [Kiến trúc](#-kiến-trúc-hệ-thống) · [Cấu trúc dự án](#-cấu-trúc-dự-án) · [Cài đặt nhanh](#-cài-đặt--chạy-phát-triển) · [Docker & Triển khai](#-docker--triển-khai)
+[Tính năng](#tính-năng-nổi-bật) · [Kiến trúc](#kiến-trúc-hệ-thống) · [Cấu trúc dự án](#cấu-trúc-dự-án) · [Cài đặt nhanh](#cài-đặt--chạy-phát-triển) · [Docker & Triển khai](#docker--triển-khai)
 
 </div>
 
@@ -82,27 +82,17 @@ flowchart LR
 
 ## Cấu trúc dự án
 
-```text
-SmartFace-AIoT-Based-Staff-Management-Attendance-System/
-├── frontend/             # Ứng dụng web React + TypeScript + Vite (Public, Admin, Manager, Employee)
-├── backend/              # API nghiệp vụ Express + Prisma (Nhân sự, Ca làm, Chấm công, Lương, Realtime)
-├── face_auth/            # Dịch vụ Python FastAPI xử lý nhận diện khuôn mặt & chống giả mạo (PAD)
-├── hardware/             # Mã nguồn thiết bị Raspberry Pi (Camera, cảm biến, kết nối HTTP/ThingsBoard)
-├── docs/                 # Tài liệu quy định nghiệp vụ, kiến trúc, hướng dẫn triển khai
-├── thingsboard_config/   # Cấu hình rule chain & dashboard cho ThingsBoard
-├── scripts/              # Script hỗ trợ phát triển & vận hành
-└── docker-compose*.yml   # Các cấu hình Docker Compose cho local, HTTPS, cloud và IoT
-```
-
-### Tài liệu chi tiết từng thành phần
-
-| Thư mục | Vai trò | Hướng dẫn |
+| Thư mục / Tệp | Vai trò | Tài liệu |
 | --- | --- | --- |
-| `frontend/` | Giao diện trang giới thiệu, chính sách, quản trị và nhân viên | [frontend/README.md](frontend/README.md) |
-| `backend/` | Nghiệp vụ nhân sự, công, ca, lương, phân quyền và realtime | [backend/README.md](backend/README.md) |
-| `face_auth/` | API sinh trắc học khuôn mặt và chống giả mạo (PAD) | [face_auth/README.md](face_auth/README.md) |
-| `hardware/` | Camera, cảm biến và giao tiếp thiết bị trên Raspberry Pi | [hardware/README.md](hardware/README.md) |
-| `docs/` | Quy định nghiệp vụ, kiến trúc và tài liệu vận hành | [docs/README.md](docs/README.md) |
+| `frontend/` | Ứng dụng web React + TypeScript + Vite (Public, Admin, Manager, Employee) | [frontend/README.md](frontend/README.md) |
+| `backend/` | API nghiệp vụ Express + Prisma (Nhân sự, Ca làm, Chấm công, Lương, Realtime) | [backend/README.md](backend/README.md) |
+| `face_auth/` | Dịch vụ Python FastAPI nhận diện khuôn mặt & chống giả mạo (PAD) | [face_auth/README.md](face_auth/README.md) |
+| `hardware/` | Mã nguồn thiết bị Raspberry Pi (Camera, cảm biến, kết nối HTTP/ThingsBoard) | [hardware/README.md](hardware/README.md) |
+| `docs/` | Quy định nghiệp vụ, kiến trúc và hướng dẫn triển khai | [docs/README.md](docs/README.md) |
+| `thingsboard_config/` | Rule chain và dashboard cấu hình cho ThingsBoard IoT | — |
+| `scripts/` | Script hỗ trợ phát triển & vận hành | — |
+| `run.bat` / `run.sh` | Script quản lý và khởi chạy nhanh toàn hệ thống (Windows / macOS / Linux) | — |
+| `docker-compose*.yml` | Cấu hình Docker Compose cho local, HTTPS, cloud và IoT | — |
 
 ---
 
@@ -118,7 +108,28 @@ SmartFace-AIoT-Based-Staff-Management-Attendance-System/
 > [!NOTE]
 > Cài đặt dependencies riêng cho từng thành phần theo manifest/lockfile của thư mục đó. Prisma CLI và schema nằm tại `backend/` — mọi lệnh Prisma cần chạy trong thư mục `backend/`. Trên Windows PowerShell nếu bị chặn `npm.ps1`, hãy dùng `npm.cmd`.
 
-### Các bước khởi chạy cục bộ
+### Chạy nhanh toàn bộ dự án (Khuyến nghị)
+
+Dự án tích hợp sẵn script quản lý tương tác cho phép cài đặt, migrate database và khởi chạy đồng thời **Backend + Frontend + Face Auth**:
+
+```bash
+# Windows (PowerShell / CMD)
+.\run.bat
+
+# macOS / Linux
+chmod +x run.sh
+./run.sh
+```
+
+Menu hỗ trợ chọn nhanh:
+- `[1]` Chạy toàn bộ (Backend, Frontend, Face Auth) với Cloud DB *(mặc định)*
+- `[2]` Chạy toàn bộ kèm Docker Database Local (PostgreSQL + pgAdmin)
+- `[3]` / `[4]` / `[5]` Chạy riêng từng thành phần (Backend, Frontend, Docker DB)
+- `[6]` Cài đặt dependencies · `[7]` Prisma Generate & Migrate · `[8]` Mở Prisma Studio (`localhost:5555`)
+
+### Chạy thủ công từng thành phần
+
+Nếu muốn tự chạy riêng lẻ từng dịch vụ, xem hướng dẫn chi tiết trong README của từng thư mục:
 
 1. **Backend**: Cài dependencies, tạo `.env`, cấu hình PostgreSQL và chạy migrations theo [backend/README.md](backend/README.md).
 2. **Face Auth** *(nếu dùng tính năng khuôn mặt)*: Cài môi trường Python và khởi chạy FastAPI theo [face_auth/README.md](face_auth/README.md).
@@ -162,7 +173,19 @@ Chi tiết các bộ test của từng dịch vụ nằm trong README tương �
 
 ---
 
+### Dữ liệu mẫu (Seed Data)
+
+Để khởi tạo nhanh dữ liệu mẫu phục vụ kiểm thử và demo (tài khoản, phòng ban, ca làm, chấm công), xem hướng dẫn tại [backend/prisma/seeds/README-SEED.md](backend/prisma/seeds/README-SEED.md).
+
+---
+
 ## Lưu ý bảo mật
 
 - **Không commit** tệp `.env`, khóa bí mật (JWT secret, API key) hoặc dữ liệu sinh trắc học thật lên kho mã nguồn.
 - Sử dụng các tệp mẫu (`.env.*.example`) để cấu hình cho từng môi trường phát triển và triển khai.
+
+---
+
+<div align="center">
+  <sub>SmartFace AIoT — Dự án PBL6 · Hệ thống Quản lý Nhân sự & Chấm công Thông minh</sub>
+</div>

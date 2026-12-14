@@ -53,11 +53,17 @@ function safeUser(user: {
   }
 }
 
-const tokenFor = (user: ReturnType<typeof safeUser>, tokenVersion: number = 1, method: 'pwd' | 'face' = 'pwd') => {
+const tokenFor = (
+  user: ReturnType<typeof safeUser>,
+  tokenVersion: number = 1,
+  method: 'pwd' | 'face' = 'pwd',
+  rememberMe = false,
+) => {
   // Profile images belong in API responses; embedding them can exceed browser cookie limits.
   const { avatar: _avatar, ...claims } = user
-  return jwt.sign({ ...claims, tv: tokenVersion, amr: [method] }, env.JWT_SECRET,
-    { expiresIn: method === 'face' ? '30m' : env.JWT_EXPIRES_IN as jwt.SignOptions['expiresIn'] })
+  const expiresIn: jwt.SignOptions['expiresIn'] =
+    method === 'face' ? '30m' : rememberMe ? '7d' : (env.JWT_EXPIRES_IN as jwt.SignOptions['expiresIn'])
+  return jwt.sign({ ...claims, tv: tokenVersion, amr: [method] }, env.JWT_SECRET, { expiresIn })
 }
 
 export async function assertFaceSession(amr: unknown, employeeId: string | null | undefined, role: string) {
@@ -68,8 +74,10 @@ export async function assertFaceSession(amr: unknown, employeeId: string | null 
 }
 
 export async function createFaceSession(employeeId: string) {
-  const user = await prisma.user.findFirst({ where: { employees: { id: employeeId } },
-    include: { roles: true, employees: { include: { department: true, position: true } } } })
+  const user = await prisma.user.findFirst({
+    where: { employees: { id: employeeId } },
+    include: { roles: true, employees: { include: { department: true, position: true } } }
+  })
   const profile = user?.profile && typeof user.profile === 'object' ? user.profile as Record<string, unknown> : {}
   if (!user?.is_active || user.employees?.status !== 'ACTIVE') {
     throw AppError.unauthorized('Không thể xác thực khuôn mặt. Vui lòng thử lại hoặc đăng nhập bằng mật khẩu.')
@@ -80,8 +88,10 @@ export async function createFaceSession(employeeId: string) {
 }
 
 export async function passwordSession(userId: string, password: string) {
-  const user = await prisma.user.findUnique({ where: { id: userId },
-    include: { roles: true, employees: { include: { department: true, position: true } } } })
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    include: { roles: true, employees: { include: { department: true, position: true } } }
+  })
   if (!user?.is_active || !(await bcrypt.compare(password, user.passwordHash))
     || (user.employees && ['INACTIVE', 'TERMINATED'].includes(user.employees.status))) {
     throw AppError.unauthorized('Mật khẩu không đúng hoặc tài khoản không còn hoạt động.')
@@ -144,7 +154,7 @@ export async function login(input: z.infer<typeof loginSchema>) {
   const profileData = (user.profile && typeof user.profile === 'object') ? (user.profile as Record<string, unknown>) : {}
   const currentTv = typeof profileData.token_version === 'number' ? profileData.token_version : 1
   const safe = safeUser(user)
-  return { user: safe, accessToken: tokenFor(safe, currentTv) }
+  return { user: safe, accessToken: tokenFor(safe, currentTv, 'pwd', Boolean(input.rememberMe)) }
 }
 
 export async function me(userId: string) {
@@ -205,12 +215,12 @@ export async function register(input: z.infer<typeof registerSchema>) {
 
   return prisma.$transaction(async (tx) => {
     const employee = await createEmployee({
-        employee_code: finalCode,
-        full_name: input.name,
-        email: input.email,
-        positionId: posId,
-        departmentId: deptId,
-      }, tx)
+      employee_code: finalCode,
+      full_name: input.name,
+      email: input.email,
+      positionId: posId,
+      departmentId: deptId,
+    }, tx)
 
     const user = await tx.user.create({
       data: {
@@ -368,15 +378,15 @@ export type ActiveSessionSocketScope = {
 
 export type ActiveSessionResult =
   | {
-      ok: true
-      claims: ActiveSessionClaims
-      authUser: ActiveAuthUser
-      socketScope: ActiveSessionSocketScope
-    }
+    ok: true
+    claims: ActiveSessionClaims
+    authUser: ActiveAuthUser
+    socketScope: ActiveSessionSocketScope
+  }
   | {
-      ok: false
-      reason: ActiveSessionFailureReason
-    }
+    ok: false
+    reason: ActiveSessionFailureReason
+  }
 
 /**
  * Đánh giá toàn bộ chính sách phiên (active, nhân viên, phiên khuôn mặt, token_version, password_changed_at)
@@ -682,4 +692,4 @@ export async function findActiveAlertRecipients(tx?: Prisma.TransactionClient): 
     status: u.employees?.status ?? null,
   }))
 }
-
+

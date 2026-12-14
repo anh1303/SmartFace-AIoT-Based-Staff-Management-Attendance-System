@@ -82,10 +82,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const [currentUser, setCurrentUser] = useState<UserSession | null>(() => {
     try {
-      // Dọn sạch localStorage tồn đọng để không tự động đăng nhập khi mở lại
-      localStorage.removeItem('userSession');
+      // Never retain raw JWT tokens in localStorage; authentication uses HttpOnly cookies.
       localStorage.removeItem('token');
-      const saved = sessionStorage.getItem('userSession');
+      const saved = sessionStorage.getItem('userSession') || localStorage.getItem('userSession');
       const parsed = saved ? JSON.parse(saved) : null;
       globalCurrentUsername = parsed?.username || '';
       return parsed;
@@ -120,7 +119,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           bumpGlobalSession(session);
           setCurrentUser(session);
           setSessionId(globalSessionId);
-          sessionStorage.setItem('userSession', JSON.stringify(session));
+          const targetStorage = localStorage.getItem('userSession') ? localStorage : sessionStorage;
+          targetStorage.setItem('userSession', JSON.stringify(session));
         } else {
           // If cookie verification fails or expires, clear stale session
           bumpGlobalSession(null);

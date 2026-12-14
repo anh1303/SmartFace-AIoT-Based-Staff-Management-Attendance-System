@@ -74,7 +74,7 @@ export async function demoRequest<T>(endpoint: string, options: RequestInit = {}
     const body = typeof options.body === 'string' ? JSON.parse(options.body) : {};
     const ok = (data: unknown): ApiResponse<T> => ({ success: true, data: structuredClone(data) as T });
     const fail = (message: string): never => { throw new Error(message); };
-    if (path === '/api/auth/me')
+    if (path === '/api/auth/me' || path === '/api/auth/session')
         return ok(user());
     if (path === '/api/auth/login') {
         const role = String(body.identifier).replace('demo-', '');

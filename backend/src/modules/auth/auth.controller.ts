@@ -52,6 +52,11 @@ export const me = async (req: Request, res: Response) => {
   successResponse(res, await service.me(req.user.id), 'Current user profile');
 };
 
+export const session = async (req: Request, res: Response) => {
+  if (req.user) return me(req, res);
+  successResponse(res, null);
+};
+
 export const register = async (req: Request, res: Response) => {
   const result = await service.register(registerSchema.parse(req.body));
   res.cookie('token', result.accessToken, getCookieOptions());

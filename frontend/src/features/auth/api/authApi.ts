@@ -94,9 +94,9 @@ export async function logoutApi(signal?: AbortSignal): Promise<void> {
   await apiFetch('/api/auth/logout', { method: 'POST', signal });
 }
 
-export async function meApi(): Promise<UserSession | null> {
+export async function meApi({ allowGuest = false } = {}): Promise<UserSession | null> {
   try {
-    const res = await apiFetch('/api/auth/me');
+    const res = await apiFetch(allowGuest ? '/api/auth/session' : '/api/auth/me');
     if (res.success && res.data) {
       const user = res.data;
       const roleName = (user.role_name || user.role || '').toUpperCase();
@@ -126,8 +126,8 @@ export async function meApi(): Promise<UserSession | null> {
         avatar: user.avatar || '',
       };
     }
-  } catch {
-    // Cookie invalid or not present
+  } catch (error) {
+    if (allowGuest) throw error;
   }
   return null;
 }

@@ -24,6 +24,23 @@ vi.mock('../../config/database.js', () => {
 })
 
 describe('Integration & Security Test (API, Authorization & Error Handling)', () => {
+  it('returns an uncached guest session while keeping the profile endpoint protected', async () => {
+    const session = await request(app).get('/api/auth/session')
+    expect(session.status).toBe(200)
+    expect(session.headers['cache-control']).toBe('no-store')
+    expect(session.body).toMatchObject({ success: true, data: null })
+    expect((await request(app).get('/api/auth/me')).status).toBe(401)
+  })
+
+  it('returns the current profile for a valid session cookie and rejects invalid cookies', async () => {
+    const token = jwt.sign({ id: 'user-emp-1', role: 'EMPLOYEE', username: 'employee1' }, env.JWT_SECRET)
+    const session = await request(app).get('/api/auth/session').set('Cookie', `token=${token}`)
+    expect(session.status).toBe(200)
+    expect(session.body.data.username).toBe('employee1')
+    const invalid = await request(app).get('/api/auth/session').set('Cookie', 'token=invalid')
+    expect(invalid.status).toBe(401)
+  })
+
   it('GET /health trả về 200 và thông tin hệ thống hoạt động bình thường', async () => {
     const res = await request(app).get('/health')
     expect(res.status).toBe(200)

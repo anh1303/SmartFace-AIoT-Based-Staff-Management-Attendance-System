@@ -113,7 +113,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     let isMounted = true;
 
     // Validate session on mount via HttpOnly cookie (Do not blindly trust storage)
-    meApi()
+    meApi({ allowGuest: true })
       .then(session => {
         if (!isMounted) return;
         if (session) {

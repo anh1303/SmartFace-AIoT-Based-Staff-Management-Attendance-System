@@ -2,7 +2,7 @@ import { inquiryRouter } from './inquiry.routes.js';
 import { profileRouter } from './profile.routes.js';
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
-import { authenticate } from '../../middlewares/auth.middleware.js';
+import { authenticate, authenticateOptional } from '../../middlewares/auth.middleware.js';
 import { authorize } from '../../middlewares/rbac.middleware.js';
 import { asyncHandler } from '../../middlewares/asyncHandler.js';
 import * as controller from './auth.controller.js';
@@ -35,6 +35,10 @@ authRouter.post('/login', loginLimiter, asyncHandler(controller.login));
 authRouter.post('/logout', controller.logout);
 authRouter.use('/face-login', faceLoginRouter);
 authRouter.get('/me', authenticate, asyncHandler(controller.me));
+authRouter.get('/session', (_req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+}, authenticateOptional, asyncHandler(controller.session));
 authRouter.post('/register', authenticate, authorize('ADMIN'), asyncHandler(controller.register));
 
 authRouter.use(profileRouter);

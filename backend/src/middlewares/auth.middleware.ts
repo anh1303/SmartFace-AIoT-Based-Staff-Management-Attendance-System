@@ -27,9 +27,12 @@ declare global {
   }
 }
 
-export async function authenticate(req: Request, res: Response, next: NextFunction) {
+async function authenticateRequest(req: Request, res: Response, next: NextFunction, allowGuest: boolean) {
   const token = req.cookies?.token || req.headers.authorization?.replace(/^Bearer\s+/i, '')
-  if (!token) return next(new AppError(401, 'Authentication token is required'))
+  if (!token) {
+    if (allowGuest) return next()
+    return next(new AppError(401, 'Authentication token is required'))
+  }
   try {
     req.user = await verifyAndLoadActiveUser(token)
     next()
@@ -41,3 +44,9 @@ export async function authenticate(req: Request, res: Response, next: NextFuncti
     next(new AppError(401, 'Invalid or expired token'))
   }
 }
+
+export const authenticate = (req: Request, res: Response, next: NextFunction) =>
+  authenticateRequest(req, res, next, false)
+
+export const authenticateOptional = (req: Request, res: Response, next: NextFunction) =>
+  authenticateRequest(req, res, next, true)

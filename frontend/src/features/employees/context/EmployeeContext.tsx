@@ -28,7 +28,8 @@ export const EmployeeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     };
   }, []);
 
-  const employeesHook = useEmployees(Boolean(currentUser) && !isInitializing && dataConsumers > 0);
+  const canListEmployees = currentUser?.role === 'admin' || currentUser?.role === 'manager';
+  const employeesHook = useEmployees(canListEmployees && !isInitializing && dataConsumers > 0);
 
   const value = useMemo<EmployeeContextType>(() => ({
     employees: employeesHook.employees,

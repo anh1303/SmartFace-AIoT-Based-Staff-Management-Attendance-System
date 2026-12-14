@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Bell, CalendarClock, CalendarCheck, Clock, LayoutDashboard, ScanFace, Timer, UserX, Wallet } from 'lucide-react';
 import { PageHeaderBanner } from '../../components/common';
 import { useAuth } from '@/features/auth';
-import { useEmployeeContext } from '@/features/employees';
+import { useOwnEmployeeProfile } from '@/features/employees';
 import { usePayrollContext } from '@/features/payrolls';
 import { useShiftContext } from '@/features/schedules';
 import { api } from '../../api/client';
@@ -14,11 +14,11 @@ import { money, quantity, shiftNames } from './employeePresentation';
 
 export const EmployeeDashboard: React.FC = () => {
   const { currentUser } = useAuth();
-  const { employees } = useEmployeeContext();
   const { payroll, isLoadingPayroll, payrollError } = usePayrollContext();
   const shifts = useShiftContext();
   const employeeId = currentUser?.employee_id;
-  const employee = employeeId ? employees.find(e => e.employee_id === employeeId || e.id === employeeId) : undefined;
+  const { data: ownProfile } = useOwnEmployeeProfile(employeeId);
+  const employee = ownProfile;
   const overview = useEmployeeOverview(employeeId);
   const notifications = useQuery({
     queryKey: ['employeeNotifications', employeeId], enabled: !!employeeId,

@@ -1,21 +1,13 @@
 import React from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { Fingerprint, ScanFace, ShieldCheck } from 'lucide-react';
 import { useAuth } from '@/features/auth';
-import { api } from '../../api/client';
-import type { Employee } from '@/features/employees';
+import { useOwnEmployeeProfile } from '@/features/employees';
 import { PageHeaderBanner } from '../../components/common';
 
 export const EmployeeBiometrics: React.FC = () => {
   const { currentUser } = useAuth();
   const employeeId = currentUser?.employee_id;
-  const profile = useQuery({ queryKey: ['ownEmployeeProfile', employeeId], enabled: !!employeeId,
-    queryFn: async () => {
-      const res = await api.get<Employee>(`/api/employees/${encodeURIComponent(employeeId!)}`);
-      if (!res.success || !res.data) throw new Error(res.message || 'Không tải được trạng thái sinh trắc học');
-      return res.data;
-    },
-  });
+  const profile = useOwnEmployeeProfile(employeeId);
   return <div className="sf-employee-page space-y-5">
     <PageHeaderBanner icon={<span className="sf-employee-title-icon"><ScanFace size={22}/></span>} title="Sinh trắc học"/>
     {!employeeId ? <p className="sf-empty">Chưa có hồ sơ nhân viên liên kết.</p> : profile.isPending ? <p role="status">Đang tải trạng thái sinh trắc học…</p> : profile.isError ? <p role="alert" className="sf-feedback error">{profile.error.message} <button className="underline" onClick={() => void profile.refetch()}>Thử lại</button></p> : <section className="sf-panel px-5 divide-y divide-slate-200 dark:divide-slate-700">{[

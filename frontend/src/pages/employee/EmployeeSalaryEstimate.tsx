@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Wallet } from 'lucide-react';
 import { FilterSelect, PageHeaderBanner } from '../../components/common';
 import { useAuth } from '@/features/auth';
-import { useEmployeeContext } from '@/features/employees';
+import { useOwnEmployeeProfile } from '@/features/employees';
 import { usePayrollHistory } from '../../features/payrolls';
 import { PayslipBreakdown } from '../../features/payrolls';
 import { getTodayVNString } from '../../utils/dateUtils';
@@ -10,10 +10,10 @@ import { money, quantity } from './employeePresentation';
 
 export const EmployeeSalaryEstimate: React.FC = () => {
   const { currentUser } = useAuth();
-  const { employees } = useEmployeeContext();
   const employeeId = currentUser?.employee_id;
+  const { data: ownProfile } = useOwnEmployeeProfile(employeeId);
   const { data: payroll = [], isLoading: isLoadingPayroll, error: payrollError } = usePayrollHistory(employeeId || undefined);
-  const employee = employeeId ? employees.find(e => e.employee_id === employeeId || e.id === employeeId) : undefined;
+  const employee = ownProfile;
   const myPayrolls = employeeId ? payroll.filter(p => p.employee_id === employeeId || p.employee_id === employee?.id) : [];
   const currentPeriod = getTodayVNString().slice(0, 7);
   const [selectedPeriod, setSelectedPeriod] = useState(currentPeriod);

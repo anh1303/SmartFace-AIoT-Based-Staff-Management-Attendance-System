@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Clock } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/features/auth';
-import { useEmployeeContext } from '@/features/employees';
+import { useOwnEmployeeProfile } from '@/features/employees';
 import { EmployeeAttendanceTab } from '../components/EmployeeAttendanceTab';
 import { PageHeaderBanner } from '../../components/common';
 import { getTodayVNString } from '../../utils/dateUtils';
@@ -10,7 +10,6 @@ import type { Employee } from '@/features/employees';
 
 export const EmployeeAttendance: React.FC = () => {
   const { currentUser } = useAuth();
-  const { employees } = useEmployeeContext();
   const [params] = useSearchParams();
   const today = getTodayVNString();
   const [startDate, setStartDate] = useState(params.get('date') || `${today.slice(0, 7)}-01`);
@@ -19,8 +18,9 @@ export const EmployeeAttendance: React.FC = () => {
   const [attendanceTypeFilter, setAttendanceTypeFilter] = useState('ALL');
   const [attendanceStatusFilter, setAttendanceStatusFilter] = useState('ALL');
   const employeeId = currentUser?.employee_id;
+  const { data: ownProfile } = useOwnEmployeeProfile(employeeId);
   // The authenticated employee code is sufficient for scoped read queries while the profile loads.
-  const employee = employeeId ? employees.find(e => e.employee_id === employeeId || e.id === employeeId) || { employee_id: employeeId, full_name: currentUser?.full_name } as Employee : undefined;
+  const employee = employeeId ? ownProfile || { employee_id: employeeId, full_name: currentUser?.full_name } as Employee : undefined;
   const setQuickRange = (preset: 'today' | 'month' | 'all') => {
     const date = getTodayVNString();
     setQuickPreset(preset);

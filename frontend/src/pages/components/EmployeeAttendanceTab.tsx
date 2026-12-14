@@ -49,7 +49,7 @@ export const EmployeeAttendanceTab: React.FC<EmployeeAttendanceTabProps> = ({
   employeeAttendanceLogs: _employeeAttendanceLogs,
 }) => {
   const { workShifts } = useShiftContext();
-  const { employees } = useEmployeeContext();
+  const { employees } = useEmployeeContext({ loadData: !currentEmp });
   const fieldId = useId();
   const [logFilter, setLogFilter] = useState<AttendanceLogFilter>('ALL');
   const logsQuery = useAttendance({

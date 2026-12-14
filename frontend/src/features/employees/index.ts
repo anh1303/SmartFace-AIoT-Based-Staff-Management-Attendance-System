@@ -24,6 +24,7 @@ export * from './hooks/useDepartmentPositionManager';
 export * from './hooks/useDepartmentPositions';
 
 export * from './hooks/useEmployees';
+export * from './hooks/useOwnEmployeeProfile';
 
 // APIs
 export * from './api/employeeApi';

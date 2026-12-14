@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, CalendarDays, Clock } from 'lucide-react';
 import { useAuth } from '@/features/auth';
-import { useEmployeeContext } from '@/features/employees';
+import { useOwnEmployeeProfile } from '@/features/employees';
 import { useShifts } from '@/features/schedules';
 import { PageHeaderBanner } from '../../components/common';
 import { getTodayVNString } from '../../utils/dateUtils';
@@ -14,7 +14,6 @@ function monday(date: string) { return moveDate(date, -((new Date(`${date}T00:00
 
 export const EmployeeSchedule: React.FC = () => {
   const { currentUser, isInitializing } = useAuth();
-  const { employees } = useEmployeeContext();
   const today = getTodayVNString();
   const [selected, setSelected] = useState(today);
   const [view, setView] = useState<'week' | 'month'>('week');
@@ -31,7 +30,8 @@ export const EmployeeSchedule: React.FC = () => {
     if (container && day) container.scrollLeft += day.getBoundingClientRect().left - container.getBoundingClientRect().left - (container.clientWidth - day.clientWidth) / 2;
   }, [selected, view, isLoading]);
   const employeeId = currentUser?.employee_id;
-  const employee = employeeId ? employees.find(e => e.employee_id === employeeId || e.id === employeeId) : undefined;
+  const { data: ownProfile } = useOwnEmployeeProfile(employeeId);
+  const employee = ownProfile;
   const ownShifts = workShifts.filter(s => !!employeeId && (s.employee_id === employeeId || s.employee_id === employee?.id));
   const inPeriod = ownShifts.filter(s => view === 'week' ? s.date >= days[0] && s.date <= days[6] : s.date.slice(0, 7) === selected.slice(0, 7));
   const selectedShifts = ownShifts.filter(s => s.date === selected);

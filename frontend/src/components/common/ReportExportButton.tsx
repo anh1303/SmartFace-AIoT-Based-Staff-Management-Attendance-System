@@ -15,7 +15,7 @@ export function ReportExportButton({ onExport, disabled = false }: { onExport: (
     return () => { document.removeEventListener('mousedown', dismiss); document.removeEventListener('keydown', escape); };
   }, []);
   return <div className="relative w-fit" ref={root}>
-    <button type="button" disabled={disabled || exporting} aria-busy={exporting || undefined} aria-expanded={open} aria-haspopup="true" onClick={() => setOpen(!open)} className="h-10 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#0f1224] dark:hover:bg-[#1a1e3a] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-[#272d5a] text-xs font-semibold flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap">
+    <button type="button" disabled={disabled || exporting} aria-busy={exporting || undefined} aria-expanded={open} aria-haspopup="true" onClick={() => setOpen(!open)} className="sf-button h-10 px-4 rounded-xl text-xs whitespace-nowrap">
       <Download className="w-4 h-4 text-blue-600" /> {exporting ? 'Đang xuất…' : 'Xuất báo cáo'} <ChevronDown className="w-4 h-4" />
     </button>
     {open && <div className="absolute right-0 top-full mt-2 z-50 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-lg overflow-hidden">

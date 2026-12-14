@@ -71,9 +71,9 @@ export const Topbar: React.FC<{
           <Menu size={21} />
         </button>
         <nav aria-label="Đường dẫn" className="flex gap-2 items-center text-sm truncate">
-          <span className="text-slate-500">{group}</span>
-          <ChevronRight size={14} />
-          <span className="font-semibold">{pageLabel}</span>
+          <span className="font-bold text-[15px] text-[var(--text-main)]">{group}</span>
+          <ChevronRight size={15} />
+          <span className="font-normal">{pageLabel}</span>
         </nav>
       </div>
 

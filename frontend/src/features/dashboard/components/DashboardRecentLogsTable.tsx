@@ -69,7 +69,7 @@ export const DashboardRecentLogsTable: React.FC<DashboardRecentLogsTableProps> =
                           )}
                         </div>
                         <div className="min-w-0">
-                          <p className="font-semibold text-slate-900 dark:text-white truncate">
+                          <p className="font-bold text-slate-900 dark:text-white truncate">
                             {att.employee_name}
                           </p>
                           <p className="text-[10px] text-slate-400 font-mono truncate">

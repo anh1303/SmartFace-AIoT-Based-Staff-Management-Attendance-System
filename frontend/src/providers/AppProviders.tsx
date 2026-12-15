@@ -2,7 +2,7 @@ import React from 'react';
 import { BrowserRouter } from 'react-router-dom';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClient } from '../lib/queryClient';
-import { ErrorBoundary } from '../components/common/ErrorBoundary';
+import { ErrorBoundary } from '../components/common/feedback/ErrorBoundary';
 import { ThemeProvider } from '../context/ThemeContext';
 import { AppProvider } from '../context/AppContext';
 

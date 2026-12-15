@@ -1,10 +1,10 @@
-import { ActionButton } from '@/components/common/ActionFeedback';
+import { ActionButton } from '@/components/common/feedback/ActionFeedback';
 import React, { useRef, useState, useEffect } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/features/auth';
 import { ScanFace, LayoutDashboard, CalendarDays, Clock, User, FileText, Users, Banknote, Fingerprint, LogOut, ExternalLink, Server, X, BarChart3 } from 'lucide-react';
-import { useDialogFocus } from '../common/useDialogFocus';
-import { Avatar } from '../common/Avatar';
+import { useDialogFocus } from '../common/overlays/useDialogFocus';
+import { Avatar } from '../common/data-display/Avatar';
 import { config } from '../../config';
 export const Sidebar: React.FC<{
     isOpen: boolean;

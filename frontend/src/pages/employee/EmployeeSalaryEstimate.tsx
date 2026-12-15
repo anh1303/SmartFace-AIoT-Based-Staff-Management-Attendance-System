@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { Wallet } from 'lucide-react';
 import { FilterSelect, PageHeaderBanner } from '../../components/common';
 import { useAuth } from '@/features/auth';
@@ -16,9 +17,16 @@ export const EmployeeSalaryEstimate: React.FC = () => {
   const employee = ownProfile;
   const myPayrolls = employeeId ? payroll.filter(p => p.employee_id === employeeId || p.employee_id === employee?.id) : [];
   const currentPeriod = getTodayVNString().slice(0, 7);
-  const [selectedPeriod, setSelectedPeriod] = useState(currentPeriod);
+  const [searchParams] = useSearchParams();
+  const { key: locationKey } = useLocation();
+  const periodParam = searchParams.get('period');
+  const linkedPeriod = periodParam && /^\d{4}-(0[1-9]|1[0-2])$/.test(periodParam) ? periodParam : null;
+  const [selectedPeriod, setSelectedPeriod] = useState(linkedPeriod ?? currentPeriod);
+  useEffect(() => {
+    if (linkedPeriod) setSelectedPeriod(linkedPeriod);
+  }, [linkedPeriod, locationKey]);
   const record = myPayrolls.find(p => (p.period || p.payroll_period) === selectedPeriod);
-  const periods = Array.from(new Set([currentPeriod, ...myPayrolls.map(p => p.period || p.payroll_period).filter(Boolean) as string[]])).sort().reverse();
+  const periods = Array.from(new Set([currentPeriod, selectedPeriod, ...myPayrolls.map(p => p.period || p.payroll_period).filter(Boolean) as string[]])).sort().reverse();
   const statuses = { PENDING: 'Chờ duyệt', CONFIRMED: 'Đã xác nhận', FINALIZED: 'Đã chốt', PAID: 'Đã thanh toán' };
   return <div className="sf-employee-page space-y-7">
     <PageHeaderBanner icon={<span className="sf-employee-title-icon"><Wallet size={22}/></span>} title="Bảng lương" actions={<FilterSelect label="Kỳ lương:" value={selectedPeriod} onChange={setSelectedPeriod} widthClass="w-[180px]" options={periods.map(period => ({ value: period, label: `Tháng ${period.split('-').reverse().join('/')}` }))}/>}/>

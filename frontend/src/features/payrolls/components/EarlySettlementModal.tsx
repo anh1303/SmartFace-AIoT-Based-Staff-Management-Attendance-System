@@ -1,7 +1,7 @@
-import { ActionButton, ActionForm } from '@/components/common/ActionFeedback';
+import { ActionButton, ActionForm } from '@/components/common/feedback/ActionFeedback';
 import React, { useEffect, useState } from 'react';
 import { previewEarlySettlementApi, type EarlySettlementPreview } from '../api/payrollApi';
-import { Modal } from '../../../components/common/Modal';
+import { Modal } from '../../../components/common/overlays/Modal';
 import { AlertCircle, Calendar, ShieldAlert } from 'lucide-react';
 import type { PayrollRecord } from '../types';
 

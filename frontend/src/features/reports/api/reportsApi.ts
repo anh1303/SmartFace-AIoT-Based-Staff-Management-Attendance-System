@@ -3,9 +3,9 @@ import type { ReportsSummaryKpisData } from '../components/ReportsSummaryKpis';
 import type {
   MethodConfidenceStats,
   DailyPunctualityPoint,
-} from '../components/ReportsBiometricAndPunctualityCharts';
-import type { DepartmentSummaryRow } from '../components/ReportsDepartmentTable';
-import type { EmployeeLeaderboardItem } from '../components/ReportsEmployeeLeaderboard';
+} from '../components/charts/ReportsBiometricAndPunctualityCharts';
+import type { DepartmentSummaryRow } from '../components/tables/ReportsDepartmentTable';
+import type { EmployeeLeaderboardItem } from '../components/tables/ReportsEmployeeLeaderboard';
 
 export interface MonthlyReportData {
   selectedPeriod: string;

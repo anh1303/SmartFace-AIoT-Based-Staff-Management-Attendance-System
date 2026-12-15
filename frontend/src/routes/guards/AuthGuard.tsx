@@ -2,7 +2,7 @@ import React from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '@/features/auth';
 import type { Role } from '@/features/auth';
-import { LoadingScreen } from '../../components/common/LoadingScreen';
+import { LoadingScreen } from '../../components/common/feedback/LoadingScreen';
 
 interface AuthGuardProps {
   allowedRoles?: Role[];

@@ -1,4 +1,5 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { usePayrollContext } from '@/features/payrolls';
 import { useToast } from '../../context/ToastContext';
 import { useAuth } from '@/features/auth';
@@ -14,6 +15,12 @@ import { exportMonthlyExcel, printMonthlyReport } from '@/features/reports';
 
 export const ManagerReports: React.FC = () => {
   const { selectedPeriod, setSelectedPeriod } = usePayrollContext({ loadData: false });
+  const [searchParams] = useSearchParams();
+  const { key: locationKey } = useLocation();
+  const linkedPeriod = searchParams.get('period');
+  useEffect(() => {
+    if (linkedPeriod && /^\d{4}-(0[1-9]|1[0-2])$/.test(linkedPeriod)) setSelectedPeriod(linkedPeriod);
+  }, [linkedPeriod, locationKey, setSelectedPeriod]);
   const { showToast } = useToast();
   const { role } = useAuth();
   const isManager = role === 'manager';

@@ -26,7 +26,6 @@ export const adjustmentLabels = { OVERTIME: 'Tăng ca', LATE_EARLY: 'Phạt tr�
 const statuses = { PENDING: 'Chờ duyệt', APPROVED: 'Đã duyệt' } as const;
 const money = (n: number | null) => n == null ? 'Chưa có đơn giá đối chiếu' : `${Number(n).toLocaleString('vi-VN')} ₫`;
 export function filterAdjustments(items: AttendanceAdjustment[], status: string, kind: string, search: string) { const q = search.trim().toLocaleLowerCase('vi-VN'); return items.filter(i => (status === 'ALL' || i.status === status) && (kind === 'ALL' || i.kind === kind) && (!q || `${i.employee_name} ${i.employee_id} ${i.date}`.toLocaleLowerCase('vi-VN').includes(q))); }
-export function canReviewAdjustment(item: AttendanceAdjustment) { return item.can_review && item.amount != null && !item.amount_unavailable && !item.locked && item.status !== 'VOID'; }
 
 export function AdjustmentReviewPanel({ period, employeeId, workShifts = [], startDate = '', endDate = '' }: { period: string; employeeId?: string; workShifts?: WorkShift[]; startDate?: string; endDate?: string }) {
   const [params, setParams] = useSearchParams();

@@ -21,14 +21,6 @@ export interface BiometricResponse {
   samples: BiometricSample[];
 }
 
-/**
- * Lấy thông tin mẫu sinh trắc học của nhân viên
- */
-export async function fetchEmployeeBiometricsApi(employeeId: string): Promise<BiometricResponse> {
-  const res = await apiFetch(`/api/biometrics/${employeeId}`);
-  return res.data as BiometricResponse;
-}
-
 export interface EnrollFaceResult {
   status: string;
   employee_id: string;
@@ -41,17 +33,6 @@ export interface EnrollFaceResult {
   valid_rate?: number;
   message?: string;
   warnings?: string[];
-}
-
-/**
- * Gửi danh sách ảnh khuôn mặt (Base64) để trích xuất vector và cập nhật sinh trắc học
- */
-export async function enrollFaceImagesApi(employeeId: string, imagesBase64: string[]): Promise<EnrollFaceResult> {
-  const res = await apiFetch(`/api/biometrics/${employeeId}/enroll-images`, {
-    method: 'POST',
-    body: JSON.stringify({ images: imagesBase64 }),
-  });
-  return res.data as EnrollFaceResult;
 }
 
 /**

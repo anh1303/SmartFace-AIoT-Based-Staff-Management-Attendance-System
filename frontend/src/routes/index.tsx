@@ -5,7 +5,7 @@ import { publicRoutes } from './publicRoutes';
 import { employeeRoutes } from './employeeRoutes';
 import { staffRoutes } from './staffRoutes';
 import { managerRoutes } from './managerRoutes';
-import { LoadingScreen } from '../components/common/LoadingScreen';
+import { LoadingScreen } from '../components/common/feedback/LoadingScreen';
 
 export const routes: RouteObject[] = [
   ...publicRoutes,

@@ -85,6 +85,9 @@ export const ManagerEmployeeDetail: React.FC = () => {
 
   // Current selected employee object
   const currentEmp = useMemo(() => {
+    if (urlEmployeeId) {
+      return scopedEmployees.find(e => e.employee_id === urlEmployeeId || e.id === urlEmployeeId) ?? null;
+    }
     return (
       scopedEmployees.find(e => e.employee_id === selectedEmpCode || e.id === selectedEmpCode) ||
       employees.find(e => e.employee_id === selectedEmpCode || e.id === selectedEmpCode) ||
@@ -92,7 +95,7 @@ export const ManagerEmployeeDetail: React.FC = () => {
       employees[0] ||
       null
     );
-  }, [scopedEmployees, employees, selectedEmpCode]);
+  }, [scopedEmployees, employees, selectedEmpCode, urlEmployeeId]);
 
   const handleSelectEmployee = (emp: Employee) => {
     if (isDifferentDepartment(emp, currentUser)) {
@@ -192,6 +195,10 @@ export const ManagerEmployeeDetail: React.FC = () => {
 
   const [editEmployee, setEditEmployee] = useState<Employee | null>(null);
   const [selectedPayslipModal, setSelectedPayslipModal] = useState<PayrollRecord | null>(null);
+  const linkedPayrollPeriod = searchParams.get('period');
+  const visiblePayrolls = activeTab === 'payroll' && linkedPayrollPeriod && /^\d{4}-(0[1-9]|1[0-2])$/.test(linkedPayrollPeriod)
+    ? pastPayrolls.filter(record => (record.period ?? record.payroll_period) === linkedPayrollPeriod)
+    : pastPayrolls;
 
   const handleOpenEditModal = () => {
     if (!currentEmp) return;
@@ -376,7 +383,7 @@ export const ManagerEmployeeDetail: React.FC = () => {
       {activeTab === 'payroll' && (
         <EmployeePayrollTab
           hourlyRate={hourlyRate}
-          pastPayrolls={pastPayrolls}
+          pastPayrolls={visiblePayrolls}
           onSelectPayslip={setSelectedPayslipModal}
         />
       )}

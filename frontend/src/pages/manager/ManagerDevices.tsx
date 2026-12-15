@@ -1,4 +1,4 @@
-import { ActionError, ActionButton, ActionForm } from '@/components/common/ActionFeedback';
+import { ActionError, ActionButton, ActionForm } from '@/components/common/feedback/ActionFeedback';
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -6,7 +6,7 @@ import { Plus, Server, Wifi, WifiOff, Wrench, Info, ArrowLeft, CheckCircle, Cloc
 import { useAuth, getActiveSessionId } from '@/features/auth';
 import { config } from '../../config';
 import { useToast } from '../../context/ToastContext';
-import { Modal } from '../../components/common/Modal';
+import { Modal } from '../../components/common/overlays/Modal';
 import { PageHeaderBanner } from '../../components/common/PageHeaderBanner';
 import {
   deviceApi,

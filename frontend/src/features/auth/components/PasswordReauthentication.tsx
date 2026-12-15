@@ -1,4 +1,4 @@
-import { ActionButton, ActionForm } from '@/components/common/ActionFeedback';
+import { ActionButton, ActionForm } from '@/components/common/feedback/ActionFeedback';
 import { useState } from 'react';
 import { faceLoginApi } from '../api/faceLoginApi';
 

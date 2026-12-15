@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/features/auth';
 import { useToast } from '../../context/ToastContext';
 import { useEmployeeContext } from '@/features/employees';
@@ -35,7 +35,10 @@ export const ManagerEmployeeList: React.FC = () => {
   const managerDept = currentUser?.department;
 
   const [searchParams, setSearchParams] = useSearchParams();
+  const { key: locationKey } = useLocation();
   const querySearch = searchParams.get('search') || '';
+  const activeOnly = searchParams.get('status') === 'ACTIVE';
+  const managedOnly = isManager && searchParams.get('scope') === 'managed';
 
   const [searchTerm, setSearchTerm] = useState(querySearch);
   const [departmentFilter, setDepartmentFilter] = useState(() => {
@@ -45,7 +48,7 @@ export const ManagerEmployeeList: React.FC = () => {
     return 'ALL';
   });
   const [positionFilter, setPositionFilter] = useState('ALL');
-  const [statusFilter, setStatusFilter] = useState('ALL');
+  const [statusFilter, setStatusFilter] = useState(activeOnly ? 'ACTIVE' : 'ALL');
 
   useEffect(() => {
     if (isManager && managerDept) {
@@ -75,10 +78,11 @@ export const ManagerEmployeeList: React.FC = () => {
   };
 
   useEffect(() => {
-    if (querySearch) {
+    if (querySearch || activeOnly) {
       setSearchTerm(querySearch);
+      setStatusFilter(activeOnly ? 'ACTIVE' : 'ALL');
     }
-  }, [querySearch]);
+  }, [querySearch, activeOnly, locationKey]);
 
   // Modal States
   const [addModalOpen, setAddModalOpen] = useState(false);
@@ -145,11 +149,11 @@ export const ManagerEmployeeList: React.FC = () => {
         const isSelf =
           (currentUser?.employee_id && emp.employee_id === currentUser.employee_id) ||
           (currentUser?.email && emp.email?.toLowerCase() === currentUser.email.toLowerCase());
-        return isMyDept || isSelf;
+        return managedOnly ? isMyDept && !isSelf : isMyDept || isSelf;
       });
     }
     return employees;
-  }, [employees, isManager, managerDept, currentUser]);
+  }, [employees, isManager, managedOnly, managerDept, currentUser]);
 
   const filteredEmployees = scopedEmployees.filter((emp) => {
     const term = searchTerm.trim().toLowerCase();

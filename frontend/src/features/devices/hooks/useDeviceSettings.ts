@@ -62,46 +62,6 @@ const DEFAULT_SETTINGS: DeviceSettings = {
   },
 };
 
-/**
- * Web Audio API synthesizer chime:
- * Tự động tạo âm thanh 2 nốt Đô-Mi (C5-E5) trong trẻo, nhẹ nhàng
- * trực tiếp trên loa máy tính Web mà không cần tải file mp3 phụ.
- */
-export const playBrowserChime = () => {
-  try {
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    const now = ctx.currentTime;
-
-    // Nốt thứ nhất: C5 (523.25 Hz)
-    const osc1 = ctx.createOscillator();
-    const gain1 = ctx.createGain();
-    osc1.type = 'sine';
-    osc1.frequency.setValueAtTime(523.25, now);
-    gain1.gain.setValueAtTime(0.25, now);
-    gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-    osc1.connect(gain1);
-    gain1.connect(ctx.destination);
-    osc1.start(now);
-    osc1.stop(now + 0.22);
-
-    // Nốt thứ hai: E5 (659.25 Hz) - tạo âm vang xác nhận điểm danh
-    const osc2 = ctx.createOscillator();
-    const gain2 = ctx.createGain();
-    osc2.type = 'sine';
-    osc2.frequency.setValueAtTime(659.25, now + 0.12);
-    gain2.gain.setValueAtTime(0.3, now + 0.12);
-    gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
-    osc2.connect(gain2);
-    gain2.connect(ctx.destination);
-    osc2.start(now + 0.12);
-    osc2.stop(now + 0.45);
-  } catch (err) {
-    console.warn('[WebAudio] Không thể phát chuông trình duyệt:', err);
-  }
-};
-
 export function useDeviceSettings(deviceId = 'PI4_FRONT_GATE') {
   const { role } = useAuth();
   const [actionError, setActionError] = useState('');

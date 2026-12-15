@@ -5,7 +5,7 @@ import { apiFetch } from '../../../api/client';
 import { config } from '../../../config';
 import type { Employee } from '@/features/employees';
 import { useAuth, getActiveSessionId } from '@/features/auth';
-import type { FingerprintStep } from '../components/FingerprintEnrollmentSection';
+import type { FingerprintStep } from '../components/enrollment/FingerprintEnrollmentSection';
 
 export interface FingerprintSession {
   id: string; employee_id: string; device_id: string; finger_name: string;

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { usePayrollContext } from '@/features/payrolls';
 import { useEmployeeContext } from '@/features/employees';
 import { useToast } from '../../context/ToastContext';
@@ -42,6 +43,12 @@ export const ManagerPayroll: React.FC = () => {
     unlockPayrollPeriod,
     updateBonusPenalty,
   } = usePayrollContext();
+  const [searchParams] = useSearchParams();
+  const { key: locationKey } = useLocation();
+  const linkedPeriod = searchParams.get('period');
+  useEffect(() => {
+    if (linkedPeriod && /^\d{4}-(0[1-9]|1[0-2])$/.test(linkedPeriod)) setSelectedPeriod(linkedPeriod);
+  }, [linkedPeriod, locationKey, setSelectedPeriod]);
   const { employees } = useEmployeeContext();
   const { showToast } = useToast();
 

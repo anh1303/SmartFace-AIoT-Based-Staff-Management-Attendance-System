@@ -44,10 +44,10 @@ export const DEFAULT_USERS: Record<Role, UserSession> = {
   },
 };
 
-export async function loginApi(identifier: string, password?: string, rememberMe = false) {
+export async function loginApi(identifier: string, password?: string) {
   const res = await apiFetch('/api/auth/login', {
     method: 'POST',
-    body: JSON.stringify({ identifier: identifier.trim(), password, rememberMe }),
+    body: JSON.stringify({ identifier: identifier.trim(), password }),
   });
 
   return normalizeLoginResponse(res);

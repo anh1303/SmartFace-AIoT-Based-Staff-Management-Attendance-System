@@ -10,8 +10,8 @@ import { isAnotherManager } from '@/features/employees';
 import { logger } from '../../../utils/logger';
 import { enrollFaceJobApi, deleteEmployeeBiometricsApi, EnrollFaceResult } from '../api/biometricApi';
 import type { Employee } from '@/features/employees';
-import { FacePhotoItem } from '../components/FaceEnrollmentSection';
-import { CapturedFaceSample } from '../components/CameraEkycModal';
+import { FacePhotoItem } from '../components/enrollment/FaceEnrollmentSection';
+import { CapturedFaceSample } from '../components/enrollment/CameraEkycModal';
 
 const biometricLogger = logger.child('useBiometricEnrollment');
 

@@ -1,7 +1,6 @@
 import { config } from '../config';
 import type { ApiResponse, ApiErrorResponse } from '../types/api.types';
 
-export const API_BASE = config.apiBaseUrl;
 export type { ApiResponse, ApiErrorResponse };
 
 /**

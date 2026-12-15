@@ -100,40 +100,6 @@ export function formatVNDate(
 }
 
 /**
- * Formats a Date object or ISO string to full DD/MM/YYYY HH:mm:ss in Vietnam timezone.
- */
-export function formatVNDatetime(
-  dateInput: Date | string | number | null | undefined
-): string {
-  if (!dateInput) return '--/--/---- --:--:--';
-  const dateStr = formatVNDate(dateInput);
-  const timeStr = formatVNTime(dateInput, true);
-  if (dateStr === '--/--/----' || timeStr === '--:--:--') return '--/--/---- --:--:--';
-  return `${dateStr} ${timeStr}`;
-}
-
-/**
- * Converts a Date object or string into a standard UTC ISO 8601 string.
- */
-export function toUTCISOString(dateInput?: Date | string | number): string {
-  const d = dateInput ? new Date(dateInput) : new Date();
-  return d.toISOString();
-}
-
-/**
- * Given a YYYY-MM-DD date string and an HH:mm or HH:mm:ss time string in Vietnam local time,
- * creates an ISO string in UTC.
- */
-export function createISOFromVNTime(dateStr: string, timeStr: string): string {
-  if (!dateStr || !timeStr) return new Date().toISOString();
-  // Format: YYYY-MM-DDTHH:mm:ss+07:00
-  const normalizedTime = timeStr.length === 5 ? `${timeStr}:00` : timeStr;
-  const vnIsoString = `${dateStr}T${normalizedTime}+07:00`;
-  const d = new Date(vnIsoString);
-  return isNaN(d.getTime()) ? new Date().toISOString() : d.toISOString();
-}
-
-/**
  * Returns the Monday (start of week) Date object for a given date.
  */
 export function getMonday(d: Date): Date {

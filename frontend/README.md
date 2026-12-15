@@ -52,6 +52,18 @@ npm run preview
 - `src/providers/`, `src/context/`: provider/context.
 - `src/config/`, `src/api/`, `src/utils/`: cấu hình, API và tiện ích.
 
+Các trang trong `src/pages/` lắp ghép giao diện theo route. Các module trong `src/features/` công bố thành phần và hook cần chia sẻ qua `index.ts`.
+
+| Thư mục | Các nhóm chính |
+| --- | --- |
+| `components/common` | `overlays/`, `feedback/`, `filters/`, `data-display/` |
+| `features/attendances` | Trong `components/` và `hooks/`, `monitoring/` dành cho theo dõi trực tiếp và `records/` dành cho bản ghi chấm công |
+| `features/employees/components` | `directory/` cho danh sách nhân viên, `organization/` cho phòng ban và chức vụ, `profile/` cho hồ sơ |
+| `features/schedules/components` | `calendar/` và `editing/` |
+| `features/payrolls/components` | `period/` và `payslips/` |
+| `features/reports/components` | `charts/` và `tables/` |
+| `features/biometrics/components` | `directory/` và `enrollment/` |
+
 Backend vẫn kiểm tra quyền cho mỗi thao tác; route guard phục vụ điều hướng. Camera WebRTC cần MediaMTX và cấu hình thiết bị phù hợp.
 
 ## Kiểm tra

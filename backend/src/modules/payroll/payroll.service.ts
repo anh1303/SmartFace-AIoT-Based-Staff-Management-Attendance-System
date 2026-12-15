@@ -1,7 +1,7 @@
-import { formatPayrollRecord } from './payroll.format.js'
-import { writePayrollBatch, type PayrollBatchRow } from './payroll.batch.js'
-import { approvedAbsenceCount } from './payroll.absence-count.js'
-export { formatPayrollRecord, type RawPayrollRecord } from './payroll.format.js'
+import { formatPayrollRecord } from './reporting/payroll.format.js'
+import { writePayrollBatch, type PayrollBatchRow } from './calculation/payroll.batch.js'
+import { approvedAbsenceCount } from './calculation/payroll.absence-count.js'
+export { formatPayrollRecord, type RawPayrollRecord } from './reporting/payroll.format.js'
 import type { PayrollStatus } from '../../common/constants.js'
 import {
   adjustmentFingerprint,
@@ -26,8 +26,8 @@ import { createHash } from 'node:crypto'
 import { Prisma } from '@prisma/client'
 import { prisma } from '../../config/database.js'
 import { AppError } from '../../common/AppError.js'
-import { DEFAULT_PAYROLL_POLICY, assertResolvedPayroll, currentPayrollPeriod, hasMultiplierSnapshot, nextPayrollPeriod, policyForPeriod } from './payroll.policy.js'
-import { calculateNetSalary } from './payroll-rates.js'
+import { DEFAULT_PAYROLL_POLICY, assertResolvedPayroll, currentPayrollPeriod, hasMultiplierSnapshot, nextPayrollPeriod, policyForPeriod } from './calculation/payroll.policy.js'
+import { calculateNetSalary } from './calculation/payroll-rates.js'
 import { updateBonusPenaltySchema } from './payroll.dto.js'
 import { vnDay } from '../../common/utils.js'
 import { employeeLockKey, payrollPeriodLockKey } from '../../common/lock-keys.js'
@@ -47,7 +47,7 @@ import {
   purgeShiftsForEarlySettlement,
   getEmployeeShiftsForDateRange,
 } from '../shifts/public.js'
-import { payrollOverrides, requiresHoursReconciliation, workingHoursFingerprint } from './payroll.overrides.js'
+import { payrollOverrides, requiresHoursReconciliation, workingHoursFingerprint } from './calculation/payroll.overrides.js'
 import {
   aggregateDailyAttendance,
 } from '../attendance/public.js'

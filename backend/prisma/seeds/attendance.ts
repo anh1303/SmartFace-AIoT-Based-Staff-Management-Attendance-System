@@ -3,9 +3,9 @@ import { createHash } from 'node:crypto'
 import type { Prisma, PrismaClient } from '@prisma/client'
 import { prisma } from '../../src/config/database.js'
 import { calculateDay, shiftBounds, vnDay, type DatedPolicyShift, type PolicyLog } from '../../src/modules/attendance/attendance.policy.js'
-import { syncDayAdjustments, flushAdjustmentBatch } from '../../src/modules/attendance/attendance.adjustments.js'
-import { monthlyHourlyRate } from '../../src/modules/employees/employee.wage.js'
-import { policyForPeriod } from '../../src/modules/payroll/payroll.policy.js'
+import { syncDayAdjustments, flushAdjustmentBatch } from '../../src/modules/attendance/review/attendance.adjustments.js'
+import { monthlyHourlyRate } from '../../src/modules/employees/records/employee.wage.js'
+import { policyForPeriod } from '../../src/modules/payroll/calculation/payroll.policy.js'
 import { addDays, dateValue, dayKey, isMain, loadSeedState, markPayrollsStale, printCoverage, readSeedInput, seededRandom, shouldSkip, type SeedMode, type SeedRange } from './utils.js'
 
 export const WORK_CASES = ['ON_TIME', 'LATE', 'EARLY_LEAVE', 'LATE_AND_EARLY', 'ABSENT', 'MISSING_IN', 'MISSING_OUT',

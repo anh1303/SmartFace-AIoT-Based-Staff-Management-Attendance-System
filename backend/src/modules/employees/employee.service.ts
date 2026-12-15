@@ -1,21 +1,21 @@
-import { formatEmployee } from './employee.format.js'
-export { formatEmployee, type RawEmployeeDb } from './employee.format.js'
+import { formatEmployee } from './records/employee.format.js'
+export { formatEmployee, type RawEmployeeDb } from './records/employee.format.js'
 import type { Prisma } from '@prisma/client'
 import bcrypt from 'bcryptjs'
 import { randomUUID } from 'node:crypto'
 import { enqueueOperation, findOperationByKey } from '../operations/public.js'
 import { prisma } from '../../config/database.js'
 import { AppError } from '../../common/AppError.js'
-import { buildIdOrCodeWhere } from './employee.model.js'
-import { generateUniqueEmployeeCode } from './employee.code.js'
+import { buildIdOrCodeWhere } from './records/employee.model.js'
+import { generateUniqueEmployeeCode } from './records/employee.code.js'
 import { sendAccountCredentialsEmail, type EmailSendResult } from '../../common/email.service.js'
 import { logAction } from '../audit-logs/public.js'
 import { employeeIntegration } from './employee.integration-port.js'
-import { employeeInclude, employeeListInclude } from './employee.model.js'
-import { recordHourlyRateChange, nextPayrollPeriod } from './employee.wage.js'
+import { employeeInclude, employeeListInclude } from './records/employee.model.js'
+import { recordHourlyRateChange, nextPayrollPeriod } from './records/employee.wage.js'
 import { vnDay } from '../../common/utils.js'
 import { payrollPeriodLockKey } from '../../common/lock-keys.js'
-import { assertCanAccessEmployeeDetail, assertCanManageEmployee, resolveManagedEmployee, getEmployeeScope, isEmployeeManager, type EmployeeActor } from './employee.permission.js'
+import { assertCanAccessEmployeeDetail, assertCanManageEmployee, resolveManagedEmployee, getEmployeeScope, isEmployeeManager, type EmployeeActor } from './records/employee.permission.js'
 
 export async function list(query: Record<string, unknown>, actor?: EmployeeActor) {
   const scope = await getEmployeeScope(actor)
@@ -452,9 +452,6 @@ export async function remove(idOrCode: string, actorUserId?: string) {
   })
 }
 
-// Alias terminate để đảm bảo tương thích
-export const terminate = remove
-
 export async function resetPassword(idOrCode: string, actorUserId?: string, actorRole?: string) {
   await assertCanManageEmployee({ id: actorUserId, role: actorRole }, idOrCode)
   const existing = await prisma.employee.findFirst({
@@ -672,4 +669,4 @@ export {
   findEmployeesWithFilter,
   findEmployeeWageProfile,
   findEmployeeWithRelations,
-} from './employee.queries.js'
+} from './records/employee.queries.js'

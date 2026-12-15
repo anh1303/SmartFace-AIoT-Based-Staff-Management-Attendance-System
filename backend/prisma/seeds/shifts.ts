@@ -1,7 +1,7 @@
 import 'dotenv/config'
 import type { PrismaClient } from '@prisma/client'
 import { prisma } from '../../src/config/database.js'
-import { STANDARD_SHIFT_CONFIGS } from '../../src/modules/shifts/shift.queries.js'
+import { STANDARD_SHIFT_CONFIGS } from '../../src/modules/shifts/queries/shift.queries.js'
 import { vnDay } from '../../src/modules/attendance/attendance.policy.js'
 import { addDays, dateValue, datesInRange, dayKey, isMain, loadSeedState, markPayrollsStale, printCoverage, readSeedInput, shouldSkip, type SeedMode, type SeedRange } from './utils.js'
 

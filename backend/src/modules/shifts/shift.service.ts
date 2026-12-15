@@ -15,7 +15,7 @@ const DAY_NAMES = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ 
  */
 import {
   STANDARD_SHIFT_CONFIGS,
-} from './shift.queries.js'
+} from './queries/shift.queries.js'
 
 function formatTimeHHMM(val: unknown, fallback: string): string {
   if (!val) return fallback
@@ -470,4 +470,4 @@ export {
   deleteShiftsForEmployee,
   getEmployeeShiftsForRecalculation,
   getActiveEmployeeShiftsWithDetails,
-} from './shift.queries.js'
+} from './queries/shift.queries.js'

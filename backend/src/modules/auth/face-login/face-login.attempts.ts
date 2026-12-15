@@ -115,8 +115,6 @@ export class AttemptStore {
 
   fail(a: Attempt) { if (a.state === 'READY' || a.state === 'PROCESSING' || a.state === 'VERIFIED') a.state = 'FAILED' }
 
-  expire(a: Attempt) { if (a.state === 'READY' || a.state === 'PROCESSING' || a.state === 'VERIFIED') a.state = 'EXPIRED' }
-
   /** Records identity evidence for one accepted frame. `employeeId` null means reset. */
   finishFrame(a: Attempt, op: string, seq: number, digest: string, evidence: { employeeId: string | null; pending?: boolean }, guidance: string): FrameResult {
     if (!this.isCurrent(a, op)) throw new AttemptError(410, 'gone')

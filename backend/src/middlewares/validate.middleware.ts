@@ -59,7 +59,3 @@ export function validate(target: ValidationTarget | ZodSchema) {
     }
   }
 }
-
-export const validateBody = (schema: ZodSchema) => validate({ body: schema })
-export const validateQuery = (schema: ZodSchema) => validate({ query: schema })
-export const validateParams = (schema: ZodSchema) => validate({ params: schema })

@@ -67,7 +67,7 @@ Server mặc định tại `http://localhost:3000`. `GET /health` kiểm tra ti�
 
 Route được gắn tại `/api` và `/api/v1` trong [app.ts](src/app.ts). Các nhóm API nằm trong [routes.ts](src/routes.ts); hợp đồng chi tiết nằm trong `*.routes.ts` và `*.dto.ts` của từng module.
 
-- `src/modules/`: auth, employees, attendance, shifts, payroll, biometrics, devices, operations, dashboard, reports và audit-logs. Thông báo thuộc module attendance.
+- Các module nghiệp vụ nằm trong `src/modules/`. Điểm vào của mỗi module nằm ở gốc, các thư mục con gom những phần triển khai thường được sửa cùng nhau.
 - `src/common/`: lỗi, response, event bus và tiện ích chung.
 - `src/config/`: môi trường, database và hạ tầng.
 - `src/sockets/`: xác thực/phạm vi truy cập Socket.IO.
@@ -75,6 +75,17 @@ Route được gắn tại `/api` và `/api/v1` trong [app.ts](src/app.ts). Các
 - `prisma/schema/`, `prisma/migrations/`, `prisma/seeds/`: schema, migration và seed.
 
 Gọi module khác qua public entry point hoặc port hiện có. Quy tắc công/lương nằm trong [chính sách công ty](../docs/rule/COMPANY_POLICY.md).
+
+| Module | Nhóm triển khai |
+| --- | --- |
+| [Assistant](src/modules/assistant/README.md) | `knowledge/`, `conversation/`, `tools/`, `provider/`, `security/` |
+| Attendance | `capture/`, `aggregation/`, `notifications/`, `queries/`, `review/` |
+| Employees | `records/`, `departments/`, `positions/` |
+| Payroll | `calculation/`, `reporting/` |
+| Biometrics | `face/`, `fingerprints/` |
+| Shifts | `queries/`, `templates/` |
+| Auth | `face-login/`, `profile/` |
+| Devices | `integrations/` |
 
 ## Kiểm tra
 

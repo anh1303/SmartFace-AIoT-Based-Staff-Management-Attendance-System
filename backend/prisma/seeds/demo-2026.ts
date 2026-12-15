@@ -4,11 +4,11 @@ import { writeFileSync } from 'node:fs'
 import { Prisma } from '@prisma/client'
 import { prisma } from '../../src/config/database.js'
 import { calculateDay, prepareAttendance, shiftBounds, vnDay, roundHours } from '../../src/modules/attendance/attendance.policy.js'
-import { createAttendanceSnapshot } from '../../src/modules/attendance/attendance.snapshot.js'
-import { syncDayAdjustments, flushAdjustmentBatch } from '../../src/modules/attendance/attendance.adjustments.js'
+import { createAttendanceSnapshot } from '../../src/modules/attendance/review/attendance.snapshot.js'
+import { syncDayAdjustments, flushAdjustmentBatch } from '../../src/modules/attendance/review/attendance.adjustments.js'
 import { generate, finalizePeriod } from '../../src/modules/payroll/payroll.service.js'
-import { policyForPeriod } from '../../src/modules/payroll/payroll.policy.js'
-import { sourceHourlyRate } from '../../src/modules/employees/employee.wage.js'
+import { policyForPeriod } from '../../src/modules/payroll/calculation/payroll.policy.js'
+import { sourceHourlyRate } from '../../src/modules/employees/records/employee.wage.js'
 
 const START = new Date('2026-09-01T00:00:00Z'), END = new Date('2026-12-01T00:00:00Z')
 const range = { gte: START, lt: END }

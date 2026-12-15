@@ -7,7 +7,7 @@ import { sendAccountCredentialsEmail } from '../../common/email.service.js'
 import { successResponse } from '../../common/response.js'
 import { validate } from '../../middlewares/validate.middleware.js'
 import { determinePunctuality } from '../../modules/attendance/attendance.service.js'
-import { createMqttDeviceSignature, verifyMqttDeviceSignature } from '../../modules/devices/device.mqtt.handler.js'
+import { createMqttDeviceSignature, verifyMqttDeviceSignature } from '../../modules/devices/integrations/device.mqtt.handler.js'
 import { ATTENDANCE_PUNCTUALITY } from '../../common/constants.js'
 import { Logger } from '../../common/logger.js'
 

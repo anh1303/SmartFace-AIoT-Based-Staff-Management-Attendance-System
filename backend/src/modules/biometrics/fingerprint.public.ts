@@ -1,2 +1,2 @@
-export { scanSchema, requireFingerprintBinding, assertNoFingerprintMaintenance, type FingerprintScan } from './fingerprint.attendance.js'
-export { authenticateFingerprintDevice } from './fingerprint.routes.js'
+export { scanSchema, requireFingerprintBinding, assertNoFingerprintMaintenance, type FingerprintScan } from './fingerprints/fingerprint.attendance.js'
+export { authenticateFingerprintDevice } from './fingerprints/fingerprint.routes.js'

@@ -50,22 +50,6 @@ export function connectMqtt() {
   return client
 }
 
-// 14. publishMqtt trả về Promise<void> và xử lý bắt lỗi đầy đủ
-export function publishMqtt(topic: string, payload: unknown): Promise<void> {
-  return new Promise((resolve, reject) => {
-    if (!client) {
-      return reject(new Error('MQTT client is not connected'))
-    }
-    client.publish(topic, JSON.stringify(payload), (err) => {
-      if (err) {
-        mqttLogger.error(`Publish error on topic ${topic}:`, err)
-        return reject(err)
-      }
-      resolve()
-    })
-  })
-}
-
 export function disconnectMqtt(force = false): Promise<void> {
   return new Promise((resolve) => {
     if (!client) {
@@ -80,4 +64,4 @@ export function disconnectMqtt(force = false): Promise<void> {
       resolve()
     })
   })
-}
+}

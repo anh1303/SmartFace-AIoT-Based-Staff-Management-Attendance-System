@@ -11,7 +11,6 @@ export type OperationDataChange = { domain: 'employees' | 'shifts' | 'biometrics
 type Handler = (job: OperationRow) => Promise<void | { dataChange?: OperationDataChange }>
 const handlers = new Map<string, Handler>()
 export const registerOperationHandler = (type: string, handler: Handler) => { handlers.set(type, handler) }
-export const listRegisteredOperationHandlers = () => [...handlers.keys()].sort()
 let timer: ReturnType<typeof setInterval> | undefined
 let startupTimer: ReturnType<typeof setTimeout> | undefined
 let busy = false

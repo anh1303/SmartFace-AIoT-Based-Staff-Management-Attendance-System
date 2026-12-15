@@ -48,7 +48,7 @@ vi.mock('../../modules/shifts/public.js', async (importOriginal) => {
 })
 
 import * as payrollService from '../../modules/payroll/payroll.service.js'
-import { workingHoursFingerprint } from '../../modules/payroll/payroll.overrides.js'
+import { workingHoursFingerprint } from '../../modules/payroll/calculation/payroll.overrides.js'
 
 const normalizeJson = (val: unknown) => JSON.parse(JSON.stringify(val))
 

@@ -1,8 +1,6 @@
 import { workDateSchema } from '../../common/date.schema.js'
 import { z } from 'zod'
 
-export const VALID_SHIFT_TYPES = ['OFFICE_HOURS', 'MORNING', 'AFTERNOON', 'OTHER', 'OFF'] as const
-
 export const assignShiftSchema = z
   .object({
     employee_id: z.string().optional(),

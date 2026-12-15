@@ -1,4 +1,4 @@
-import { configureAttendancePayroll } from '../../modules/attendance/attendance.payroll-port.js'
+import { configureAttendancePayroll } from '../../modules/attendance/aggregation/attendance.payroll-port.js'
 import * as payrollIntegration from '../../modules/payroll/public.js'
 configureAttendancePayroll(payrollIntegration)
 import { describe, it, expect, vi, beforeEach } from 'vitest'

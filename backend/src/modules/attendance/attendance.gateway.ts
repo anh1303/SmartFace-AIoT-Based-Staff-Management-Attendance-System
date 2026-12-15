@@ -1,4 +1,4 @@
-import { attendanceRecipientRooms } from './attendance.recipients.js'
+import { attendanceRecipientRooms } from './notifications/attendance.recipients.js'
 import type { Server } from 'socket.io'
 import { eventBus, type AttendanceRecipientMeta } from '../../common/event-bus.js'
 import { socketAuthMiddleware, refreshNamespaceScopes, enqueueNamespaceTask } from '../../sockets/socket.auth.js'

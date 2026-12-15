@@ -18,7 +18,7 @@ suite('Missing-scan notifications on isolated Neon', () => {
   const checkpoint = (at: string) => db.attendanceAlertCheckpoint.update({ where: { name: 'missing_shift_scans' }, data: { last_due_at: new Date(at) } })
   beforeAll(async () => {
     db = (await import('../../src/config/database.js')).prisma
-    alerts = await import('../../src/modules/attendance/attendance.missing-alerts.js')
+    alerts = await import('../../src/modules/attendance/notifications/attendance.missing-alerts.js')
     admin = await user('ADMIN'); manager = await user('MANAGER'); outsider = await user('MANAGER')
     department = await db.department.create({ data: { department_code: `ALERT-${randomUUID()}`, name: 'Synthetic' } })
     const other = await db.department.create({ data: { department_code: `OTHER-${randomUUID()}`, name: 'Other' } })

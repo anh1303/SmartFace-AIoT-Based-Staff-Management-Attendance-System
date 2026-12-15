@@ -27,6 +27,7 @@ import cv2
 import config
 from pathlib import Path
 from collections import deque
+from typing import Any, cast
 from recognition.embedder import FaceEmbedder
 from recognition.worker import RecognitionWorker
 from alignment.aligner import get_input_face
@@ -35,11 +36,14 @@ from tracking.tracker import FaceTracker
 from vision_pipeline import _pad_face_skip_reason, update_track_pad, limit_faces
 
 # ── Chọn detector theo APP_DETECTOR trong config / .env ────────────────────
+FaceDetector: Any
 if config.APP_DETECTOR == "scrfd":
-    from detection.detector import FaceDetector
+    from detection.detector import FaceDetector as _ScrfdFaceDetector
+    FaceDetector = _ScrfdFaceDetector
     _DETECTOR_BACKEND = "scrfd"
 else:
-    from detection.yunnet_detector import FaceDetector
+    from detection.yunnet_detector import FaceDetector as _YuNetFaceDetector
+    FaceDetector = _YuNetFaceDetector
     _DETECTOR_BACKEND = "yunnet"
 
 
@@ -446,8 +450,9 @@ def main():
         effective_pad_threshold_logit = config.PAD_THRESHOLD_LOGIT
 
     # ── LOAD ONCE ──────────────────────────────────────────────────────────────
+    detector_cls = cast(Any, FaceDetector)
     if _DETECTOR_BACKEND == "scrfd":
-        detector = FaceDetector(
+        detector = detector_cls(
             model_name=config.MODEL_PACK_NAME,
             ctx_id=config.MODEL_CTX_ID,
             det_size=config.DETECTOR_DET_SIZE,
@@ -455,7 +460,7 @@ def main():
             min_face_size=config.DETECTOR_MIN_FACE_SIZE,
         )
     else:  # yunnet
-        detector = FaceDetector(
+        detector = detector_cls(
             model_path=config.DETECTOR_MODEL_PATH,
             conf_thresh=config.DETECTOR_CONF_THRESH,
             nms_thresh=config.DETECTOR_NMS_THRESH,

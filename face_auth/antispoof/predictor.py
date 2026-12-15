@@ -10,7 +10,6 @@ Chức năng chính:
 import hashlib
 import sys
 import numpy as np
-import onnxruntime as ort
 from pathlib import Path
 from typing import List, Dict, Tuple, Optional
 

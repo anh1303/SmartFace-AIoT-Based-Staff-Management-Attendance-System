@@ -1,113 +1,61 @@
-# ==============================================================================
-# MODULE FACE_AUTH: QUẢN LÝ DỮ LIỆU ẢNH, DATASET & ARTIFACTS
-# (Các ignore hệ thống như OS, IDE, .env, Python bytecode được quản lý ở root .gitignore)
-# ==============================================================================
-
-# ------------------------------------------------------------------------------
-# 1. GALLERY: Thư mục chứa ảnh khuôn mặt đăng ký (User Gallery)
-# ------------------------------------------------------------------------------
+# Ảnh đăng ký, dataset và dữ liệu đánh giá tải về
 gallery/
-/gallery/
-
-# ------------------------------------------------------------------------------
-# 2. DATA: Thư mục chứa dataset ảnh LFW & Metadata tải về
-# ------------------------------------------------------------------------------
-data/lfw/
-/data/lfw/
-data/lfw_metadata/
-/data/lfw_metadata/
-
-# Bỏ qua các file nén dataset tải về
-data/*.zip
-data/*.tar.gz
-data/*.tgz
-
-# Bỏ qua toàn bộ dữ liệu khác trong data/, CHỈ GIỮ LẠI tài liệu hướng dẫn
-data/*
 /data/*
-!data/data_readme.md
 !/data/data_readme.md
-!data/.gitkeep
 !/data/.gitkeep
-
-# ------------------------------------------------------------------------------
-# 3. EVALUATION: Bỏ qua tất cả thư mục chứa ảnh test / impostors
-# ------------------------------------------------------------------------------
-evaluation/lfw_demo_impostors/
 /evaluation/lfw_demo_impostors/
-evaluation/lfw_demo_test_images/
 /evaluation/lfw_demo_test_images/
-
-# Keep runtime regression tests despite the parent repository's tests ignore.
-!/tests/
-!/tests/test_runtime.py
-evaluation/**/images/
 /evaluation/**/images/
-
-# Bỏ qua mọi định dạng file ảnh phát sinh trong thư mục evaluation (giữ lại code, notebook)
-evaluation/**/*.jpg
-evaluation/**/*.jpeg
-evaluation/**/*.png
-evaluation/**/*.webp
-evaluation/**/*.bmp
 /evaluation/**/*.jpg
 /evaluation/**/*.jpeg
 /evaluation/**/*.png
 /evaluation/**/*.webp
 /evaluation/**/*.bmp
-
-# Bỏ qua các file CSV manifest/kết quả trong evaluation
-evaluation/**/*.csv
 /evaluation/**/*.csv
-evaluation/*.csv
-/evaluation/*.csv
 
-# ------------------------------------------------------------------------------
-# 4. BENCHMARK & EMBEDDING CACHE: Bỏ qua cache sinh ra từ benchmark notebook
-# ------------------------------------------------------------------------------
+# Kết quả sinh ra khi chạy benchmark, notebook và thu mẫu
 benchmark/
-/benchmark/
-benchmark_cache/
-*.npy
-*.npz
-
-# ------------------------------------------------------------------------------
-# 5. OUTPUT: Thư mục chứa kết quả test visualization & artifacts
-# ------------------------------------------------------------------------------
 output/
-/output/
-
 pad_captures*
-/pad_captures*
+/antispoof/notebooks/final/
+/slide_figures_mast_pad_fullscale/
+/paper/
+/release/
 
-md/future/
-
-# Track canonical documentation despite the parent repository's md/ ignore.
-!/md/
+# Tài liệu và metadata nghiên cứu được chia sẻ
 /md/*
 !/md/README.md
 !/md/source_of_truth/
-!/md/source_of_truth/**
-md/source_of_truth/*.zip
+/md/source_of_truth/**/*.zip
+/md/source_of_truth/**/full_train_candidates.csv
 !/md/plan/
+/md/plan/**/*
 !/md/plan/**/
 !/md/plan/**/*.md
 !/md/plan/**/*.json
+/md/plan/**/.env.*
+/md/plan/**/secrets/
+/md/plan/**/certs/
+/md/plan/**/.vscode/
 
-# Local MAST-PAD manuscript and all generated LaTeX artifacts.
-/paper/
-
-# Final submission package (generated release copies).
-/release/
-
-# Keep generated local files ignored after the source_of_truth allowlist above.
-**/.DS_Store
-**/__pycache__/
-**/.ipynb_checkpoints/
-**/.vscode/*
-!**/.vscode/extensions.json
-
-# Ignore heavy raw arrays, candidate dumps, and zip archives inside source_of_truth
-md/source_of_truth/**/*.zip
-md/source_of_truth/**/*.npy
-md/source_of_truth/**/full_train_candidates.csv
+# Mã dùng riêng cho các đợt thử nghiệm PAD
+/edge_client.py
+/scripts/benchmark_performance.py
+/scripts/search_pad_*.py
+/scripts/test_pad_*.py
+/scripts/verify_pad_*.py
+/scripts/analyze_pad_*.py
+/scripts/evaluate_pad_*.py
+/scripts/evaluate_subset*_local*.py
+/scripts/calibrate_pad_*.py
+/scripts/pad_quality_analysis.py
+/scripts/pad_target_transforms.py
+/scripts/pad_shadow_policy.py
+/scripts/optimize_pad_domain.py
+/scripts/refine_pad_robustness.py
+/scripts/fit_pad_adaptive_threshold.py
+/scripts/summarize_pad_domain.py
+/tests/test_evaluate_pad_lcc_casia.py
+/tests/test_pad_target_transforms.py
+/tests/test_pad_shadow_policy.py
+/tests/test_pad_domain_optimization.py

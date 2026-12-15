@@ -15,12 +15,10 @@ Usage (from SmartFace root or face_auth directory):
 """
 
 import argparse
-import math
-import os
 import sys
 import time
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Tuple
 
 import cv2
 import numpy as np

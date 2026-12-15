@@ -6,8 +6,7 @@ import type { AttendanceRecord } from '@/features/attendances';
 import type { PayrollRecord } from '@/features/payrolls';
 import type { AttendanceAdjustment } from '@/features/payrolls';
 import type { Device, DeviceMode } from '@/features/devices';
-import { calcPayrollAmount } from '@/features/payrolls';
-import { nextPayrollPolicyPeriod } from '@/features/payrolls';
+import { calcPayrollAmount, nextPayrollPolicyPeriod } from '@/features/payrolls/utils/payrollUtils';
 const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
 const period = today.slice(0, 7);
 const now = () => new Date().toISOString();
@@ -232,5 +231,89 @@ export async function demoRequest<T>(endpoint: string, options: RequestInit = {}
     }
     if (path.startsWith('/api/biometrics/') && method === 'GET')
         return ok({ employeeId: path.split('/')[3], sampleCount: 0, samples: [] });
+    if ((path === '/api/assistant/chat' || path === '/api/v1/assistant/chat') && method === 'POST') {
+        const u = user();
+        if (!u)
+            return fail('Vui lòng đăng nhập');
+        const msg = String(body.message || '').trim();
+        const lower = msg.toLocaleLowerCase('vi-VN');
+        const isMgr = ['ADMIN', 'MANAGER'].includes(u.role_name);
+        const selfBase = isMgr ? '/app/manager' : '/app/employee';
+        if (lower.includes('duyệt') || lower.includes('chờ')) {
+            if (!isMgr) {
+                return ok({
+                    reply: 'Ở chế độ minh họa, tài khoản Nhân viên chỉ xem được dữ liệu của chính mình và không có quyền tra cứu danh sách chờ duyệt của phòng ban (Điều 08). Bạn có thể kiểm tra trạng thái các ngày công của mình tại Bảng chấm công.',
+                    citations: [
+                        { id: 'policy:dieu-8', kind: 'policy', label: 'Điều 08 · Quyền và trách nhiệm của từng vai trò', targetPath: '/policies#dieu-8', version: '2026-10-29-v6' },
+                        { id: `attendance:self:${period}`, kind: 'attendance', label: 'Bảng chấm công của tôi', targetPath: `${selfBase}/attendance`, period },
+                    ],
+                    toolsUsed: ['search_company_policy'],
+                    model: 'demo-assistant',
+                });
+            }
+            const pendingAdj = adjustments.filter(a => a.status === 'PENDING' && scoped(a.employee_id) && (isAdmin() || a.employee_id !== u.employee_id));
+            const otCount = pendingAdj.filter(a => a.kind === 'OVERTIME').length;
+            const lateCount = pendingAdj.filter(a => a.kind === 'LATE_EARLY').length;
+            const absCount = pendingAdj.filter(a => a.kind === 'ABSENCE').length;
+            const empCount = new Set(pendingAdj.map(a => a.employee_id)).size;
+            return ok({
+                reply: `[Chế độ minh họa] Trong phạm vi quản lý của bạn hiện có ${pendingAdj.length} khoản điều chỉnh chờ duyệt thuộc ${empCount} nhân viên: ${otCount} khoản tăng ca (OVERTIME), ${lateCount} khoản trễ/sớm (LATE_EARLY) và ${absCount} khoản vắng ca (ABSENCE). Hồ sơ của chính bạn được loại trừ theo nguyên tắc bất kiêm nhiệm (Điều 08).`,
+                citations: [
+                    { id: `approvals:manage:${period}`, kind: 'approvals', label: 'Danh sách chờ xét duyệt', targetPath: '/app/manager/attendance', period },
+                    { id: 'policy:dieu-8', kind: 'policy', label: 'Điều 08 · Quyền và trách nhiệm của từng vai trò', targetPath: '/policies#dieu-8', version: '2026-10-29-v6' },
+                ],
+                toolsUsed: ['get_pending_approvals_summary'],
+                model: 'demo-assistant',
+            });
+        }
+        if (lower.includes('lương') || lower.includes('phiếu')) {
+            if (u.role_name === 'ADMIN') {
+                return ok({
+                    reply: '[Chế độ minh họa] Tài khoản Quản trị viên minh họa không gắn với hồ sơ nhân viên cá nhân nên không có phiếu lương riêng. Bạn có thể xem tổng hợp bảng lương toàn hệ thống ở mục Bảng lương.',
+                    citations: [{ id: `payroll:self:${period}`, kind: 'payroll', label: `Phiếu lương kỳ ${period}`, targetPath: '/app/manager/payroll', period }],
+                    toolsUsed: ['get_my_payroll_detail'],
+                    model: 'demo-assistant',
+                });
+            }
+            const p = payroll.find(row => row.employee_id === u.employee_id && row.period === period);
+            return ok({
+                reply: p
+                    ? `[Chế độ minh họa] Phiếu lương kỳ ${period} của bạn đang ở trạng thái ${p.status} (tạm tính): ${p.total_working_hours} giờ thường × ${p.hourly_rate.toLocaleString('vi-VN')}₫, OT đã duyệt ${p.total_overtime} giờ, phạt trễ/sớm ${p.total_late_early} giờ, phụ cấp ${p.allowance.toLocaleString('vi-VN')}₫ → thực lĩnh dự kiến ${p.net_salary.toLocaleString('vi-VN')}₫ (Điều 07).`
+                    : `[Chế độ minh họa] Chưa có phiếu lương cho kỳ ${period}.`,
+                citations: [
+                    { id: `payroll:self:${period}`, kind: 'payroll', label: `Phiếu lương kỳ ${period}`, targetPath: `${selfBase}/payroll`, period },
+                    { id: 'policy:dieu-7', kind: 'policy', label: 'Điều 07 · Lương, phụ cấp và các khoản điều chỉnh', targetPath: '/policies#dieu-7', version: '2026-10-29-v6' },
+                ],
+                toolsUsed: ['get_my_payroll_detail', 'search_company_policy'],
+                model: 'demo-assistant',
+            });
+        }
+        if (lower.includes('lịch') || lower.includes('ca')) {
+            return ok({
+                reply: `[Chế độ minh họa] Lịch làm việc gần nhất trong kỳ ${period} là ca Hành chính 08:00 – 17:00. Theo Điều 03, từ 29/10/2026 bạn cần đạt tối thiểu 2/3 thời lượng ca (6 giờ thực tế với ca 9 giờ) để được tính đủ công thường.`,
+                citations: [
+                    { id: `schedule:self:${today}`, kind: 'schedule', label: 'Lịch làm việc của tôi', targetPath: `${selfBase}/schedule`, period: today },
+                    { id: 'policy:dieu-3', kind: 'policy', label: 'Điều 03 · Công thường và điều kiện 2/3 ca', targetPath: '/policies#dieu-3', version: '2026-10-29-v6' },
+                ],
+                toolsUsed: ['get_my_schedule', 'search_company_policy'],
+                model: 'demo-assistant',
+            });
+        }
+        if (!/tổng quan|check[- ]?in|chấm công|đi muộn|đi trễ|đủ công/.test(lower)) {
+            return ok({ reply: 'Bản minh họa chưa có dữ liệu cho câu hỏi này.', citations: [], toolsUsed: [], model: 'demo-assistant' });
+        }
+        return ok({
+            reply: isMgr
+                ? `[Chế độ minh họa] Tổng quan hôm nay (${today}): toàn bộ nhân sự có lịch trong phạm vi quản lý đều có ca Hành chính 08:00 – 17:00. Trợ lý hoạt động ở chế độ chỉ đọc; mọi thay đổi cần thực hiện trên màn hình nghiệp vụ tương ứng.`
+                : `[Chế độ minh họa] Theo Điều 03 và Điều 06, bạn cần đạt tối thiểu 2/3 thời lượng ca (từ 29/10/2026) để tính đủ công; đến sau giờ vào ca trên 15 phút được gắn nhãn đi trễ và giờ phạt chỉ làm tròn theo bậc 0,5 giờ (trễ dưới 30 phút có giờ phạt = 0).`,
+            citations: [
+                { id: 'policy:dieu-3', kind: 'policy', label: 'Điều 03 · Công thường và điều kiện 2/3 ca', targetPath: '/policies#dieu-3', version: '2026-10-29-v6' },
+                { id: 'policy:dieu-6', kind: 'policy', label: 'Điều 06 · Đi trễ, về sớm và vắng ca', targetPath: '/policies#dieu-6', version: '2026-10-29-v6' },
+                ...(isMgr ? [{ id: `dashboard:today:${today}`, kind: 'dashboard', label: 'Tổng quan chấm công hôm nay', targetPath: '/app/manager/dashboard', period: today }] : [{ id: `attendance:self:${period}`, kind: 'attendance', label: 'Bảng chấm công của tôi', targetPath: `${selfBase}/attendance`, period }]),
+            ],
+            toolsUsed: ['search_company_policy'],
+            model: 'demo-assistant',
+        });
+    }
     return fail(`Bản minh họa chưa mô phỏng thao tác ${method} ${path}. Kết nối backend để sử dụng luồng này.`);
 }

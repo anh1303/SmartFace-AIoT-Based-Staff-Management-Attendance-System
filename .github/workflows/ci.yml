@@ -70,6 +70,7 @@ jobs:
           JWT_SECRET: ci-only-jwt-placeholder-not-for-deployment
           MQTT_DEVICE_SECRET: ci-only-mqtt-placeholder-not-for-deployment
           BIOMETRIC_ENCRYPTION_KEY: ci-only-biometric-placeholder-not-for-deployment
+          TB_WEBHOOK_SECRET: ci-only-tb-webhook-placeholder-not-for-deployment
         run: npm test
 
   face-auth:

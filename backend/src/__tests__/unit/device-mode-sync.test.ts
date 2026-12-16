@@ -3,13 +3,12 @@ import { prisma } from '../../config/database.js'
 vi.mock('../../modules/auth/auth.read.js', () => ({
   readAuthUser: async (id: string) => prisma.user.findUnique({ where: { id } }),
 }))
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vitest'
 import request from 'supertest'
 import jwt from 'jsonwebtoken'
 import { app } from '../../app.js'
 import { env } from '../../config/env.js'
 import * as deviceService from '../../modules/devices/device.service.js'
-import { vi } from 'vitest'
 
 vi.mock('../../config/database.js', () => {
   const users: Record<string, any> = {
@@ -30,6 +29,19 @@ vi.mock('../../config/database.js', () => {
 })
 
 describe('Unit Test: Device Mode Synchronization (Pi ↔ Backend ↔ Web App)', () => {
+  const TEST_WEBHOOK_SECRET = 'test-only-tb-webhook-secret-24chars'
+  let prevWebhookSecret: string | undefined
+
+  beforeAll(() => {
+    prevWebhookSecret = process.env.TB_WEBHOOK_SECRET
+    process.env.TB_WEBHOOK_SECRET = TEST_WEBHOOK_SECRET
+  })
+
+  afterAll(() => {
+    if (prevWebhookSecret === undefined) delete process.env.TB_WEBHOOK_SECRET
+    else process.env.TB_WEBHOOK_SECRET = prevWebhookSecret
+  })
+
   beforeEach(() => {
     // Reset any state if needed
   })
@@ -53,7 +65,7 @@ describe('Unit Test: Device Mode Synchronization (Pi ↔ Backend ↔ Web App)', 
   it('2. POST /api/devices/:id/mode-notify: Khi Pi thông báo chế độ phần cứng -> backend ghi nhận confirmed: true', async () => {
     const notifyRes = await request(app)
       .post('/api/devices/TEST_PI_01/mode-notify')
-      .set('X-TB-Webhook-Secret', process.env.TB_WEBHOOK_SECRET || '')
+      .set('X-TB-Webhook-Secret', TEST_WEBHOOK_SECRET)
       .send({ mode: 'CHECK_OUT' })
 
     expect(notifyRes.status).toBe(200)

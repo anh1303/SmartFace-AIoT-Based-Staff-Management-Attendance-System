@@ -150,11 +150,10 @@ Nếu muốn tự chạy riêng lẻ từng dịch vụ, xem hướng dẫn chi 
 
 Dự án cung cấp sẵn nhiều cấu hình Docker Compose cho từng kịch bản:
 
-- **Chạy full stack local**: Xem [hướng dẫn chạy full stack](docs/tutorial/deployment/run_full_stack.md).
-- **Chạy với database cloud**: Xem [hướng dẫn chạy cloud stack](docs/tutorial/deployment/run_cloud_stack.md).
-- **Tích hợp ThingsBoard & Raspberry Pi**: Xem [hướng dẫn ThingsBoard/Pi](docs/tutorial/thingsboard/THINGSBOARD_PI_SETUP.md).
-- **Stack Phase 1 (Web + Backend + Face Auth)**: Dùng `docker-compose.phase1.yml` (kết hợp `docker-compose.phase1.local-https.yml` và `.env.phase1.local.example` để chạy HTTPS ở local).
-- **Triển khai Railway + Neon**: Xem [kế hoạch triển khai Railway](docs/superpowers/plans/2026-11-26-railway-web-backend-face-auth.md).
+- **Chạy full stack local**: Dùng `docker-compose.yml` (có thể kết hợp `docker-compose.local-https.yml` cho HTTPS local) — xem [hướng dẫn chạy full stack](docs/tutorial/deployment/run_full_stack.md).
+- **Chạy với database cloud**: Dùng `docker-compose.cloud.yml` — xem [hướng dẫn chạy cloud stack](docs/tutorial/deployment/run_cloud_stack.md).
+- **Hướng dẫn triển khai tổng thể**: Xem [hướng dẫn triển khai](docs/tutorial/deployment/DEPLOYMENT_GUIDE.md) và [runbook nghiệm thu & scale](docs/DEPLOYMENT_ACCEPTANCE_RUNBOOK.md).
+- **Tích hợp ThingsBoard & Raspberry Pi**: Dùng `docker-compose.iot.yml` — xem [hướng dẫn ThingsBoard/Pi](docs/tutorial/thingsboard/THINGSBOARD_PI_SETUP.md).
 
 ---
 

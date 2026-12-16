@@ -1,23 +1,23 @@
 // Components
 export * from './components/AttendanceEventBadge';
 export * from './components/AttendanceHeader';
-export * from './components/AttendanceFilters';
-export * from './components/DeviceStatusCards';
-export * from './components/AttendanceTable';
-export * from './components/AttendanceEditModal';
-export * from './components/AttendanceDayDetails';
-export * from './components/WebRTCPlayer';
-export * from './components/LiveEventFeed';
+export * from './components/records/AttendanceFilters';
+export * from './components/monitoring/DeviceStatusCards';
+export * from './components/records/AttendanceTable';
+export * from './components/records/AttendanceEditModal';
+export * from './components/records/AttendanceDayDetails';
+export * from './components/monitoring/WebRTCPlayer';
+export * from './components/monitoring/LiveEventFeed';
 
 // Hooks
 export * from './hooks/useAttendance';
-export * from './hooks/useDevices';
-export * from './hooks/useAttendanceSummaries';
+export * from './hooks/monitoring/useDevices';
+export * from './hooks/records/useAttendanceSummaries';
 export * from './hooks/useAttendanceLocks';
-export * from './hooks/useAttendanceSocket';
-export * from './hooks/useAttendancePairs';
-export * from './hooks/useEmployeeAttendanceDetail';
-export * from './hooks/useRawLogsPagination';
+export * from './hooks/monitoring/useAttendanceSocket';
+export * from './hooks/records/useAttendancePairs';
+export * from './hooks/records/useEmployeeAttendanceDetail';
+export * from './hooks/records/useRawLogsPagination';
 export * from './hooks/useEmployeeOverview';
 
 // Api

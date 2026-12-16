@@ -2,15 +2,12 @@ name: CI
 
 on:
   push:
-    branches:
-      - main
-      - giap
-      - deploy/railway-phase1
+    branches: [main, giap, deploy/railway-phase1]
   pull_request:
-    branches:
-      - main
-      - giap
-      - deploy/railway-phase1
+    branches: [main, giap, deploy/railway-phase1]
+
+permissions:
+  contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -45,8 +42,7 @@ jobs:
           VITE_IOT_HARDWARE_ENABLED: "false"
         run: npm run build
 
-      - name: Run unit tests
-        run: npm test
+      - run: npm test -- --no-file-parallelism
 
   backend:
     name: Backend (prisma generate, tsc build)
@@ -63,14 +59,19 @@ jobs:
           cache: npm
           cache-dependency-path: backend/package-lock.json
 
-      - name: Install dependencies
-        run: npm ci --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
+      - run: npm run prisma:generate
+      - run: npm run build
 
-      - name: Generate Prisma Client
-        run: npm run prisma:generate
-
-      - name: Build TypeScript
-        run: npm run build
+      - name: Run backend tests
+        env:
+          NODE_ENV: test
+          DATABASE_URL: postgresql://ci:ci@127.0.0.1:1/smartface_test
+          JWT_SECRET: ci-only-jwt-placeholder-not-for-deployment
+          MQTT_DEVICE_SECRET: ci-only-mqtt-placeholder-not-for-deployment
+          BIOMETRIC_ENCRYPTION_KEY: ci-only-biometric-placeholder-not-for-deployment
+          TB_WEBHOOK_SECRET: ci-only-tb-webhook-placeholder-not-for-deployment
+        run: npm test
 
   face-auth:
     name: Face Auth (syntax & PAD artifact integrity)
@@ -85,11 +86,9 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Python syntax check
-        run: |
-          python -m compileall -q \
-            api_service.py config.py remote_extraction.py vision_pipeline.py \
-            alignment database detection enrollment face_login recognition tracking antispoof
+      - name: Check Face Auth and hardware Python syntax
+        working-directory: .
+        run: python -m compileall -q face_auth hardware
 
       - name: Verify PAD ONNX checksum matches runtime JSON
         run: |

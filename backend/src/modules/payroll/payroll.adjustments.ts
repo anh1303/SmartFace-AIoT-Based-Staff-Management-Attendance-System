@@ -8,10 +8,10 @@ import {
   getEmployeeScope,
   monthlyHourlyRate,
 } from '../employees/public.js'
-import { payrollOverrides } from './payroll.overrides.js'
+import { payrollOverrides } from './calculation/payroll.overrides.js'
 import { findAttendanceAdjustmentsWithScope, findAttendanceLocks } from '../attendance/public.js'
-import { policyForPeriod, validMultiplier } from './payroll.policy.js'
-import { historicalAdjustmentAmount } from './payroll-history.js'
+import { policyForPeriod, validMultiplier } from './calculation/payroll.policy.js'
+import { historicalAdjustmentAmount } from './calculation/payroll-history.js'
 
 type Actor = { id?: string; role?: string }
 const bounds = (period: string) => {

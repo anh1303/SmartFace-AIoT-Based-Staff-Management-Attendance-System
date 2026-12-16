@@ -20,6 +20,7 @@
     "prisma:seed:all": "tsx prisma/seeds/index.ts && tsx prisma/seeds/shifts.ts && tsx prisma/seeds/attendance.ts"
   },
   "dependencies": {
+    "@google/genai": "3.9.0",
     "@prisma/client": "^5.20.0",
     "bcryptjs": "^2.4.3",
     "cookie-parser": "^1.4.7",

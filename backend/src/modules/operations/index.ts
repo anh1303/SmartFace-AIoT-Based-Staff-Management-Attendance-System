@@ -8,6 +8,5 @@ export {
   startOperationWorker,
   stopOperationWorker,
   registerOperationHandler,
-  listRegisteredOperationHandlers,
   setOperationActorLookup,
 } from './operation.worker.js'

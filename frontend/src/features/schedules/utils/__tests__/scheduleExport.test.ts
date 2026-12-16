@@ -7,7 +7,7 @@ import {
 } from '../scheduleExport';
 import type { Employee } from '@/features/employees';
 import type { WorkShift } from '../../types';
-import { DayOfWeekItem } from '../../components/ScheduleMatrixTable';
+import { DayOfWeekItem } from '../../components/calendar/ScheduleMatrixTable';
 
 vi.mock('xlsx', async (importOriginal) => {
   const actual = await importOriginal<typeof import('xlsx')>();

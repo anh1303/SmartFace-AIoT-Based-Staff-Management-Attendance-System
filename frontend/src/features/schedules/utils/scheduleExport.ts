@@ -1,6 +1,6 @@
 import type { Employee } from '@/features/employees';
 import type { WorkShift } from '../types';
-import { DayOfWeekItem } from '../components/ScheduleMatrixTable';
+import { DayOfWeekItem } from '../components/calendar/ScheduleMatrixTable';
 import { calculateShiftWorkingHours } from '@/utils/timeUtils';
 import { exportToExcel } from '@/utils/excelExport';
 

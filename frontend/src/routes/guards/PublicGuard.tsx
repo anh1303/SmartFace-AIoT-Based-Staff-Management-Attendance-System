@@ -1,7 +1,7 @@
 import React from 'react';
 import { Navigate, Outlet } from 'react-router-dom';
 import { useAuth } from '@/features/auth';
-import { LoadingScreen } from '../../components/common/LoadingScreen';
+import { LoadingScreen } from '../../components/common/feedback/LoadingScreen';
 
 interface PublicGuardProps {
   children?: React.ReactNode;

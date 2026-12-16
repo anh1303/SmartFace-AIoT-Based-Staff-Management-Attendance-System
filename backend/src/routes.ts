@@ -10,6 +10,7 @@ import { shiftRouter } from './modules/shifts/index.js';
 import { auditRouter } from './modules/audit-logs/index.js';
 import { reportsRouter } from './modules/reports/index.js';
 import { dashboardRouter } from './modules/dashboard/index.js';
+import { assistantRouter } from './modules/assistant/index.js';
 
 export const apiRouter = Router();
 apiRouter.use('/operations', operationRouter);
@@ -30,5 +31,6 @@ apiRouter.use('/audit-logs', auditRouter);
 apiRouter.use('/notifications', notificationRouter);
 apiRouter.use('/reports', reportsRouter);
 apiRouter.use('/dashboard', dashboardRouter);
+apiRouter.use('/assistant', assistantRouter);
 
 

@@ -69,7 +69,7 @@ faceLoginRouter.post('/password-session', authenticate, passwordLimiter, asyncHa
   const { password } = z.object({ password: z.string().min(1).max(200) }).strict().parse(req.body)
   const result = await passwordSession(req.user!.id, password)
   dropCompletedFaceLoginRecovery(req.cookies?.[bindingCookie])
-  res.cookie('token', result.accessToken, getCookieOptions(false))
+  res.cookie('token', result.accessToken, getCookieOptions())
   successResponse(res, { user: result.user })
 }))
 faceLoginRouter.use((req, _res, next) => {
@@ -86,7 +86,7 @@ faceLoginRouter.post('/attempts', limiter, asyncHandler(async (req, res) => {
   const existing = req.cookies?.[bindingCookie]
   const binding = typeof existing === 'string' && /^[a-f0-9]{32}$/.test(existing) ? existing : randomBytes(16).toString('hex')
   const result = await startAttempt(binding)
-  res.cookie(bindingCookie, binding, { ...getCookieOptions(false), maxAge: 60_000 })
+  res.cookie(bindingCookie, binding, { ...getCookieOptions(), maxAge: 60_000 })
   successResponse(res, result)
 }))
 faceLoginRouter.post('/attempts/:id/frames', frameLimiter, asyncHandler(async (req, res) => {
@@ -99,7 +99,7 @@ faceLoginRouter.post('/attempts/:id/frames', frameLimiter, asyncHandler(async (r
 faceLoginRouter.post('/attempts/:id/complete', controlLimiter, asyncHandler(async (req, res) => {
   emptyBody.parse(req.body ?? {})
   const result = await completeAttempt(attemptId.parse(req.params.id), req.cookies?.[bindingCookie])
-  res.cookie('token', result.accessToken, getCookieOptions(false))
+  res.cookie('token', result.accessToken, getCookieOptions())
   // Keep face_login_attempt binding cookie intact (do not clear or renew TTL) so bounded status/complete recovery works.
   successResponse(res, { user: result.user }, 'Đã đăng nhập')
 }))

@@ -70,7 +70,7 @@ vi.mock('../../common/event-bus.js', () => ({
   eventBus: { publish },
 }))
 
-vi.mock('../../modules/attendance/attendance.aggregation.js', () => ({
+vi.mock('../../modules/attendance/aggregation/attendance.aggregation.js', () => ({
   aggregateDailyAttendance: mocks.aggregateDailyAttendance,
 }))
 
@@ -98,7 +98,7 @@ vi.mock('../../modules/shifts/public.js', () => ({
   getEmployeeShiftsByFilter: vi.fn(async () => []),
 }))
 
-vi.mock('../../modules/attendance/attendance.payroll-port.js', () => ({
+vi.mock('../../modules/attendance/aggregation/attendance.payroll-port.js', () => ({
   attendancePayroll: () => ({
     isPayrollPeriodClosed,
     getBonusPenaltyPolicy: vi.fn(async () => null),
@@ -170,7 +170,7 @@ describe('Task 1 & Task 2: acquireAdvisoryLocks & authoritative attendance routi
     })
 
     const { checkIn, flushBackgroundAggregations } = await import('../../modules/attendance/attendance.service.js')
-    const { attendanceRecipientRooms } = await import('../../modules/attendance/attendance.recipients.js')
+    const { attendanceRecipientRooms } = await import('../../modules/attendance/notifications/attendance.recipients.js')
 
     await checkIn(
       { employeeId: empUuid, device_info: 'device:PI4_FRONT_GATE', method: 'FACE' },
@@ -221,7 +221,7 @@ describe('Task 1 & Task 2: acquireAdvisoryLocks & authoritative attendance routi
   it('excludes department room on background summary when employee is promoted to MANAGER or deleted before aggregation finishes', async () => {
     const empUuid = '11111111-1111-4111-8111-111111111111'
     const { checkOut, flushBackgroundAggregations } = await import('../../modules/attendance/attendance.service.js')
-    const { attendanceRecipientRooms } = await import('../../modules/attendance/attendance.recipients.js')
+    const { attendanceRecipientRooms } = await import('../../modules/attendance/notifications/attendance.recipients.js')
 
     // Case A: Promoted to MANAGER while background aggregation runs
     const barrier1 = createDeferred<{ details: any[] }>()

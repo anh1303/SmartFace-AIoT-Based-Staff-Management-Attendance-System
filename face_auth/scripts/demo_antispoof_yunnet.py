@@ -12,7 +12,6 @@ Usage (from SmartFace root or face_auth directory):
 """
 
 import argparse
-import os
 import sys
 import time
 import cv2

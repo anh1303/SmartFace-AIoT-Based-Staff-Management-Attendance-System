@@ -1,26 +1,26 @@
 import { timeAttendanceStage } from '../../common/perf-trace.js'
 import { requireFingerprintBinding, assertNoFingerprintMaintenance, type FingerprintScan } from '../biometrics/fingerprint.public.js'
-import { aggregateDailyAttendance } from './attendance.aggregation.js'
-import { attendanceIntervalRemaining, attendanceIntervalMessage } from './attendance.interval.js'
-export { aggregateDailyAttendance } from './attendance.aggregation.js'
-import { createAttendanceSnapshot, restoreAttendanceFromSnapshot } from './attendance.snapshot.js'
-export { createAttendanceSnapshot, restoreAttendanceFromSnapshot } from './attendance.snapshot.js'
+import { aggregateDailyAttendance } from './aggregation/attendance.aggregation.js'
+import { attendanceIntervalRemaining, attendanceIntervalMessage } from './capture/attendance.interval.js'
+export { aggregateDailyAttendance } from './aggregation/attendance.aggregation.js'
+import { createAttendanceSnapshot, restoreAttendanceFromSnapshot } from './review/attendance.snapshot.js'
+export { createAttendanceSnapshot, restoreAttendanceFromSnapshot } from './review/attendance.snapshot.js'
 import { formatAttendanceRecords } from './attendance.format.js'
 export { extractTimeString, roundToHalfHour, parseTimeToSecondsInVN, calcShiftWorkingHours, determinePunctuality, formatAttendanceRecord, type RawAttendanceLogDb } from './attendance.format.js'
-import { projectAttendanceDetails } from './attendance.details.js'
-import { summarizeEmployeeMonth } from './attendance.overview.js'
-import { ATTENDANCE_REASON_LABELS, displayAttendanceStatus } from './attendance.reasons.js'
-import { assertAggregationHealthy, notifyLockedScan } from './attendance.alerts.js'
-import { syncDayAdjustments, flushAdjustmentBatch } from './attendance.adjustments.js'
-import { processThingsBoardWebhook, type ThingsBoardWebhookPayload } from './attendance.webhook.js'
+import { projectAttendanceDetails } from './queries/attendance.details.js'
+import { summarizeEmployeeMonth } from './queries/attendance.overview.js'
+import { ATTENDANCE_REASON_LABELS, displayAttendanceStatus } from './review/attendance.reasons.js'
+import { assertAggregationHealthy, notifyLockedScan } from './notifications/attendance.alerts.js'
+import { syncDayAdjustments, flushAdjustmentBatch } from './review/attendance.adjustments.js'
+import { processThingsBoardWebhook, type ThingsBoardWebhookPayload } from './capture/attendance.webhook.js'
 import { Prisma } from '@prisma/client'
 import { createHash, randomUUID } from 'node:crypto'
 import { type DevSimulateFaceScanInput, devSimulateFaceScanSchema } from './attendance.dto.js'
 import { findActiveManagerAndAdminUserIds } from '../auth/public.js'
 import { sourceHourlyRate } from '../employees/public.js'
-import { attendancePayroll } from './attendance.payroll-port.js'
+import { attendancePayroll } from './aggregation/attendance.payroll-port.js'
 import { attendanceWorkDate, resolvePairWorkDate, calculateDay, prepareAttendance, vnDay, MAX_PAIR_MS, roundHours, hasLegacyOvernightBounds, ATTENDANCE_POLICY_VERSION } from './attendance.policy.js'
-import { isAttendanceDateLocked } from './attendance.lock.js'
+import { isAttendanceDateLocked } from './review/attendance.lock.js'
 import { prisma } from '../../config/database.js'
 import {
   assertCanManageEmployee,
@@ -39,7 +39,7 @@ import { AppError } from '../../common/AppError.js'
 import { formatVNDateISO, UUID_REGEX } from '../../common/utils.js'
 import { acquireAdvisoryLocks } from '../../common/advisory-lock.js'
 import { attendanceInclude } from './attendance.model.js'
-import { resolveCurrentRecipientMeta } from './attendance.recipients.js'
+import { resolveCurrentRecipientMeta } from './notifications/attendance.recipients.js'
 import { eventBus, type AttendanceRecipientMeta } from '../../common/event-bus.js'
 import {
   type AttendanceMethod,
@@ -124,9 +124,10 @@ export async function list(
 
 export async function getDailySummaries(
   query: Record<string, unknown>,
-  requesterUser?: { id?: string; role?: string }
+  requesterUser?: { id?: string; role?: string },
+  scopeMode: 'read' | 'manage' = 'read'
 ) {
-  const where: Record<string, unknown> = { employees: await getEmployeeScope(requesterUser) }
+  const where: Record<string, unknown> = { employees: await getEmployeeScope(requesterUser, scopeMode) }
 
   let empIdFilter = queryString(query.employeeId) || queryString(query.employee_id)
 
@@ -220,6 +221,46 @@ export async function getEmployeeOverview(query: Record<string, unknown>, reques
   const today = vnDay(new Date())
   const summaries = await getDailySummaries({ employeeId: query.employeeId, startDate: `${today.slice(0, 7)}-01`, endDate: today }, requesterUser)
   return { ...summarizeEmployeeMonth(summaries, today), today: summaries.filter(day => day.date === today) }
+}
+
+export async function getPendingAdjustmentsForApproval(
+  filter: { startDate: string; endDate: string },
+  requesterUser?: { id?: string; role?: string }
+) {
+  const rows = await prisma.attendanceAdjustment.findMany({
+    where: {
+      status: 'PENDING',
+      work_date: {
+        gte: new Date(`${filter.startDate}T00:00:00.000Z`),
+        lte: new Date(`${filter.endDate}T00:00:00.000Z`),
+      },
+      employee: await getEmployeeScope(requesterUser, 'manage'),
+    },
+    select: {
+      id: true,
+      work_date: true,
+      kind: true,
+      hours: true,
+      amount: true,
+      status: true,
+      employee: {
+        select: {
+          employee_code: true,
+        },
+      },
+    },
+    orderBy: [{ work_date: 'desc' }, { kind: 'asc' }],
+  })
+
+  return rows.map((r) => ({
+    id: String(r.id),
+    employeeCode: r.employee.employee_code,
+    date: formatVNDateISO(r.work_date),
+    kind: r.kind,
+    hours: Number(r.hours),
+    amount: Number(r.amount),
+    status: r.status,
+  }))
 }
 
 export async function assertEditableDay(
@@ -1334,30 +1375,10 @@ export async function unlockEmployeeAttendance(
 }
 
 
-export { type ThingsBoardWebhookPayload } from './attendance.webhook.js'
+export { type ThingsBoardWebhookPayload } from './capture/attendance.webhook.js'
 
 export function handleThingsBoardWebhook(data: ThingsBoardWebhookPayload) {
   return processThingsBoardWebhook(data, { checkIn, checkOut })
-}
-
-/**
- * Public Module API: Lấy toàn bộ daily_attendance_summary theo danh sách nhân viên và khoảng thời gian (cho Payroll module)
- */
-export async function getAttendanceSummariesByEmployeesAndDateRange(
-  employeeIds: string[],
-  startDate: Date,
-  endDate: Date
-) {
-  return prisma.daily_attendance_summary.findMany({
-    where: {
-      employee_id: { in: employeeIds },
-      work_date: {
-        gte: startDate,
-        lte: endDate,
-      },
-    },
-    orderBy: { work_date: 'asc' },
-  })
 }
 
 /**
@@ -1741,100 +1762,8 @@ export async function autoCloseDueAttendance(asOf = new Date()) {
 }
 
 /**
- * Rà soát và đối chiếu các ngày công có nguy cơ bị ảnh hưởng bởi phiên bản chính sách mới.
- * - Phát hiện các ngày có chênh lệch giữa chính sách đã duyệt và chính sách mới (v7).
- * - Nếu kỳ lương đã chốt/thanh toán: Trả về danh sách cảnh báo để quản lý lập phiếu điều chỉnh có kiểm soát, TUYỆT ĐỐI không tự ý sửa lịch sử lương.
- * - Nếu kỳ lương còn mở và ngày chưa khóa: Cho phép tùy chọn tự động mở lại để tổng hợp lại an toàn.
- */
-export async function auditAttendancePolicyDiscrepancies(
-  period: string,
-  autoReopenOpenPeriods = false
-) {
-  const [yearStr, monthStr] = period.split('-')
-  const year = parseInt(yearStr, 10)
-  const month = parseInt(monthStr, 10)
-  const startDate = new Date(Date.UTC(year, month - 1, 1))
-  const endDate = new Date(Date.UTC(year, month, 0, 23, 59, 59, 999))
-
-  const summaries = await prisma.daily_attendance_summary.findMany({
-    where: {
-      work_date: { gte: startDate, lte: endDate },
-    },
-    include: { employees: true },
-  })
-
-  const results: Array<{
-    id: bigint
-    employee_code: string
-    employee_name: string
-    date: string
-    status: string
-    review_status: string
-    current_hours: number
-    is_payroll_closed: boolean
-    is_day_locked: boolean
-    has_discrepancy: boolean
-    reason: string
-    action_taken: 'NONE' | 'REOPENED_FOR_RECALCULATION' | 'MANUAL_PAYROLL_ADJUSTMENT_REQUIRED'
-  }> = []
-
-  for (const s of summaries) {
-    const dateStr = vnDay(s.work_date)
-    const isClosed = await attendancePayroll().isPayrollPeriodClosed(period, s.employee_id)
-    const isLocked = await isAttendanceDateLocked(s.work_date)
-    const details = (s.calculation_details || {}) as Record<string, any>
-    const pairs = Array.isArray(details.pairs) ? details.pairs : []
-
-    const hadEarlyArrivalNullCheckIn = pairs.length > 0 && !s.first_check_in
-    const hadIncompleteDueToMissingScan = s.attendance_status === 'INCOMPLETE' && pairs.length > 0
-    const hasDiscrepancy = hadEarlyArrivalNullCheckIn || hadIncompleteDueToMissingScan || s.policy_version !== ATTENDANCE_POLICY_VERSION
-
-    if (hasDiscrepancy) {
-      let actionTaken: 'NONE' | 'REOPENED_FOR_RECALCULATION' | 'MANUAL_PAYROLL_ADJUSTMENT_REQUIRED' = 'NONE'
-      if (isClosed) {
-        actionTaken = 'MANUAL_PAYROLL_ADJUSTMENT_REQUIRED'
-      } else if (autoReopenOpenPeriods && !isLocked) {
-        await prisma.daily_attendance_summary.update({
-          where: { id: s.id },
-          data: {
-            requires_review: true,
-            review_reason: 'POLICY_V7_MIGRATION',
-            review_status: 'PENDING',
-            reopened_at: new Date(),
-            reopened_by: 'POLICY_V7_MIGRATION',
-          },
-        })
-        await aggregateDailyAttendance(month, year, s.employee_id, dateStr)
-        actionTaken = 'REOPENED_FOR_RECALCULATION'
-      }
-
-      results.push({
-        id: s.id,
-        employee_code: s.employees.employee_code,
-        employee_name: s.employees.full_name,
-        date: dateStr,
-        status: s.attendance_status,
-        review_status: s.review_status,
-        current_hours: Number(s.total_working_hours),
-        is_payroll_closed: isClosed,
-        is_day_locked: isLocked,
-        has_discrepancy: true,
-        reason: hadEarlyArrivalNullCheckIn
-          ? 'Ca đến sớm có cặp quét hợp lệ nhưng first_check_in bị null theo v6'
-          : hadIncompleteDueToMissingScan
-            ? 'Ca có cặp quét hợp lệ bị chốt INCOMPLETE nhầm'
-            : `Chính sách lưu (${s.policy_version}) khác chính sách hiện hành (${ATTENDANCE_POLICY_VERSION})`,
-        action_taken: actionTaken,
-      })
-    }
-  }
-
-  return results
-}
-
-/**
  * Public Module API: Kiểm tra ngày làm việc có bị khóa công (attendance_locks) hay không
  */
-export { isAttendanceDateLocked } from './attendance.lock.js'
+export { isAttendanceDateLocked } from './review/attendance.lock.js'
 
-export { findAttendanceLogByEventKey, findRecentValidAttendanceLog } from './attendance.log-queries.js'
+export { findAttendanceLogByEventKey, findRecentValidAttendanceLog } from './queries/attendance.log-queries.js'

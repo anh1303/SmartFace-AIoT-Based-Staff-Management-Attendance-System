@@ -175,10 +175,6 @@ export async function refreshNamespaceScopes(sockets: Iterable<Socket>): Promise
   return sharedPromise
 }
 
-export function verifySocketToken(token: string): AuthUser {
-  return jwt.verify(token, env.JWT_SECRET) as AuthUser
-}
-
 export async function socketAuthMiddleware(socket: Socket, next: (err?: Error) => void) {
   let cookieToken: string | undefined
   try {

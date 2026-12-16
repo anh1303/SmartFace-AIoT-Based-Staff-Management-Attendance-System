@@ -1,6 +1,6 @@
 import { AppProviders } from './providers';
 import { AppRoutes } from './routes';
-import { ToastContainer } from './components/common/Toast';
+import { ToastContainer } from './components/common/feedback/Toast';
 
 /**
  * Root Application Component

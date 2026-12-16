@@ -27,7 +27,7 @@ import {
   useRawLogsPagination,
 } from '@/features/attendances';
 import type { AttendanceRecord } from '@/features/attendances';
-import { TableSortIndicator } from '../../components/common/Table';
+import { TableSortIndicator } from '../../components/common/data-display/Table';
 import { useTableSort, compareEmployeeNames } from '../../hooks/useTableSort';
 import { ChevronLeft, ChevronRight, RefreshCw, FileText } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';

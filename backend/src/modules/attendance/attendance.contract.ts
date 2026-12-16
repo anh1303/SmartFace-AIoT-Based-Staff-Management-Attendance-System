@@ -204,27 +204,6 @@ export async function findAttendanceLocks(
   })
 }
 
-export async function countPendingDailySummaries(
-  filter: {
-    employeeIds?: string[]
-    employeeId?: string
-    workDate: { gte: Date; lt: Date }
-  },
-  tx?: Prisma.TransactionClient
-): Promise<number> {
-  const client = tx || prisma
-  const where: Prisma.daily_attendance_summaryWhereInput = {
-    work_date: filter.workDate,
-    review_status: 'NONE',
-  }
-  if (filter.employeeId) {
-    where.employee_id = filter.employeeId
-  } else if (filter.employeeIds && filter.employeeIds.length > 0) {
-    where.employee_id = { in: filter.employeeIds }
-  }
-  return client.daily_attendance_summary.count({ where })
-}
-
 export async function countUnapprovedDailySummaries(
   filter: {
     employeeIds?: string[]

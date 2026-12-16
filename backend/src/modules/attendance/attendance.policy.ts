@@ -1,4 +1,4 @@
-import { annotatePairCredits } from './attendance.details.js'
+import { annotatePairCredits } from './queries/attendance.details.js'
 import { createHash } from 'node:crypto'
 import { vnDay } from '../../common/utils.js'
 export { vnDay }

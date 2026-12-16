@@ -49,7 +49,7 @@ interface AuthContextType {
   isInitializing: boolean;
   isLoading: boolean;
   isLoggingOut: boolean;
-  login: (identifier: string, password?: string, rememberMe?: boolean) => Promise<{ success: boolean; message?: string; role?: Role }>;
+  login: (identifier: string, password?: string) => Promise<{ success: boolean; message?: string; role?: Role }>;
   completeFaceLogin: (attemptId: string) => Promise<FaceCompleteResult>;
   logout: () => Promise<void>;
   switchRole: (role: Role, employeesFallback?: DevSwitchRoleEmployee[]) => void;
@@ -152,7 +152,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, []);
 
-  const acceptSession = useCallback((session: UserSession, rememberMe: boolean) => {
+  const acceptSession = useCallback((session: UserSession) => {
     queryClient.clear();
     notifications?.clearAll(true);
     bumpGlobalSession(session);
@@ -160,7 +160,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setSessionId(globalSessionId);
     sessionStorage.removeItem('userSession');
     localStorage.removeItem('userSession');
-    (rememberMe ? localStorage : sessionStorage).setItem('userSession', JSON.stringify(session));
+    sessionStorage.setItem('userSession', JSON.stringify(session));
   }, [queryClient, notifications]);
 
   /**
@@ -206,7 +206,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           message: timedOut ? COMPLETE_INDETERMINATE_MESSAGE : 'Lượt đăng nhập đã được hủy.',
         };
       }
-      acceptSession(session, false);
+      acceptSession(session);
       return { success: true, role: targetRole };
     };
 
@@ -290,7 +290,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return runComplete;
   }, [acceptSession]);
 
-  const login = useCallback(async (identifier: string, password?: string, rememberMe = false) => {
+  const login = useCallback(async (identifier: string, password?: string) => {
     // Prioritize logout message if both flags are active; never queue or call loginApi while busy.
     if (isLoggingOutRef.current || activeLogoutPromiseRef.current) {
       showToast(BUSY_LOGOUT_MESSAGE, 'error', 'Không thể đăng nhập');
@@ -309,11 +309,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const myEpoch = ++authEpochRef.current;
     try {
-      const { session, targetRole } = await loginApi(identifier, password, rememberMe);
+      const { session, targetRole } = await loginApi(identifier, password);
       if (isLoggingOutRef.current || authEpochRef.current !== myEpoch) {
         return { success: false, message: 'Lượt đăng nhập đã được hủy.' };
       }
-      acceptSession(session, rememberMe);
+      acceptSession(session);
 
       return { success: true, role: targetRole };
     } catch (error: unknown) {

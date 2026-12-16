@@ -1,7 +1,7 @@
-import { ActionButton } from '@/components/common/ActionFeedback';
+import { ActionButton } from '@/components/common/feedback/ActionFeedback';
 import React, { useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { useDialogFocus } from '../../../components/common/useDialogFocus';
+import { useDialogFocus } from '../../../components/common/overlays/useDialogFocus';
 import { Bell, X, CheckCheck, Trash2 } from 'lucide-react';
 import { useNotifications } from '../context/NotificationContext';
 import { NotificationItem } from './NotificationItem';

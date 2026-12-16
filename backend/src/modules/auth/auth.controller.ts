@@ -18,21 +18,18 @@ const isAllowedOrigin = (origin: string | undefined): boolean => {
   return env.CORS_ORIGIN.split(',').map(value => value.trim()).includes(origin);
 };
 
-export const getCookieOptions = (rememberMe = false): import('express').CookieOptions => ({
+export const getCookieOptions = (): import('express').CookieOptions => ({
   httpOnly: true,
   secure: env.NODE_ENV === 'production',
   sameSite: env.NODE_ENV === 'production' ? 'strict' : 'lax',
   path: '/',
-  // Mặc định KHÔNG đặt maxAge -> Session Cookie (trình duyệt tự xóa khi đóng)
-  // Chỉ khi người dùng chủ động chọn "Ghi nhớ phiên đăng nhập" mới lưu dài hạn
-  ...(rememberMe ? { maxAge: 7 * 24 * 60 * 60 * 1000 } : {}),
 });
 
 export const login = async (req: Request, res: Response) => {
   const body = loginSchema.parse(req.body);
   const result = await service.login(body);
   dropCompletedFaceLoginRecovery(req.cookies?.[FACE_LOGIN_BINDING_COOKIE]);
-  res.cookie('token', result.accessToken, getCookieOptions(Boolean(body.rememberMe)));
+  res.cookie('token', result.accessToken, getCookieOptions());
   successResponse(res, { user: result.user }, 'Logged in');
 };
 
@@ -40,7 +37,7 @@ export const logout = (req: Request, res: Response) => {
   if (isAllowedOrigin(req.get('origin'))) {
     invalidateFaceLoginBinding(req.cookies?.[FACE_LOGIN_BINDING_COOKIE]);
   }
-  const baseOptions = getCookieOptions(false);
+  const baseOptions = getCookieOptions();
   const { maxAge, expires, ...clearOptions } = baseOptions;
   res.clearCookie('token', clearOptions);
   clearFaceLoginBindingCookie(res, baseOptions);

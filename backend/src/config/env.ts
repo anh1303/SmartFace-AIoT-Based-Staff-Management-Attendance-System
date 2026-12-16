@@ -49,12 +49,31 @@ const envSchema = z.object({
   SMTP_PASS: z.string().optional().default(''),
   SMTP_FROM: z.string().optional().default('"SmartFace AIoT" <no-reply@smartface.aiot>'),
   CLIENT_URL: z.string().optional().default(''),
+
+  // SmartFace AI Assistant (Level 2 Read-Only)
+  GEMINI_API_KEY: z.string().optional().default(''),
+  ASSISTANT_ENABLED: z.enum(['true', 'false']).optional().default('true').transform((v) => v === 'true'),
+  ASSISTANT_MODEL: z.string().min(1).optional().default('gemini-3.5-flash-lite'),
+  ASSISTANT_MAX_OUTPUT_TOKENS: z.coerce.number().int().min(128).max(2048).default(900),
+  ASSISTANT_MAX_TOOL_ROUNDS: z.coerce.number().int().min(1).max(3).default(3),
+  ASSISTANT_CALL_TIMEOUT_MS: z.coerce.number().int().min(3000).max(30000).default(12000),
+  ASSISTANT_TIMEOUT_MS: z.coerce.number().int().min(5000).max(60000).default(25000),
+  ASSISTANT_RATE_LIMIT_PER_MIN: z.coerce.number().int().min(1).max(120).default(15),
+  ASSISTANT_RATE_LIMIT_PER_DAY: z.coerce.number().int().min(5).max(2000).default(100),
+  ASSISTANT_GLOBAL_RATE_LIMIT_PER_MIN: z.coerce.number().int().min(5).max(1000).default(60),
 }).superRefine((data, ctx) => {
   if (data.NODE_ENV === 'production' && data.TB_HOST.trim() !== '' && data.TB_WEBHOOK_SECRET.length < 24) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
       path: ['TB_WEBHOOK_SECRET'],
       message: 'TB_WEBHOOK_SECRET must be at least 24 characters when TB_HOST is configured in production',
+    })
+  }
+  if (data.ASSISTANT_CALL_TIMEOUT_MS > data.ASSISTANT_TIMEOUT_MS) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['ASSISTANT_CALL_TIMEOUT_MS'],
+      message: 'ASSISTANT_CALL_TIMEOUT_MS must be <= ASSISTANT_TIMEOUT_MS',
     })
   }
 })

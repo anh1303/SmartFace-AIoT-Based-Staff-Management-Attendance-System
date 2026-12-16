@@ -1,5 +1,5 @@
 import { inquiryRouter } from './inquiry.routes.js';
-import { profileRouter } from './profile.routes.js';
+import { profileRouter } from './profile/profile.routes.js';
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { authenticate, authenticateOptional } from '../../middlewares/auth.middleware.js';

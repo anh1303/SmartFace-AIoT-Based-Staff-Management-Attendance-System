@@ -4,7 +4,7 @@ import { logger } from '../../common/logger.js'
 import { env } from '../../config/env.js'
 import { prisma } from '../../config/database.js'
 import { randomUUID } from 'node:crypto'
-import { runMissingScanAlerts } from './attendance.missing-alerts.js'
+import { runMissingScanAlerts } from './notifications/attendance.missing-alerts.js'
 import { eventBus } from '../../common/event-bus.js'
 import { findActiveAdminUserIds } from '../auth/public.js'
 

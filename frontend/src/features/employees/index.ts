@@ -4,20 +4,20 @@ export * from './utils/employeeExport';
 export * from './utils/monthlyAverages';
 
 // Management & List Components
-export * from './components/EmployeeListHeader';
-export * from './components/EmployeeListFilters';
-export * from './components/EmployeeTable';
-export * from './components/AddEmployeeModal';
-export * from './components/EditEmployeeModal';
-export * from './components/EmployeeActionModals';
-export * from './components/DepartmentPositionDrawer';
-export * from './components/DepartmentTabContent';
-export * from './components/PositionTabContent';
+export * from './components/directory/EmployeeListHeader';
+export * from './components/directory/EmployeeListFilters';
+export * from './components/directory/EmployeeTable';
+export * from './components/directory/AddEmployeeModal';
+export * from './components/directory/EditEmployeeModal';
+export * from './components/directory/EmployeeActionModals';
+export * from './components/organization/DepartmentPositionDrawer';
+export * from './components/organization/DepartmentTabContent';
+export * from './components/organization/PositionTabContent';
 
 // Detail & Tab Components
-export * from './components/EmployeeDetailHeader';
-export * from './components/EmployeeOverviewTab';
-export * from './components/EmployeeAccountTab';
+export * from './components/profile/EmployeeDetailHeader';
+export * from './components/profile/EmployeeOverviewTab';
+export * from './components/profile/EmployeeAccountTab';
 
 // Hooks
 export * from './hooks/useDepartmentPositionManager';

@@ -11,7 +11,6 @@ export {
   createAuthUser,
   updateAuthUser,
   getDefaultRole,
-  getRoleByName,
   deleteAuthUser,
   verifyAndLoadActiveUser,
   evaluateActiveSession,

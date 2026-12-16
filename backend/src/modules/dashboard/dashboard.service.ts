@@ -33,7 +33,8 @@ function getShiftName(shift: { shift_type: string | null; work_shifts: { shift_n
 }
 
 export async function getTodayDashboard(
-  actor?: EmployeeActor
+  actor?: EmployeeActor,
+  scopeMode: 'read' | 'manage' = 'read',
 ): Promise<TodayDashboardResponseDto> {
   const now = new Date();
   const todayStr = vnDay(now);
@@ -53,7 +54,7 @@ export async function getTodayDashboard(
   const endUtc = new Date(+startUtc + 24 * 60 * 60 * 1000);
 
   // RBAC scope
-  const employeeScope = await getEmployeeScope(actor);
+  const employeeScope = await getEmployeeScope(actor, scopeMode);
 
   // 1. Employees in scope
   const employees = await getEmployeesForReporting(employeeScope);

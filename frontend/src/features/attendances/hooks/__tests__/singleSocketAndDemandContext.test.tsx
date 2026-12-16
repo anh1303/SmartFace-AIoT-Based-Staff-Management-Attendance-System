@@ -100,7 +100,7 @@ vi.mock('../../api/attendanceApi', () => ({
 import { PayrollProvider, usePayrollContext } from '../../../payrolls/context/PayrollContext';
 import { ShiftProvider } from '../../../schedules/context/ShiftContext';
 import { AttendanceProvider } from '../../context/AttendanceContext';
-import { useAttendanceSocket } from '../useAttendanceSocket';
+import { useAttendanceSocket } from '../monitoring/useAttendanceSocket';
 
 async function flushMicrotasks() {
   await act(async () => {

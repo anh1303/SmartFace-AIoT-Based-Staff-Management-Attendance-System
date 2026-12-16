@@ -1,4 +1,4 @@
-import { storedProfile } from './profile.dto.js';
+import { storedProfile } from './profile/profile.dto.js';
 import { readAuthUser, readAuthUsers, type AuthScopeUser } from './auth.read.js'
 import type { Prisma } from '@prisma/client'
 import bcrypt from 'bcryptjs'
@@ -57,12 +57,11 @@ const tokenFor = (
   user: ReturnType<typeof safeUser>,
   tokenVersion: number = 1,
   method: 'pwd' | 'face' = 'pwd',
-  rememberMe = false,
 ) => {
   // Profile images belong in API responses; embedding them can exceed browser cookie limits.
   const { avatar: _avatar, ...claims } = user
   const expiresIn: jwt.SignOptions['expiresIn'] =
-    method === 'face' ? '30m' : rememberMe ? '7d' : (env.JWT_EXPIRES_IN as jwt.SignOptions['expiresIn'])
+    method === 'face' ? '30m' : (env.JWT_EXPIRES_IN as jwt.SignOptions['expiresIn'])
   return jwt.sign({ ...claims, tv: tokenVersion, amr: [method] }, env.JWT_SECRET, { expiresIn })
 }
 
@@ -154,7 +153,7 @@ export async function login(input: z.infer<typeof loginSchema>) {
   const profileData = (user.profile && typeof user.profile === 'object') ? (user.profile as Record<string, unknown>) : {}
   const currentTv = typeof profileData.token_version === 'number' ? profileData.token_version : 1
   const safe = safeUser(user)
-  return { user: safe, accessToken: tokenFor(safe, currentTv, 'pwd', Boolean(input.rememberMe)) }
+  return { user: safe, accessToken: tokenFor(safe, currentTv, 'pwd') }
 }
 
 export async function me(userId: string) {
@@ -587,16 +586,6 @@ export async function verifyAndLoadActiveUser(token: string) {
     throw httpSessionError(session.reason)
   }
   return session.authUser
-}
-
-/**
- * Public Module API: Tìm Role theo tên (hỗ trợ transaction)
- */
-export async function getRoleByName(roleName: string, tx?: Prisma.TransactionClient) {
-  const client = tx ?? prisma
-  return client.roles.findFirst({
-    where: { role_name: { equals: roleName, mode: 'insensitive' } },
-  })
 }
 
 /**

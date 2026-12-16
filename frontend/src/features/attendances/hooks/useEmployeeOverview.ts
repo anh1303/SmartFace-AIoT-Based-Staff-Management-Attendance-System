@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../../api/client';
-import type { BackendAttendanceSummaryItem } from './useAttendanceSummaries';
+import type { BackendAttendanceSummaryItem } from './records/useAttendanceSummaries';
 
 export interface EmployeeOverview {
   period: string;

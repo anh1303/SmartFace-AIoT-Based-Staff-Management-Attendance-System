@@ -28,7 +28,7 @@ suite('Phase 1 Neon PostgreSQL integration: overnight work_date & scoped payroll
     db = (await import('../../src/config/database.js')).prisma
     attendance = await import('../../src/modules/attendance/attendance.service.js')
     payroll = await import('../../src/modules/payroll/payroll.service.js')
-    payrollExport = await import('../../src/modules/payroll/payroll.export.js')
+    payrollExport = await import('../../src/modules/payroll/reporting/payroll.export.js')
 
     await ensureTestPayrollPolicy(db)
 

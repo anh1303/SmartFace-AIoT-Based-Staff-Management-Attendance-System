@@ -30,11 +30,6 @@ Bắt đầu từ [README dự án](../README.md) để chọn thành phần c�
 
 Đối chiếu file Compose và `.env.example` tương ứng trước khi chạy lệnh cũ. Stack Phase 1 có base/override riêng, không ghép với stack IoT/local/cloud khác.
 
-## Hồ sơ và tài nguyên
+## Tài nguyên
 
-- [Lịch sử ngày 19/10/2026](changes/2026-10-19/README.md).
 - [Tài nguyên ThingsBoard](assets/thingsboard/).
-- `superpowers/`: kế hoạch/đánh giá/báo cáo có ngày; đọc trạng thái từng tài liệu riêng.
-- `reports/`: báo cáo cục bộ, có thể không phân phối qua Git.
-
-Không lấy số lượng test, IP máy thử hoặc câu “đã triển khai” trong hồ sơ cũ làm bằng chứng cho môi trường hiện tại. Đối chiếu lệnh với README thành phần, scripts và mã nguồn đang có.

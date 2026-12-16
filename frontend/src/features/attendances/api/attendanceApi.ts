@@ -137,20 +137,3 @@ export async function addAttendanceApi(record: Omit<AttendanceRecord, 'attendanc
   });
   return res.data;
 }
-
-export async function adjustAttendanceApi(payload: {
-  employeeId: string;
-  date: string;
-  late_early: number;
-  overtime: number;
-  reason: string;
-}) {
-  const res = await apiFetch('/api/attendance/adjust', {
-    method: 'PATCH',
-    body: JSON.stringify(payload),
-  });
-  if (!res.success) {
-    throw new Error(res.message || 'Lỗi điều chỉnh dữ liệu chấm công');
-  }
-  return res.data;
-}

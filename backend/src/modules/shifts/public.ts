@@ -12,8 +12,8 @@ export {
   deleteShiftsForEmployee,
   getEmployeeShiftsForRecalculation,
   getActiveEmployeeShiftsWithDetails,
-  getActiveWorkShiftsCatalog,
-} from './shift.queries.js'
+} from './queries/shift.queries.js'
 
-export { getDashboardShifts, getReportShifts } from './shifts.report-queries.js'
+export { getDashboardShifts, getReportShifts } from './queries/shifts.report-queries.js'
 export { formatShiftTime } from './shift.format.js'
+export { listAssignedShiftTimeSlots } from './queries/shift.queries.js'

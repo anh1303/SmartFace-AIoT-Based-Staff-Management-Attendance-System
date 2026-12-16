@@ -22,7 +22,7 @@ vi.mock('../../modules/attendance/attendance.service.js', () => ({
   autoCloseDueAttendance: mocks.autoCloseDueAttendance,
   autoLockCompletedAttendanceDates: mocks.autoLockCompletedAttendanceDates,
 }))
-vi.mock('../../modules/attendance/attendance.missing-alerts.js', () => ({
+vi.mock('../../modules/attendance/notifications/attendance.missing-alerts.js', () => ({
   runMissingScanAlerts: mocks.runMissingScanAlerts,
 }))
 vi.mock('../../config/database.js', () => ({

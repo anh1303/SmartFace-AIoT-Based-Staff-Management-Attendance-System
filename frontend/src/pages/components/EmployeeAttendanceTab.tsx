@@ -13,7 +13,7 @@ import type { AttendanceRecord } from '@/features/attendances';
 import type { Employee } from '@/features/employees';
 import { useShiftContext } from '@/features/schedules';
 import { useEmployeeContext } from '@/features/employees';
-import { FilterSelect } from '../../components/common/FilterSelect';
+import { FilterSelect } from '../../components/common/filters/FilterSelect';
 
 interface EmployeeAttendanceTabProps {
   expandedAdjustments?: boolean;

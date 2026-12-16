@@ -1,4 +1,4 @@
-import { ActionError, ActionButton } from '@/components/common/ActionFeedback';
+import { ActionError, ActionButton } from '@/components/common/feedback/ActionFeedback';
 import React, { useState, useEffect, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { User, Camera, Check } from 'lucide-react';

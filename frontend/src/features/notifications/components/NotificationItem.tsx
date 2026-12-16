@@ -1,4 +1,4 @@
-import { ActionButton } from '@/components/common/ActionFeedback';
+import { ActionButton } from '@/components/common/feedback/ActionFeedback';
 import { CheckCircle2, AlertCircle, AlertTriangle, Info, X } from 'lucide-react';
 import type { NotificationItem as NotificationItemType } from '../types/notification.types';
 import { formatRelativeTime } from '../utils/timeAgo';

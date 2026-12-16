@@ -1,9 +1,9 @@
 import { Prisma } from '@prisma/client'
 import { prisma } from '../../config/database.js'
-import { policyForPeriod, nextPayrollPeriod } from './payroll.policy.js'
-import { calculateNetSalary, computePayrollBreakdown, type SalaryCalculationInput, type PayrollBreakdown } from './payroll-rates.js'
+import { policyForPeriod, nextPayrollPeriod } from './calculation/payroll.policy.js'
+import { calculateNetSalary, computePayrollBreakdown, type SalaryCalculationInput, type PayrollBreakdown } from './calculation/payroll-rates.js'
 
-export { payrollOverrides } from './payroll.overrides.js'
+export { payrollOverrides } from './calculation/payroll.overrides.js'
 export { policyForPeriod as getAdjustmentPolicy, nextPayrollPeriod }
 export { calculateNetSalary, computePayrollBreakdown, type SalaryCalculationInput, type PayrollBreakdown }
 
@@ -153,4 +153,5 @@ export async function hasPayrollActivity(
   return count > 0
 }
 
-export { getReportPayrolls, getReportPayrollPeriods } from './payroll.report-queries.js'
+export { getReportPayrolls, getReportPayrollPeriods } from './reporting/payroll.report-queries.js'
+export { list as listPayrolls } from './payroll.service.js'

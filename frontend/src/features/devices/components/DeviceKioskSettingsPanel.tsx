@@ -1,5 +1,5 @@
-import { WifiSignalIcon } from '@/components/common/WifiSignalIcon';
-import { ActionError, ActionButton } from '@/components/common/ActionFeedback';
+import { WifiSignalIcon } from '@/components/common/data-display/WifiSignalIcon';
+import { ActionError, ActionButton } from '@/components/common/feedback/ActionFeedback';
 import React, { useState } from 'react';
 import {
   WifiOff,

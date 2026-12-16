@@ -40,7 +40,7 @@ suite('Namespace authentication and broadcast isolation', () => {
     }
     process.env.JWT_SECRET = secret
     const { initializeAttendanceGateway, emitAttendanceEvent } = await import('../../src/modules/attendance/attendance.gateway.js')
-    const { initializeDeviceGateway, emitDeviceEvent } = await import('../../src/modules/devices/device.gateway.js')
+    const { initializeDeviceGateway, emitDeviceEvent } = await import('../../src/modules/devices/integrations/device.gateway.js')
     const http = createServer(); io = new Server(http)
     initializeAttendanceGateway(io);initializeDeviceGateway(io)
     emitAttendance = emitAttendanceEvent;emitDevice = emitDeviceEvent

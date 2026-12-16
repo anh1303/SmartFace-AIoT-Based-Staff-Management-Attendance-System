@@ -3,7 +3,7 @@ import { authenticate } from '../../middlewares/auth.middleware.js';
 import { authorize } from '../../middlewares/rbac.middleware.js';
 import { asyncHandler } from '../../middlewares/asyncHandler.js';
 import * as controller from './device.controller.js';
-import { authenticateFaceExtraction, faceExtractionLimiter, extractDeviceFace } from './face-extraction.js';
+import { authenticateFaceExtraction, faceExtractionLimiter, extractDeviceFace } from './integrations/face-extraction.js';
 
 export const deviceRouter = Router();
 

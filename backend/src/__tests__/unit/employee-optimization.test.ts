@@ -68,9 +68,9 @@ vi.mock('../../modules/employees/employee.integration-port.js', () => ({
   }),
 }))
 
-import { resolveManagedEmployee } from '../../modules/employees/employee.permission.js'
+import { resolveManagedEmployee } from '../../modules/employees/records/employee.permission.js'
 import { updateWithManagerCheck, list, get, create, formatEmployee } from '../../modules/employees/employee.service.js'
-import { employeeInclude, employeeListInclude } from '../../modules/employees/employee.model.js'
+import { employeeInclude, employeeListInclude } from '../../modules/employees/records/employee.model.js'
 
 const normalizeJson = (val: unknown) => JSON.parse(JSON.stringify(val))
 

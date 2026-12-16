@@ -7,7 +7,7 @@ if (enabled) assertIsolatedNeonTestDatabase(process.env.DATABASE_URL, process.en
 
 ;(enabled ? describe : describe.skip)('persistent alert deduplication', () => {
   it('deduplicates concurrent processes and restarts for 24 hours', async () => {
-    const { claimAlert } = await import('../../src/modules/attendance/attendance.alert-dedup.js')
+    const { claimAlert } = await import('../../src/modules/attendance/notifications/attendance.alert-dedup.js')
     const a = new PrismaClient(), b = new PrismaClient()
     try {
       const results = await Promise.all([claimAlert('spoof', 'gate', 'event-123', a), claimAlert('spoof', 'gate', 'event-123', b)])

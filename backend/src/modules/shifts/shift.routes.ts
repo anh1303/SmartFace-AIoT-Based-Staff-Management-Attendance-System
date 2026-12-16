@@ -1,5 +1,5 @@
-import {shiftTemplateSchema} from './template.dto.js';
-import {listShiftTemplates,createShiftTemplate} from './template.service.js';
+import {shiftTemplateSchema} from './templates/template.dto.js';
+import {listShiftTemplates,createShiftTemplate} from './templates/template.service.js';
 import {successResponse} from '../../common/response.js';
 import { Router } from 'express';
 import { authenticate } from '../../middlewares/auth.middleware.js';

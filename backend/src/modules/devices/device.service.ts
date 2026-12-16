@@ -400,32 +400,6 @@ export async function getDeviceMode(deviceId: string): Promise<DeviceModeState> 
   }
 }
 
-export async function getDeviceAttendanceMode(deviceId: string) {
-  if (process.env.TB_HOST) {
-    try {
-      const target = await resolveTbDevice(deviceId)
-      const value = await tbRequest(`/api/rpc/twoway/${target.id.id}`, { method: 'getMode', params: {}, timeout: 5000 })
-      if (value && typeof value === 'object' && ('mode' in value)) {
-        const m = (value as any).mode
-        const mode: AttendanceModeValue = (m === 'CHECK_IN' || m === 'CHECK_OUT' || m === 'AUTO') ? m : 'OFF'
-        recordDeviceModeNotify(deviceId, mode)
-        recordDeviceModeNotify(target.name, mode)
-        recordDeviceModeNotify(target.id.id, mode)
-        return { deviceId, mode, confirmed: true }
-      }
-      if (typeof value === 'boolean') {
-        const mode = value ? ('CHECK_IN' as const) : ('OFF' as const)
-        recordDeviceModeNotify(deviceId, mode)
-        return { deviceId, mode, confirmed: true }
-      }
-    } catch {
-      // Fallback to local cached mode
-    }
-  }
-  const cached = await getDeviceMode(deviceId)
-  return { deviceId, mode: cached.mode || 'OFF', confirmed: cached.confirmed }
-}
-
 export async function setDeviceAttendanceMode(deviceId: string, mode: AttendanceModeValue, actorRole?: string) {
   if (actorRole && actorRole.toUpperCase() !== 'ADMIN') throw AppError.forbidden('Only Admin can control shared devices')
   const existing = deviceModeStore.get(deviceId)

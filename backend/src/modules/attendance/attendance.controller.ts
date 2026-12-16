@@ -5,7 +5,7 @@ import { assertDeviceWebhook } from '../devices/public.js';
 import { Request, Response } from 'express';
 import { successResponse } from '../../common/response.js';
 import * as service from './attendance.service.js';
-import { compactAttendanceRpcResponse } from './attendance.rpc-response.js';
+import { compactAttendanceRpcResponse } from './capture/attendance.rpc-response.js';
 import {
   checkInSchema,
   adjustAttendanceSchema,

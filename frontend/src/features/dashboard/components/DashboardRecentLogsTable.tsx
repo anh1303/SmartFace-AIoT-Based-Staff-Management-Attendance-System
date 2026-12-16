@@ -1,5 +1,5 @@
 import React from 'react';
-import { TableSortIndicator } from '../../../components/common/Table';
+import { TableSortIndicator } from '../../../components/common/data-display/Table';
 import { useTableSort, compareEmployeeNames } from '../../../hooks/useTableSort';
 import { AttendanceEventBadge, confidenceColor } from '@/features/attendances';
 import { Briefcase } from 'lucide-react';

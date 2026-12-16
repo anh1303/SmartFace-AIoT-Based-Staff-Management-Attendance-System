@@ -5,7 +5,7 @@ import { Request, Response } from 'express';
 import { AppError } from '../../common/AppError.js';
 import { successResponse } from '../../common/response.js';
 import * as service from './payroll.service.js';
-import { buildPayrollExport } from './payroll.export.js';
+import { buildPayrollExport } from './reporting/payroll.export.js';
 import {
   updateBonusPenaltySchema,
   generatePayrollSchema,

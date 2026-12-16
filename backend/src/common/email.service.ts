@@ -35,17 +35,44 @@ export interface EmailSendResult {
   error?: string;
 }
 
+async function sendViaResend(params: {
+  apiKey: string;
+  to: string;
+  subject: string;
+  textContent: string;
+  htmlContent?: string;
+}): Promise<{ messageId?: string }> {
+  const from = env.RESEND_FROM?.trim() || 'SmartFace AIoT <onboarding@resend.dev>';
+  const response = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${params.apiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      from,
+      to: [params.to],
+      subject: params.subject,
+      text: params.textContent,
+      ...(params.htmlContent ? { html: params.htmlContent } : {}),
+    }),
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!response.ok) {
+    const body = await response.text().catch(() => '');
+    throw new Error(`Resend API ${response.status}: ${body.slice(0, 200)}`);
+  }
+  const data = (await response.json().catch(() => ({}))) as { id?: string };
+  return { messageId: data.id };
+}
+
 export async function sendPasswordChangedEmail(to: string): Promise<'sent' | 'unavailable' | 'failed'> {
+  const resendApiKey = env.RESEND_API_KEY?.trim();
   const smtpUser = env.SMTP_USER?.trim();
   const smtpPass = env.SMTP_PASS?.trim();
-  if (!smtpUser || !smtpPass) return 'unavailable';
-  try {
-    const transporter = nodemailer.createTransport({ host: env.SMTP_HOST, port: env.SMTP_PORT, secure: env.SMTP_SECURE, auth: { user: smtpUser, pass: smtpPass }, connectionTimeout: 10000, greetingTimeout: 5000, socketTimeout: 15000 });
-    await transporter.sendMail({
-      from: env.SMTP_FROM,
-      to,
-      subject: '[SmartFace AIoT] Mật khẩu tài khoản đã được thay đổi',
-      text: `Xin chào,
+  if (!resendApiKey && (!smtpUser || !smtpPass)) return 'unavailable';
+  const subject = '[SmartFace AIoT] Mật khẩu tài khoản đã được thay đổi';
+  const text = `Xin chào,
 
 Mật khẩu tài khoản truy cập hệ thống SmartFace AIoT của bạn đã được thay đổi thành công.
 
@@ -55,7 +82,18 @@ Vui lòng không chia sẻ mật khẩu với bất kỳ ai.
 
 Trân trọng,
 Bộ phận Quản trị Hệ thống
-SmartFace AIoT Attendance System`,
+SmartFace AIoT Attendance System`;
+  try {
+    if (resendApiKey) {
+      await sendViaResend({ apiKey: resendApiKey, to, subject, textContent: text });
+      return 'sent';
+    }
+    const transporter = nodemailer.createTransport({ host: env.SMTP_HOST, port: env.SMTP_PORT, secure: env.SMTP_SECURE, auth: { user: smtpUser, pass: smtpPass }, connectionTimeout: 10000, greetingTimeout: 5000, socketTimeout: 15000 });
+    await transporter.sendMail({
+      from: env.SMTP_FROM,
+      to,
+      subject,
+      text,
     });
     return 'sent';
   } catch (error) {
@@ -198,14 +236,32 @@ SmartFace AIoT Attendance System`;
 </body>
 </html>`;
 
-  // Kiểm tra cờ mô phỏng hoặc cấu hình SMTP
+  // Kiểm tra cờ mô phỏng hoặc cấu hình Resend / SMTP
+  const resendApiKey = env.RESEND_API_KEY?.trim();
   const smtpUser = env.SMTP_USER?.trim();
   const smtpPass = env.SMTP_PASS?.trim();
 
-  if (options.simulate || !smtpUser || !smtpPass) {
-    emailLogger.warn(`[Simulated Mode] ${options.simulate ? 'Chế độ test mô phỏng được kích hoạt' : 'Chưa cấu hình SMTP_USER / SMTP_PASS trong .env'}`);
+  if (options.simulate || (!resendApiKey && (!smtpUser || !smtpPass))) {
+    emailLogger.warn(`[Simulated Mode] ${options.simulate ? 'Chế độ test mô phỏng được kích hoạt' : 'Chưa cấu hình RESEND_API_KEY hoặc SMTP_USER / SMTP_PASS trong .env'}`);
     emailLogger.info(`Mô phỏng gửi email tài khoản: To=${to}, Username=${employeeCode}, LoginUrl=${loginUrl} (password redacted)`);
     return { success: true, simulated: true };
+  }
+
+  if (resendApiKey) {
+    try {
+      const info = await sendViaResend({
+        apiKey: resendApiKey,
+        to,
+        subject: emailSubject,
+        textContent,
+        htmlContent,
+      });
+      emailLogger.info(`Đã gửi email tài khoản qua Resend thành công tới ${to} (MessageId: ${info.messageId ?? 'n/a'})`);
+      return { success: true, simulated: false, messageId: info.messageId };
+    } catch (error: any) {
+      emailLogger.error(`Lỗi khi gửi email qua Resend tới ${to}:`, error?.message || error);
+      return { success: false, simulated: false, error: error?.message || 'Lỗi gửi email qua Resend' };
+    }
   }
 
   try {

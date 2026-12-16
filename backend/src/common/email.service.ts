@@ -61,7 +61,7 @@ async function sendViaGas(params: {
   if (!response.ok) {
     throw new Error(`GAS Email ${response.status}: ${rawText.slice(0, 200)}`);
   }
-  let data: { ok?: boolean; error?: string } = {};
+  let data: { ok?: boolean; error?: string };
   try {
     data = JSON.parse(rawText);
   } catch {

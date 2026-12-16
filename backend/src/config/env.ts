@@ -53,6 +53,8 @@ const envSchema = z.object({
   SMTP_FROM: z.string().optional().default('"SmartFace AIoT" <no-reply@smartface.aiot>'),
   RESEND_API_KEY: z.string().optional().default(''),
   RESEND_FROM: z.string().optional().default(''),
+  GAS_EMAIL_URL: z.string().optional().default(''),
+  GAS_EMAIL_SECRET: z.string().optional().default(''),
   CLIENT_URL: z.string().optional().default(''),
 
   // SmartFace AI Assistant (Level 2 Read-Only)

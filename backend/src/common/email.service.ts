@@ -35,6 +35,44 @@ export interface EmailSendResult {
   error?: string;
 }
 
+async function sendViaGas(params: {
+  url: string;
+  secret: string;
+  to: string;
+  subject: string;
+  textContent: string;
+  htmlContent?: string;
+}): Promise<{ messageId?: string }> {
+  const response = await fetch(params.url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    redirect: 'follow',
+    body: JSON.stringify({
+      secret: params.secret,
+      to: params.to,
+      subject: params.subject,
+      text: params.textContent,
+      html: params.htmlContent,
+      senderName: 'SmartFace AIoT',
+    }),
+    signal: AbortSignal.timeout(15000),
+  });
+  const rawText = await response.text().catch(() => '');
+  if (!response.ok) {
+    throw new Error(`GAS Email ${response.status}: ${rawText.slice(0, 200)}`);
+  }
+  let data: { ok?: boolean; error?: string } = {};
+  try {
+    data = JSON.parse(rawText);
+  } catch {
+    throw new Error(`GAS Email invalid JSON: ${rawText.slice(0, 200)}`);
+  }
+  if (!data.ok) {
+    throw new Error(`GAS Email error: ${data.error || 'Unknown error'}`);
+  }
+  return { messageId: `gas-${Date.now()}` };
+}
+
 async function sendViaResend(params: {
   apiKey: string;
   to: string;
@@ -67,10 +105,11 @@ async function sendViaResend(params: {
 }
 
 export async function sendPasswordChangedEmail(to: string): Promise<'sent' | 'unavailable' | 'failed'> {
+  const gasUrl = env.GAS_EMAIL_URL?.trim();
   const resendApiKey = env.RESEND_API_KEY?.trim();
   const smtpUser = env.SMTP_USER?.trim();
   const smtpPass = env.SMTP_PASS?.trim();
-  if (!resendApiKey && (!smtpUser || !smtpPass)) return 'unavailable';
+  if (!gasUrl && !resendApiKey && (!smtpUser || !smtpPass)) return 'unavailable';
   const subject = '[SmartFace AIoT] Mật khẩu tài khoản đã được thay đổi';
   const text = `Xin chào,
 
@@ -84,6 +123,10 @@ Trân trọng,
 Bộ phận Quản trị Hệ thống
 SmartFace AIoT Attendance System`;
   try {
+    if (gasUrl) {
+      await sendViaGas({ url: gasUrl, secret: env.GAS_EMAIL_SECRET?.trim() || '', to, subject, textContent: text });
+      return 'sent';
+    }
     if (resendApiKey) {
       await sendViaResend({ apiKey: resendApiKey, to, subject, textContent: text });
       return 'sent';
@@ -236,15 +279,34 @@ SmartFace AIoT Attendance System`;
 </body>
 </html>`;
 
-  // Kiểm tra cờ mô phỏng hoặc cấu hình Resend / SMTP
+  // Kiểm tra cờ mô phỏng hoặc cấu hình GAS / Resend / SMTP
+  const gasUrl = env.GAS_EMAIL_URL?.trim();
   const resendApiKey = env.RESEND_API_KEY?.trim();
   const smtpUser = env.SMTP_USER?.trim();
   const smtpPass = env.SMTP_PASS?.trim();
 
-  if (options.simulate || (!resendApiKey && (!smtpUser || !smtpPass))) {
-    emailLogger.warn(`[Simulated Mode] ${options.simulate ? 'Chế độ test mô phỏng được kích hoạt' : 'Chưa cấu hình RESEND_API_KEY hoặc SMTP_USER / SMTP_PASS trong .env'}`);
+  if (options.simulate || (!gasUrl && !resendApiKey && (!smtpUser || !smtpPass))) {
+    emailLogger.warn(`[Simulated Mode] ${options.simulate ? 'Chế độ test mô phỏng được kích hoạt' : 'Chưa cấu hình GAS_EMAIL_URL, RESEND_API_KEY hoặc SMTP_USER / SMTP_PASS trong .env'}`);
     emailLogger.info(`Mô phỏng gửi email tài khoản: To=${to}, Username=${employeeCode}, LoginUrl=${loginUrl} (password redacted)`);
     return { success: true, simulated: true };
+  }
+
+  if (gasUrl) {
+    try {
+      const info = await sendViaGas({
+        url: gasUrl,
+        secret: env.GAS_EMAIL_SECRET?.trim() || '',
+        to,
+        subject: emailSubject,
+        textContent,
+        htmlContent,
+      });
+      emailLogger.info(`Đã gửi email tài khoản qua Google Apps Script thành công tới ${to} (MessageId: ${info.messageId ?? 'n/a'})`);
+      return { success: true, simulated: false, messageId: info.messageId };
+    } catch (error: any) {
+      emailLogger.error(`Lỗi khi gửi email qua Google Apps Script tới ${to}:`, error?.message || error);
+      return { success: false, simulated: false, error: error?.message || 'Lỗi gửi email qua Google Apps Script' };
+    }
   }
 
   if (resendApiKey) {

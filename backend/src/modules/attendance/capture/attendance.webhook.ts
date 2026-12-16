@@ -141,7 +141,7 @@ export async function processThingsBoardWebhook(data: ThingsBoardWebhookPayload,
   const match = bestMatch
 
   // Logic 1: Tự động phân định CHECK_IN / CHECK_OUT nếu mode = AUTO (hoặc không truyền)
-  let resolvedMode: 'CHECK_IN' | 'CHECK_OUT' = 'CHECK_IN'
+  let resolvedMode: 'CHECK_IN' | 'CHECK_OUT'
   let cooldownResponse: any = null
   if (normalizedRequestedMode === 'AUTO') {
     // Use the same pairing window as the writer so overnight shifts keep their check-in.

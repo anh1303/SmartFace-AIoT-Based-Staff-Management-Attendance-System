@@ -9,5 +9,5 @@ export function normalizeVietnamese(input: string): string {
 }
 
 export function escapeMarkdown(value: string): string {
-  return value.replace(/[\r\n]+/g, ' ').replace(/[\\`*_{}\[\]()<>#!|]/g, '\\$&');
+  return value.replace(/[\r\n]+/g, ' ').replace(/[\\`*_{}[\]()<>#!|]/g, '\\$&');
 }

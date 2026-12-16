@@ -21,7 +21,7 @@ export const batchRequestSchema = z.object({ assignments: z.array(assignmentSche
 export const copyWeekSchema = z.object({
   sourceMonday: workDateSchema, targetMonday: workDateSchema,
   employeeIds: z.array(z.string().min(1).max(50)).min(1).max(250),
-  expectedTargetVersions: z.record(z.number().int().positive().nullable()),
+  expectedTargetVersions: z.record(z.string(), z.number().int().positive().nullable()),
 }).refine(d => new Date(`${d.sourceMonday}T00:00:00Z`).getUTCDay() === 1 && new Date(`${d.targetMonday}T00:00:00Z`).getUTCDay() === 1 &&
   +new Date(d.targetMonday) - +new Date(d.sourceMonday) === 7 * 86400000, 'Chỉ sao chép từ tuần liền trước, bắt đầu vào thứ Hai.')
 

@@ -20,6 +20,7 @@ export type AuthUser = {
 }
 
 declare global {
+  // eslint-disable-next-line @typescript-eslint/no-namespace -- Standard Express Request augmentation
   namespace Express {
     interface Request {
       user?: AuthUser

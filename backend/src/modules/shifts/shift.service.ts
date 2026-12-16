@@ -319,7 +319,7 @@ export async function assignOrUpdate(data: {
     // 2. Kiểm tra chồng lấn thời gian với ca liền kề (Issue 3)
     if (standardConfig.code !== 'OFF') {
       const newStart = new Date(`${data.date}T${formatTimeHHMM(startTimeDate, '08:00')}:00+07:00`)
-      let newEnd = new Date(`${data.date}T${formatTimeHHMM(endTimeDate, '17:00')}:00+07:00`)
+      const newEnd = new Date(`${data.date}T${formatTimeHHMM(endTimeDate, '17:00')}:00+07:00`)
       if (+newEnd <= +newStart) {
         newEnd.setUTCDate(newEnd.getUTCDate() + 1)
       }
@@ -332,7 +332,7 @@ export async function assignOrUpdate(data: {
         const adjStartRaw = adj.start_time ?? adj.work_shifts?.start_time
         const adjEndRaw = adj.end_time ?? adj.work_shifts?.end_time
         const adjStart = new Date(`${adjDateStr}T${formatTimeHHMM(adjStartRaw, '08:00')}:00+07:00`)
-        let adjEnd = new Date(`${adjDateStr}T${formatTimeHHMM(adjEndRaw, '17:00')}:00+07:00`)
+        const adjEnd = new Date(`${adjDateStr}T${formatTimeHHMM(adjEndRaw, '17:00')}:00+07:00`)
         if (+adjEnd <= +adjStart) {
           adjEnd.setUTCDate(adjEnd.getUTCDate() + 1)
         }

@@ -14,8 +14,8 @@ const uuid = z.string().uuid()
 const idKey = (req: any) => uuid.parse(req.header('Idempotency-Key'))
 const deviceName = z.string().regex(/^[A-Za-z0-9_-]{1,100}$/)
 export const fingerprintManagementRouter = Router()
-fingerprintManagementRouter.use(authenticate, authorize('ADMIN', 'MANAGER'))
-fingerprintManagementRouter.get('/fingerprint-devices', asyncHandler(async (_req, res) => {
+const requireBiometricManager = [authenticate, authorize('ADMIN', 'MANAGER')] as const
+fingerprintManagementRouter.get('/fingerprint-devices', ...requireBiometricManager, asyncHandler(async (_req, res) => {
   const [devices, sessions] = await Promise.all([
     prisma.fingerprintDevice.findMany({ orderBy: { device_id: 'asc' } }),
     prisma.fingerprintSession.findMany({
@@ -27,32 +27,32 @@ fingerprintManagementRouter.get('/fingerprint-devices', asyncHandler(async (_req
   const enrolling = new Set(sessions.map(session => session.device_id))
   successResponse(res, devices.map(device => ({ ...device, enrollment_active: enrolling.has(device.device_id) })))
 }))
-fingerprintManagementRouter.patch('/fingerprint-devices/:deviceId', authorize('ADMIN'), requirePasswordAuth, asyncHandler(async (req, res) => {
+fingerprintManagementRouter.patch('/fingerprint-devices/:deviceId', authenticate, authorize('ADMIN'), requirePasswordAuth, asyncHandler(async (req, res) => {
   const patch = z.object({ polling_fallback: z.boolean().optional(), attendance_enabled: z.boolean().optional(), acceptance_verified: z.literal(true).optional() }).strict().parse(req.body)
   if (patch.attendance_enabled && !patch.acceptance_verified) throw AppError.badRequest('Phải xác nhận đã đạt kiểm thử nghiệm thu trước khi bật điểm danh thật')
   const { acceptance_verified: _, ...data } = patch
   successResponse(res, await prisma.fingerprintDevice.update({ where: { device_id: deviceName.parse(req.params.deviceId) }, data }))
 }))
-fingerprintManagementRouter.get('/:employeeId/fingerprint', asyncHandler(async (req, res) => {
+fingerprintManagementRouter.get('/:employeeId/fingerprint', ...requireBiometricManager, asyncHandler(async (req, res) => {
   successResponse(res, await service.fingerprintStatus(req.user!, req.params.employeeId as string))
 }))
-fingerprintManagementRouter.post('/:employeeId/fingerprint/sessions', requirePasswordAuth, asyncHandler(async (req, res) => {
+fingerprintManagementRouter.post('/:employeeId/fingerprint/sessions', ...requireBiometricManager, requirePasswordAuth, asyncHandler(async (req, res) => {
   const body = z.object({ device_id: deviceName, finger_name: z.string().trim().min(1).max(80) }).strict().parse(req.body)
   successResponse(res, await service.startFingerprintSession(req.user!, req.params.employeeId as string, body.device_id, body.finger_name, idKey(req)), 'Đã tạo phiên lấy mẫu', 202)
 }))
-fingerprintManagementRouter.get('/:employeeId/fingerprint/sessions/current', asyncHandler(async (req, res) => {
+fingerprintManagementRouter.get('/:employeeId/fingerprint/sessions/current', ...requireBiometricManager, asyncHandler(async (req, res) => {
   successResponse(res, await service.currentFingerprintSession(req.user!, req.params.employeeId as string))
 }))
-fingerprintManagementRouter.get('/:employeeId/fingerprint/sessions/:sessionId', asyncHandler(async (req, res) => {
+fingerprintManagementRouter.get('/:employeeId/fingerprint/sessions/:sessionId', ...requireBiometricManager, asyncHandler(async (req, res) => {
   successResponse(res, await service.readFingerprintSession(req.user!, req.params.employeeId as string, uuid.parse(req.params.sessionId)))
 }))
-fingerprintManagementRouter.post('/:employeeId/fingerprint/sessions/:sessionId/confirm', requirePasswordAuth, asyncHandler(async (req, res) => {
+fingerprintManagementRouter.post('/:employeeId/fingerprint/sessions/:sessionId/confirm', ...requireBiometricManager, requirePasswordAuth, asyncHandler(async (req, res) => {
   successResponse(res, await service.confirmFingerprintSession(req.user!, req.params.employeeId as string, uuid.parse(req.params.sessionId), idKey(req)))
 }))
-fingerprintManagementRouter.post('/:employeeId/fingerprint/sessions/:sessionId/cancel', requirePasswordAuth, asyncHandler(async (req, res) => {
+fingerprintManagementRouter.post('/:employeeId/fingerprint/sessions/:sessionId/cancel', ...requireBiometricManager, requirePasswordAuth, asyncHandler(async (req, res) => {
   successResponse(res, await service.cancelFingerprintSession(req.user!, req.params.employeeId as string, uuid.parse(req.params.sessionId)))
 }))
-fingerprintManagementRouter.delete('/:employeeId/fingerprint', requirePasswordAuth, asyncHandler(async (req, res) => {
+fingerprintManagementRouter.delete('/:employeeId/fingerprint', ...requireBiometricManager, requirePasswordAuth, asyncHandler(async (req, res) => {
   successResponse(res, await service.revokeFingerprint(req.user!, req.params.employeeId as string))
 }))
 

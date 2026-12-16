@@ -1,6 +1,6 @@
 // Public entry points used by other modules and the application.
 export { isAttendanceDateLocked } from './review/attendance.lock.js'
-export { assertEditableDay } from './attendance.service.js'
+export { assertEditableDay, flushBackgroundAggregations } from './attendance.service.js'
 export { aggregateDailyAttendance } from './aggregation/attendance.aggregation.js'
 export { initializeAttendanceGateway } from './attendance.gateway.js'
 export { startAttendanceCron, stopAttendanceCron } from './attendance.cron.js'

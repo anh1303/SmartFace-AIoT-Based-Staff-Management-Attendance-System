@@ -1,4 +1,4 @@
-import { Request, Response } from 'express';
+import type { CookieOptions, Request, Response } from 'express';
 import { successResponse } from '../../common/response.js';
 import { AppError } from '../../common/AppError.js';
 import { loginSchema, registerSchema } from './auth.dto.js';
@@ -18,12 +18,17 @@ const isAllowedOrigin = (origin: string | undefined): boolean => {
   return env.CORS_ORIGIN.split(',').map(value => value.trim()).includes(origin);
 };
 
-export const getCookieOptions = (): import('express').CookieOptions => ({
+export const getCookieOptions = (): CookieOptions => ({
   httpOnly: true,
   secure: env.NODE_ENV === 'production',
   sameSite: env.NODE_ENV === 'production' ? 'strict' : 'lax',
   path: '/',
 });
+
+export function clearSessionCookie(res: Response, options = getCookieOptions()) {
+  const { maxAge: _maxAge, expires: _expires, ...scope } = options;
+  res.clearCookie('token', scope);
+}
 
 export const login = async (req: Request, res: Response) => {
   const body = loginSchema.parse(req.body);
@@ -33,13 +38,20 @@ export const login = async (req: Request, res: Response) => {
   successResponse(res, { user: result.user }, 'Logged in');
 };
 
-export const logout = (req: Request, res: Response) => {
+export const logout = async (req: Request, res: Response) => {
   if (isAllowedOrigin(req.get('origin'))) {
     invalidateFaceLoginBinding(req.cookies?.[FACE_LOGIN_BINDING_COOKIE]);
   }
+  if (req.user?.id) {
+    try {
+      await service.logout(req.user.id);
+    } catch {
+      throw new AppError(503, 'Không thể thu hồi phiên đăng nhập trên máy chủ. Vui lòng thử lại.');
+    }
+  }
+
   const baseOptions = getCookieOptions();
-  const { maxAge, expires, ...clearOptions } = baseOptions;
-  res.clearCookie('token', clearOptions);
+  clearSessionCookie(res, baseOptions);
   clearFaceLoginBindingCookie(res, baseOptions);
   successResponse(res, null, 'Logged out');
 };
@@ -55,7 +67,6 @@ export const session = async (req: Request, res: Response) => {
 };
 
 export const register = async (req: Request, res: Response) => {
-  const result = await service.register(registerSchema.parse(req.body));
-  res.cookie('token', result.accessToken, getCookieOptions());
+  const result = await service.register(registerSchema.parse(req.body), req.user?.id);
   successResponse(res, { user: result.user }, 'Registered', 201);
 };

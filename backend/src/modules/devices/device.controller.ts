@@ -3,7 +3,13 @@ import { Request, Response } from 'express';
 import { successResponse } from '../../common/response.js';
 import { eventBus } from '../../common/event-bus.js';
 import * as service from './device.service.js';
-import { createDeviceSchema, updateDeviceSchema } from './device.dto.js';
+import {
+  createDeviceSchema,
+  updateDeviceSchema,
+  updateDeviceSettingsSchema,
+  bluetoothConnectSchema,
+  bluetoothDisconnectSchema,
+} from './device.dto.js';
 
 export const modeNotify = async (req: Request, res: Response) => {
   assertDeviceWebhook(req);
@@ -14,7 +20,7 @@ export const modeNotify = async (req: Request, res: Response) => {
   }
   console.log(`[Device Mode Notify] Thiết bị ${req.params.id} thông báo đổi chế độ: ${mode}`);
   const state = service.recordDeviceModeNotify(String(req.params.id), mode as service.AttendanceModeValue);
-  if (process.env.TB_HOST && process.env.NODE_ENV !== 'test') {
+  if (service.isThingsBoardConfigured() && process.env.NODE_ENV !== 'test') {
     service.persistConfirmedAttendanceMode(String(req.params.id), mode as service.AttendanceModeValue).catch(() => {});
   }
   eventBus.publish('device:mode-updated', { deviceId: String(req.params.id), mode, confirmed: true });
@@ -81,40 +87,43 @@ export const getSettings = async (req: Request, res: Response) => {
 };
 
 export const updateSettings = async (req: Request, res: Response) => {
-  const result = await service.updateDeviceSettings(String(req.params.id), req.body);
+  const patch = updateDeviceSettingsSchema.parse(req.body ?? {});
+  const result = await service.updateDeviceSettings(String(req.params.id), patch as Partial<service.DeviceSettingsState>);
   eventBus.publish('device:settings-updated', result);
   successResponse(res, result, 'Cài đặt thiết bị đã được cập nhật');
 };
 
 export const testAudio = async (req: Request, res: Response) => {
-  const result = await service.triggerDeviceAction(String(req.params.id), 'test-audio', req.body);
+  const result = await service.triggerDeviceAction(String(req.params.id), 'test-audio', {});
   successResponse(res, result, 'Lệnh phát âm thanh thử nghiệm đã được gửi');
 };
 
 export const scanWifi = async (req: Request, res: Response) => {
-  const result = await service.triggerDeviceAction(String(req.params.id), 'scan-wifi', req.body);
+  const result = await service.triggerDeviceAction(String(req.params.id), 'scan-wifi', {});
   successResponse(res, result.data, result.message);
 };
 
 export const scanBluetooth = async (req: Request, res: Response) => {
-  const result = await service.triggerDeviceAction(String(req.params.id), 'scan-bluetooth', req.body);
+  const result = await service.triggerDeviceAction(String(req.params.id), 'scan-bluetooth', {});
   successResponse(res, result.data, result.message);
 };
 
 export const reconnectBluetooth = async (req: Request, res: Response) => {
-  const result = await service.triggerDeviceAction(String(req.params.id), 'bluetooth-reconnect', req.body);
+  const result = await service.triggerDeviceAction(String(req.params.id), 'bluetooth-reconnect', {});
   eventBus.publish('device:settings-updated', await service.getDeviceSettings(String(req.params.id)));
   successResponse(res, result.data, result.message);
 };
 
 export const connectBluetooth = async (req: Request, res: Response) => {
-  const result = await service.triggerDeviceAction(String(req.params.id), 'bluetooth-connect', req.body);
+  const params = bluetoothConnectSchema.parse(req.body ?? {});
+  const result = await service.triggerDeviceAction(String(req.params.id), 'bluetooth-connect', params);
   eventBus.publish('device:settings-updated', await service.getDeviceSettings(String(req.params.id)));
   successResponse(res, result.data, result.message);
 };
 
 export const disconnectBluetooth = async (req: Request, res: Response) => {
-  const result = await service.triggerDeviceAction(String(req.params.id), 'bluetooth-disconnect', req.body);
+  const params = bluetoothDisconnectSchema.parse(req.body ?? {});
+  const result = await service.triggerDeviceAction(String(req.params.id), 'bluetooth-disconnect', params);
   eventBus.publish('device:settings-updated', await service.getDeviceSettings(String(req.params.id)));
   successResponse(res, result.data, result.message);
 };

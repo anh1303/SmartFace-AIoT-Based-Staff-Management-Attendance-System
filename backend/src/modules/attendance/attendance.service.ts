@@ -19,8 +19,7 @@ import { type DevSimulateFaceScanInput, devSimulateFaceScanSchema } from './atte
 import { findActiveManagerAndAdminUserIds } from '../auth/public.js'
 import { sourceHourlyRate } from '../employees/public.js'
 import { attendancePayroll } from './aggregation/attendance.payroll-port.js'
-import { attendanceWorkDate, resolvePairWorkDate, calculateDay, prepareAttendance, vnDay, MAX_PAIR_MS, roundHours, hasLegacyOvernightBounds, ATTENDANCE_POLICY_VERSION } from './attendance.policy.js'
-import { isAttendanceDateLocked } from './review/attendance.lock.js'
+import { attendanceWorkDate, resolvePairWorkDate, calculateDay, prepareAttendance, vnDay, MAX_PAIR_MS, roundHours, hasLegacyOvernightBounds } from './attendance.policy.js'
 import { prisma } from '../../config/database.js'
 import {
   assertCanManageEmployee,
@@ -102,12 +101,12 @@ export async function list(
     where.type = query.type
   }
 
-  const isGetAll = query.limit === 'all' || query.all === 'true' || query.all === true
   const page = Math.max(1, Math.floor(Number(query.page) || 1))
   const fullRange = query.fetchAllPages === 'true' || query.fetchAllPages === true
+  const maxLimit = fullRange ? 5000 : 200
   const defaultLimit = fullRange ? 5000 : 50
-  const limit = isGetAll ? 50000 : Math.min(fullRange ? 5000 : 200, Math.max(1, Math.floor(Number(query.limit) || defaultLimit)))
-  const skip = isGetAll ? 0 : (page - 1) * limit
+  const limit = Math.min(maxLimit, Math.max(1, Math.floor(Number(query.limit) || defaultLimit)))
+  const skip = (page - 1) * limit
 
   const logs = await prisma.attendance_logs.findMany({
     where,
@@ -444,8 +443,7 @@ export async function flushBackgroundAggregations(): Promise<void> {
 }
 
 function trackBackgroundAggregation(fn: () => Promise<void>) {
-  let tracked!: Promise<void>
-  tracked = new Promise<void>((resolve) => {
+  const tracked: Promise<void> = new Promise<void>((resolve) => {
     setImmediate(() => {
       fn()
         .catch((err) => {
@@ -1482,7 +1480,7 @@ export async function autoCloseDueAttendance(asOf = new Date()) {
   const periods = [...new Set(dueSummaries.map(day => vnDay(day.work_date).slice(0, 7)))].sort()
 
   let closedCount = 0
-  let absentConvertedCount = 0
+  const absentConvertedCount = 0
 
   for (const period of periods) {
     const [pYear, pMonth] = period.split('-').map(Number)

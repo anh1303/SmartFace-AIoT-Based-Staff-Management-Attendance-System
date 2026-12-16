@@ -15,6 +15,7 @@ export const create = async (req: Request, res: Response) => {
   const key = req.header('Idempotency-Key');
   const result = await service.createWithManagerCheck(body, req.user?.id, req.user?.role, key ? { key: z.string().uuid().parse(key), fingerprint: body } : undefined);
   await announceDataChange('employees', [result.id], req.user?.id);
+  res.set('Cache-Control', 'no-store');
   successResponse(res, result, 'Employee created', 201);
 };
 
@@ -39,5 +40,6 @@ export const getById = async (req: Request, res: Response) => {
 
 export const resetPassword = async (req: Request, res: Response) => {
   const id = req.params.id as string;
+  res.set('Cache-Control', 'no-store');
   successResponse(res, await service.resetPassword(id, req.user?.id, req.user?.role), 'Mật khẩu đã được đặt lại thành công');
 };

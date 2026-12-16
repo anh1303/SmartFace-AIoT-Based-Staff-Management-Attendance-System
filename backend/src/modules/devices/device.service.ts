@@ -68,7 +68,7 @@ export async function get(id: string) {
   let tbLastSeen: string | null = null
   let targetObj: any = null
 
-  if (process.env.TB_HOST) {
+  if (isThingsBoardConfigured()) {
     try {
       const target = await resolveTbDevice(device ? device.name : id)
       if (target) {
@@ -182,7 +182,7 @@ export async function update(
   }
 
   // Tự động đồng bộ tên thiết bị mới lên ThingsBoard nếu có cấu hình
-  if (data.name && data.name !== existing.name && process.env.TB_HOST) {
+  if (data.name && data.name !== existing.name && isThingsBoardConfigured()) {
     try {
       const tbDev = await resolveTbDevice(id)
       if (tbDev && tbDev.id?.id) {
@@ -255,11 +255,18 @@ export async function updateStatus(id: string, status: string) {
 let cachedTbJwt: { token: string; exp: number } | null = null
 let activeTbBaseOverride: string | null = null
 
+export function isThingsBoardConfigured(): boolean {
+  return Boolean(process.env.TB_BASE_URL?.trim() || process.env.TB_HOST?.trim())
+}
+
 function tbBase() {
   if (activeTbBaseOverride) return activeTbBaseOverride
-  const host = process.env.TB_HOST, port = process.env.TB_HTTP_PORT || '8080'
-  if (!host) throw new AppError(503, 'Chưa cấu hình TB_HOST')
-  return `http://${host}:${port}`
+  const explicitUrl = process.env.TB_BASE_URL?.trim()
+  if (explicitUrl) return explicitUrl.replace(/\/+$/, '')
+  const host = process.env.TB_HOST?.trim(), port = process.env.TB_HTTP_PORT || '8080'
+  if (!host) throw new AppError(503, 'Chưa cấu hình TB_HOST hoặc TB_BASE_URL')
+  const protocol = process.env.TB_PROTOCOL === 'https' || port === '443' ? 'https' : 'http'
+  return `${protocol}://${host}:${port}`
 }
 
 async function getThingsBoardToken(): Promise<string> {
@@ -273,8 +280,8 @@ async function getThingsBoardToken(): Promise<string> {
       body: JSON.stringify({ username: process.env.TB_USERNAME, password: process.env.TB_PASSWORD }),
     })
   } catch (err: any) {
-    // Tự động fallback về 127.0.0.1:8080 nếu chạy Backend trực tiếp trên host nhưng .env để TB_HOST=thingsboard
-    if (process.env.TB_HOST === 'thingsboard' && !activeTbBaseOverride) {
+    // Chỉ cho phép fallback sang localhost ở môi trường phát triển khi chạy Backend trực tiếp trên host
+    if (process.env.NODE_ENV !== 'production' && process.env.TB_HOST === 'thingsboard' && !activeTbBaseOverride) {
       activeTbBaseOverride = 'http://127.0.0.1:8080'
       response = await fetch(`${activeTbBaseOverride}/api/auth/login`, {
         method: 'POST',
@@ -375,7 +382,7 @@ export async function getDeviceMode(deviceId: string): Promise<DeviceModeState> 
     return { ...cached, deviceId }
   }
 
-  if (process.env.TB_HOST && process.env.NODE_ENV !== 'test') {
+  if (isThingsBoardConfigured() && process.env.NODE_ENV !== 'test') {
     try {
       const target = await resolveTbDevice(deviceId)
       const telemetry = await tbRequest(
@@ -428,7 +435,7 @@ export async function setDeviceAttendanceMode(deviceId: string, mode: Attendance
     }, 1500)
   })
 
-  if (process.env.TB_HOST && process.env.NODE_ENV !== 'test') {
+  if (isThingsBoardConfigured() && process.env.NODE_ENV !== 'test') {
     try {
       const target = await resolveTbDevice(deviceId)
       const rpcRes = await tbRequest(`/api/rpc/twoway/${target.id.id}`, {
@@ -466,7 +473,7 @@ export async function setDeviceAttendanceMode(deviceId: string, mode: Attendance
 }
 
 export async function persistConfirmedAttendanceMode(deviceId: string, mode: AttendanceModeValue) {
-  if (!process.env.TB_HOST) return
+  if (!isThingsBoardConfigured()) return
   try {
     const target = await resolveTbDevice(deviceId)
     await tbRequest(`/api/plugins/telemetry/DEVICE/${target.id.id}/SHARED_SCOPE`, {
@@ -537,15 +544,16 @@ function defaultDeviceSettings(deviceId: string): DeviceSettingsState {
 
 export function recordDeviceSettingsNotify(
   deviceId: string,
-  patch: Partial<DeviceSettingsState> & Record<string, any>,
+  rawPatch: Partial<DeviceSettingsState> & Record<string, any>,
 ): DeviceSettingsState {
+  const patch = rawPatch && typeof rawPatch === 'object' ? rawPatch : {}
   const current = deviceSettingsStore.get(deviceId) || defaultDeviceSettings(deviceId)
   const normalized: Partial<DeviceSettingsState> = {
     online: true,
   }
 
   if (patch.volume !== undefined && !Number.isNaN(Number(patch.volume))) {
-    normalized.volume = Number(patch.volume)
+    normalized.volume = Math.max(0, Math.min(100, Number(patch.volume)))
   }
   if (patch.isMuted !== undefined) {
     normalized.isMuted = Boolean(patch.isMuted)
@@ -563,16 +571,35 @@ export function recordDeviceSettingsNotify(
     normalized.streamEnabled = Boolean(patch.stream_enabled)
   }
   if (patch.maxFaces !== undefined && !Number.isNaN(Number(patch.maxFaces))) {
-    normalized.maxFaces = Math.max(1, Math.min(10, Number(patch.maxFaces)))
+    normalized.maxFaces = Math.max(1, Math.min(10, Math.round(Number(patch.maxFaces))))
   } else if (patch.max_faces !== undefined && !Number.isNaN(Number(patch.max_faces))) {
-    normalized.maxFaces = Math.max(1, Math.min(10, Number(patch.max_faces)))
+    normalized.maxFaces = Math.max(1, Math.min(10, Math.round(Number(patch.max_faces))))
   }
+
+  const wifiPatch = patch.wifi && typeof patch.wifi === 'object' ? patch.wifi : null
+  const btPatch = patch.bluetooth && typeof patch.bluetooth === 'object' ? patch.bluetooth : null
 
   const updated: DeviceSettingsState = {
     ...current,
     ...normalized,
-    wifi: patch.wifi ? { ...current.wifi, ...patch.wifi } : current.wifi,
-    bluetooth: patch.bluetooth ? { ...current.bluetooth, ...patch.bluetooth } : current.bluetooth,
+    wifi: wifiPatch
+      ? {
+          connected: wifiPatch.connected !== undefined ? Boolean(wifiPatch.connected) : current.wifi.connected,
+          ssid: typeof wifiPatch.ssid === 'string' ? wifiPatch.ssid.slice(0, 128) : current.wifi.ssid,
+          signalStrength:
+            wifiPatch.signalStrength !== undefined && !Number.isNaN(Number(wifiPatch.signalStrength))
+              ? Math.max(0, Math.min(100, Number(wifiPatch.signalStrength)))
+              : current.wifi.signalStrength,
+          ip: typeof wifiPatch.ip === 'string' ? wifiPatch.ip.slice(0, 64) : current.wifi.ip,
+        }
+      : current.wifi,
+    bluetooth: btPatch
+      ? {
+          connected: btPatch.connected !== undefined ? Boolean(btPatch.connected) : current.bluetooth.connected,
+          deviceName: typeof btPatch.deviceName === 'string' ? btPatch.deviceName.slice(0, 128) : current.bluetooth.deviceName,
+          status: btPatch.status === 'connected' || btPatch.status === 'disconnected' ? btPatch.status : current.bluetooth.status,
+        }
+      : current.bluetooth,
     lastUpdated: new Date().toISOString(),
   }
   deviceSettingsStore.set(deviceId, updated)
@@ -587,7 +614,7 @@ export async function getDeviceSettings(deviceId: string): Promise<DeviceSetting
   }
 
   // Đồng bộ telemetry thực tế mới nhất và trạng thái kết nối từ ThingsBoard nếu khả dụng
-  if (process.env.TB_HOST && process.env.NODE_ENV !== 'test') {
+  if (isThingsBoardConfigured() && process.env.NODE_ENV !== 'test') {
     try {
       const target = await resolveTbDevice(deviceId)
       const [telemetry, serverAttrs] = await Promise.all([
@@ -709,7 +736,7 @@ export async function updateDeviceSettings(
   lastUserPatchTimes.set(deviceId, Date.now())
 
   // Đồng bộ sang ThingsBoard (cả SHARED_SCOPE bền vững VÀ Two-Way RPC thực thi tức thì trên Pi)
-  if (process.env.TB_HOST && process.env.NODE_ENV !== 'test') {
+  if (isThingsBoardConfigured() && process.env.NODE_ENV !== 'test') {
     try {
       const target = await resolveTbDevice(deviceId)
       const tbPayload: Record<string, any> = {
@@ -779,7 +806,7 @@ export async function triggerDeviceAction(
 ): Promise<{ success: boolean; data?: any; message: string }> {
   const requiresDeviceAck = ['bluetooth-connect', 'bluetooth-reconnect', 'bluetooth-disconnect', 'test-audio'].includes(action)
   // 1. Thử gọi ThingsBoard RPC nếu có kết nối
-  if (process.env.TB_HOST && process.env.NODE_ENV !== 'test') {
+  if (isThingsBoardConfigured() && process.env.NODE_ENV !== 'test') {
     try {
       const target = await resolveTbDevice(deviceId)
       const rpcMethodMap: Record<string, string> = {

@@ -101,6 +101,10 @@ export async function enrollImages(idOrCode: string, imagesBase64: string[], act
   if (!emp) throw new AppError(404, 'Employee not found')
   const employeeId = emp.id
 
+  if (env.NODE_ENV === 'production' && (!env.FACE_AUTH_INTERNAL_KEY || env.FACE_AUTH_INTERNAL_KEY.length < 32)) {
+    throw new AppError(503, 'Dịch vụ xác thực khuôn mặt chưa được cấu hình khóa nội bộ hợp lệ')
+  }
+
   const timeoutMs = env.FACE_AUTH_TIMEOUT_MS || 30000
   let resp: globalThis.Response
   try {
@@ -111,24 +115,41 @@ export async function enrollImages(idOrCode: string, imagesBase64: string[], act
         employee_code: emp.employee_code,
         images_base64: imagesBase64,
       }),
+      redirect: 'error',
       signal: AbortSignal.timeout(timeoutMs),
     })
   } catch (err: any) {
     if (err.name === 'TimeoutError' || err.name === 'AbortError') {
       throw new AppError(504, 'face_auth không phản hồi: Timeout')
     }
-    throw new AppError(503, `face_auth không phản hồi: ${err.message}`)
+    throw new AppError(503, 'Dịch vụ nhận diện khuôn mặt tạm thời không phản hồi')
   }
 
   if (!resp.ok) {
-    let errMsg = 'Face enrollment failed'
-    try {
-      const errBody = (await resp.json()) as any
-      errMsg = errBody.detail || errBody.message || errMsg
-    } catch {
-      // ignore
+    if (resp.status === 400) {
+      let errMsg = 'Không phát hiện được khuôn mặt hợp lệ trong ảnh tải lên'
+      try {
+        const errBody = (await resp.json()) as { detail?: unknown; message?: unknown }
+        if (typeof errBody.detail === 'string' && errBody.detail.trim()) {
+          errMsg = errBody.detail.trim().slice(0, 300)
+        } else if (typeof errBody.message === 'string' && errBody.message.trim()) {
+          errMsg = errBody.message.trim().slice(0, 300)
+        }
+      } catch {
+        // ignore parse failure
+      }
+      throw new AppError(400, errMsg)
     }
-    throw new AppError(resp.status, errMsg)
+    if (resp.status === 404) {
+      throw new AppError(404, 'Không tìm thấy hồ sơ nhân viên trong hệ thống sinh trắc học')
+    }
+    if (resp.status === 409) {
+      throw new AppError(409, 'Yêu cầu đăng ký khuôn mặt đang được xử lý, vui lòng thử lại sau')
+    }
+    if (resp.status === 422) {
+      throw new AppError(422, 'Dữ liệu ảnh khuôn mặt gửi lên không đúng định dạng')
+    }
+    throw new AppError(502, 'Dịch vụ nhận diện khuôn mặt gặp lỗi khi xử lý đăng ký, vui lòng thử lại sau')
   }
 
   const result = (await resp.json()) as {

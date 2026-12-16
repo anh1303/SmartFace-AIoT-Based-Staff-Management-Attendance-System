@@ -15,7 +15,7 @@ import { employeeInclude, employeeListInclude } from './records/employee.model.j
 import { recordHourlyRateChange, nextPayrollPeriod } from './records/employee.wage.js'
 import { vnDay } from '../../common/utils.js'
 import { payrollPeriodLockKey } from '../../common/lock-keys.js'
-import { assertCanAccessEmployeeDetail, assertCanManageEmployee, resolveManagedEmployee, getEmployeeScope, isEmployeeManager, type EmployeeActor } from './records/employee.permission.js'
+import { assertCanAccessEmployeeDetail, assertCanManageEmployee, getEmployeeScope, isEmployeeManager, type EmployeeActor } from './records/employee.permission.js'
 
 export async function list(query: Record<string, unknown>, actor?: EmployeeActor) {
   const scope = await getEmployeeScope(actor)
@@ -170,7 +170,7 @@ export async function create(data: {
 
   // 4. Sinh mật khẩu ngẫu nhiên 8 ký tự và băm mật khẩu bằng bcrypt
   const rawPassword = employeeIntegration().generateRandomPassword(8)
-  const hashedPassword = await bcrypt.hash(rawPassword, 10)
+  const hashedPassword = await bcrypt.hash(rawPassword, 12)
 
   // 5. Tìm vai trò EMPLOYEE mặc định cho nhân viên mới qua auth module
   const fallbackRole = await employeeIntegration().getDefaultRole()
@@ -469,7 +469,7 @@ export async function resetPassword(idOrCode: string, actorUserId?: string, acto
   let username = existing.users?.username || existing.employee_code
 
   const rawPassword = employeeIntegration().generateRandomPassword(8)
-  const hashedPassword = await bcrypt.hash(rawPassword, 10)
+  const hashedPassword = await bcrypt.hash(rawPassword, 12)
 
   if (userId) {
     await employeeIntegration().updateAuthUser(userId, {
@@ -511,7 +511,7 @@ export async function resetPassword(idOrCode: string, actorUserId?: string, acto
   })
 
   // Gửi email thông báo tài khoản & mật khẩu mới
-  let emailResult: EmailSendResult = { success: false, simulated: false }
+  let emailResult: EmailSendResult
   try {
     emailResult = await sendAccountCredentialsEmail({
       to: existing.email,

@@ -149,7 +149,7 @@ async function main() {
   const USERNAME = 'trang.ntq'
   const EMAIL = 'quynhtrang.nguyen@smartface.aiot'
   const PHONE = '0912.345.022'
-  const PASSWORD_HASH = await bcrypt.hash('Employee@123456', 10)
+  const PASSWORD_HASH = await bcrypt.hash('Employee@123456', 12)
 
   // Tìm phòng ban Nhân sự / Kinh doanh
   let department = await prisma.department.findFirst({

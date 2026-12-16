@@ -203,25 +203,29 @@ export async function updatePosition(
 }
 
 export async function deletePosition(id: number, actorUserId?: string) {
-  const existing = await prisma.position.findUnique({
-    where: { id },
-    include: { employees: true },
-  })
-
-  if (!existing) {
-    throw new AppError(404, 'Không tìm thấy chức vụ cần xóa')
-  }
-
-  // An toàn: gỡ liên kết positionId cho các nhân viên đang mang chức vụ này
-  if (existing.employees.length > 0) {
-    await prisma.employee.updateMany({
-      where: { positionId: id },
-      data: { positionId: null },
+  const deleted = await prisma.$transaction(async (tx) => {
+    const existing = await tx.position.findUnique({
+      where: { id },
+      include: { employees: { select: { id: true } } },
     })
-  }
 
-  await prisma.position.delete({
-    where: { id },
+    if (!existing) {
+      throw new AppError(404, 'Không tìm thấy chức vụ cần xóa')
+    }
+
+    // An toàn: gỡ liên kết positionId cho các nhân viên đang mang chức vụ này trong cùng transaction
+    if (existing.employees.length > 0) {
+      await tx.employee.updateMany({
+        where: { positionId: id },
+        data: { positionId: null },
+      })
+    }
+
+    await tx.position.delete({
+      where: { id },
+    })
+
+    return { name: existing.name, position_code: existing.position_code }
   })
 
   await logAction({
@@ -229,7 +233,7 @@ export async function deletePosition(id: number, actorUserId?: string) {
     action: 'DELETE_POSITION',
     target_table: 'positions',
     record_id: String(id),
-    old_values: { name: existing.name, position_code: existing.position_code },
+    old_values: deleted,
   })
 
   return { success: true }

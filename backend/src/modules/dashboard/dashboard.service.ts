@@ -205,7 +205,7 @@ export async function getTodayDashboard(
   };
 
   // Shifts grouping from DB
-  let shifts: DashboardShiftGroupDto[] = [];
+  let shifts: DashboardShiftGroupDto[];
   {
     const shiftGroupMap = new Map<string, DashboardShiftGroupDto>();
     todayShifts.forEach((s) => {
@@ -302,7 +302,7 @@ export async function getTodayDashboard(
       statusStyle = 'bg-[#38101a] text-rose-400 border border-rose-800/80';
     } else if (att.status === 'FLAGGED') {
       statusLabel = 'Cần xác minh';
-      statusStyle = 'bg-[#2a1d0c] text-amber-400 border border-amber-800/80';
+      statusStyle = 'bg-amber-50 text-amber-800 border border-amber-300 dark:bg-[#2a1d0c] dark:text-amber-300 dark:border-amber-700/80';
     } else if (punctuality === 'LATE') {
       statusLabel = 'Đi muộn';
       statusStyle = 'bg-[#38101a] text-rose-400 border border-rose-800/80';
@@ -311,7 +311,7 @@ export async function getTodayDashboard(
       statusStyle = 'bg-[#38101a] text-rose-400 border border-rose-800/80';
     } else if (punctuality === 'UNRECORDED') {
       statusLabel = 'Chưa ghi nhận';
-      statusStyle = 'bg-slate-500/10 text-slate-400 border border-slate-500/20';
+      statusStyle = 'bg-slate-100 text-slate-700 border border-slate-300 dark:bg-[#171b30] dark:text-slate-200 dark:border-slate-700/60';
     }
 
     return {

@@ -44,7 +44,7 @@ export function formatPayrollRecord(record: RawPayrollRecord) {
     total_absence_penalty: Number(record.total_absence_penalty || 0), calculation_details: record.calculation_details })
   const verifiedHistory = details.rate_snapshot_status === 'LEGACY_VERIFIED' && breakdown?.net_salary === net_salary && record.status !== 'PENDING'
 
-  let status: PayrollStatus = 'PENDING'
+  let status: PayrollStatus
   if (record.status === 'PAID') status = 'PAID'
   else if (record.status === 'FINALIZED') status = 'FINALIZED'
   else if (record.status === 'CONFIRMED') status = 'CONFIRMED'

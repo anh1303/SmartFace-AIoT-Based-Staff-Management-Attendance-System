@@ -1,26 +1,31 @@
+import { randomInt } from 'node:crypto'
+
 /**
- * Sinh mật khẩu ngẫu nhiên độ dài mặc định 8 ký tự.
- * Đảm bảo chứa cả chữ hoa, chữ thường và chữ số để an toàn và bảo mật.
+ * Sinh mật khẩu ngẫu nhiên an toàn mật mã (CSPRNG) với độ dài mặc định 8 ký tự.
+ * Đảm bảo chứa chữ hoa, chữ thường, chữ số và ký tự đặc biệt.
  */
 export function generateRandomPassword(length = 8): string {
+  const safeLength = Math.max(8, length)
   const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ'
   const lower = 'abcdefghijkmnpqrstuvwxyz'
   const digits = '23456789'
-  const all = upper + lower + digits
+  const special = '@#$%&*!?'
+  const all = upper + lower + digits + special
 
   const chars: string[] = [
-    upper[Math.floor(Math.random() * upper.length)],
-    lower[Math.floor(Math.random() * lower.length)],
-    digits[Math.floor(Math.random() * digits.length)],
+    upper[randomInt(upper.length)],
+    lower[randomInt(lower.length)],
+    digits[randomInt(digits.length)],
+    special[randomInt(special.length)],
   ]
 
-  for (let i = 3; i < length; i++) {
-    chars.push(all[Math.floor(Math.random() * all.length)])
+  for (let i = chars.length; i < safeLength; i++) {
+    chars.push(all[randomInt(all.length)])
   }
 
-  // Xáo trộn ngẫu nhiên (Fisher-Yates shuffle)
+  // Fisher-Yates shuffle bằng CSPRNG
   for (let i = chars.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
+    const j = randomInt(i + 1)
     ;[chars[i], chars[j]] = [chars[j], chars[i]]
   }
 

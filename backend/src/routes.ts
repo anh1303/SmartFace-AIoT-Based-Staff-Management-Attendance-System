@@ -11,6 +11,7 @@ import { auditRouter } from './modules/audit-logs/index.js';
 import { reportsRouter } from './modules/reports/index.js';
 import { dashboardRouter } from './modules/dashboard/index.js';
 import { assistantRouter } from './modules/assistant/index.js';
+import { telemetryRouter } from './modules/telemetry/telemetry.routes.js';
 
 export const apiRouter = Router();
 apiRouter.use('/operations', operationRouter);
@@ -32,5 +33,6 @@ apiRouter.use('/notifications', notificationRouter);
 apiRouter.use('/reports', reportsRouter);
 apiRouter.use('/dashboard', dashboardRouter);
 apiRouter.use('/assistant', assistantRouter);
+apiRouter.use('/telemetry', telemetryRouter);
 
 

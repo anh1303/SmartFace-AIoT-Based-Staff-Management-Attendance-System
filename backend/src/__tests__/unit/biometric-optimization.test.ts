@@ -52,7 +52,7 @@ vi.mock('../../modules/operations/public.js', async (importOriginal) => {
 })
 
 import { deactivate, removeAllWithPermissionCheck } from '../../modules/biometrics/face/biometric.service.js'
-import { submitEnrollment, executeEnrollment } from '../../modules/biometrics/face/biometric.jobs.js'
+import { executeEnrollment } from '../../modules/biometrics/face/biometric.jobs.js'
 import { env } from '../../config/env.js'
 
 describe('Task 3: Biometrics HTTP status matrix (404/409/403), atomic lock, & receipt replay', () => {

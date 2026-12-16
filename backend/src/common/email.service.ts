@@ -4,6 +4,19 @@ import { Logger } from './logger.js';
 
 const emailLogger = new Logger('EmailService');
 
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function resolvePrimaryOrigin(raw: string): string {
+  return raw.split(',')[0]?.trim().replace(/\/+$/, '') || '';
+}
+
 export interface SendAccountCredentialsOptions {
   to: string;
   fullName: string;
@@ -60,10 +73,15 @@ export async function sendAccountCredentialsEmail(
   options: SendAccountCredentialsOptions
 ): Promise<EmailSendResult> {
   const { to, fullName, employeeCode, rawPassword } = options;
-  const loginUrl = options.loginUrl || `${env.CLIENT_URL || env.CORS_ORIGIN}/login`;
+  const loginUrl = options.loginUrl || `${resolvePrimaryOrigin(env.CLIENT_URL || env.CORS_ORIGIN)}/login`;
   
   // Tiêu đề email súc tích, chuyên nghiệp, rõ danh tính và mục đích
   const emailSubject = options.subject || `[SmartFace AIoT] Thông tin tài khoản truy cập hệ thống - ${fullName} (${employeeCode})`;
+  const safeSubject = escapeHtml(emailSubject);
+  const safeFullName = escapeHtml(fullName);
+  const safeEmployeeCode = escapeHtml(employeeCode);
+  const safeRawPassword = escapeHtml(rawPassword);
+  const safeLoginUrl = escapeHtml(loginUrl);
 
   const textContent = `============================================================
 THÔNG BÁO KHỞI TẠO TÀI KHOẢN TRUY CẬP HỆ THỐNG SMARTFACE AIoT
@@ -92,7 +110,7 @@ SmartFace AIoT Attendance System`;
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${emailSubject}</title>
+  <title>${safeSubject}</title>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #1e293b; background-color: #f8fafc; margin: 0; padding: 24px; }
     .card { max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 12px; border: 1px solid #e2e8f0; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); }
@@ -127,24 +145,24 @@ SmartFace AIoT Attendance System`;
         </h2>
       </div>
 
-      <div class="greeting">Xin chào ${fullName},</div>
+      <div class="greeting">Xin chào ${safeFullName},</div>
       <p>Chào mừng bạn gia nhập đội ngũ của chúng tôi. Tài khoản truy cập hệ thống Quản lý Nhân sự &amp; Chấm công của bạn đã được khởi tạo thành công để phục vụ cho việc theo dõi lịch phân ca, dữ liệu chấm công và bảng lương hàng tháng.</p>
       
-      <p>Bạn có thể đăng nhập vào hệ thống tại địa chỉ <a href="${loginUrl}" target="_blank" style="color: #4f46e5; font-weight: 600; text-decoration: underline;">${loginUrl}</a> bằng thông tin dưới đây:</p>
+      <p>Bạn có thể đăng nhập vào hệ thống tại địa chỉ <a href="${safeLoginUrl}" target="_blank" rel="noopener noreferrer" style="color: #4f46e5; font-weight: 600; text-decoration: underline;">${safeLoginUrl}</a> bằng thông tin dưới đây:</p>
 
       <div class="credentials-box">
         <div class="cred-row">
           <span class="cred-label">Tên đăng nhập:</span> 
-          <span class="cred-value">${employeeCode}</span>
+          <span class="cred-value">${safeEmployeeCode}</span>
         </div>
         <div class="cred-row">
           <span class="cred-label">Mật khẩu khởi tạo:</span> 
-          <span class="cred-value">${rawPassword}</span>
+          <span class="cred-value">${safeRawPassword}</span>
         </div>
       </div>
 
       <div class="btn-container">
-        <a href="${loginUrl}" class="btn" target="_blank">Đăng Nhập Vào Hệ Thống</a>
+        <a href="${safeLoginUrl}" class="btn" target="_blank" rel="noopener noreferrer">Đăng Nhập Vào Hệ Thống</a>
       </div>
 
       <div class="warning">
@@ -168,7 +186,7 @@ SmartFace AIoT Attendance System`;
 
   if (options.simulate || !smtpUser || !smtpPass) {
     emailLogger.warn(`[Simulated Mode] ${options.simulate ? 'Chế độ test mô phỏng được kích hoạt' : 'Chưa cấu hình SMTP_USER / SMTP_PASS trong .env'}`);
-    emailLogger.info(`Mô phỏng gửi email tài khoản: To=${to} (${fullName}), Username=${employeeCode}, Password=${rawPassword}, LoginUrl=${loginUrl}`);
+    emailLogger.info(`Mô phỏng gửi email tài khoản: To=${to}, Username=${employeeCode}, LoginUrl=${loginUrl} (password redacted)`);
     return { success: true, simulated: true };
   }
 

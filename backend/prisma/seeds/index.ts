@@ -4,8 +4,8 @@ import bcrypt from 'bcryptjs'
 const prisma = new PrismaClient()
 
 async function main() {
-  const hashedPassword = await bcrypt.hash('Admin@123456', 10)
-  const defaultEmployeePasswordHash = await bcrypt.hash('Employee@123456', 10)
+  const hashedPassword = await bcrypt.hash('Admin@123456', 12)
+  const defaultEmployeePasswordHash = await bcrypt.hash('Employee@123456', 12)
 
   return prisma.$transaction(async (prisma) => {
     const existingCounts = await Promise.all([

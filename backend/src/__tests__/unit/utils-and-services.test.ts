@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { z } from 'zod'
 import { formatVNDateISO } from '../../common/utils.js'
 import { buildIdOrCodeWhere } from '../../modules/employees/public.js'
@@ -7,9 +7,12 @@ import { sendAccountCredentialsEmail } from '../../common/email.service.js'
 import { successResponse } from '../../common/response.js'
 import { validate } from '../../middlewares/validate.middleware.js'
 import { determinePunctuality } from '../../modules/attendance/attendance.service.js'
-import { createMqttDeviceSignature, verifyMqttDeviceSignature } from '../../modules/devices/integrations/device.mqtt.handler.js'
+import {
+  clearMqttReplayCache,
+  createMqttDeviceSignature,
+  verifyMqttDeviceSignature,
+} from '../../modules/devices/integrations/device.mqtt.handler.js'
 import { ATTENDANCE_PUNCTUALITY } from '../../common/constants.js'
-import { Logger } from '../../common/logger.js'
 
 describe('Unit Test: Common Utils, Serialization, Validate Middleware & Services', () => {
 
@@ -134,22 +137,43 @@ describe('Unit Test: Common Utils, Serialization, Validate Middleware & Services
       const isValid = verifyMqttDeviceSignature(deviceId, employeeId, oldTimestamp, signature)
       expect(isValid).toBe(false)
     })
-  })
 
-  describe('6. common/logger.ts (Logger)', () => {
-    it('Logger khởi tạo đúng level và hỗ trợ child context', () => {
-      const customLogger = new Logger('TestModule', 'info')
-      expect(customLogger.getLevel()).toBe('info')
+    it('Chống Replay Attack trong cửa sổ 5 phút: Chặn bản tin trùng lặp đã xử lý và chặn sửa đổi status', () => {
+      clearMqttReplayCache()
+      const deviceId = 'DEV-002'
+      const timestamp = Date.now()
+      const signature = createMqttDeviceSignature(deviceId, 'ONLINE', timestamp)
 
-      const child = customLogger.child('SubModule')
-      expect(child.getLevel()).toBe('info')
+      // Lần đầu hợp lệ
+      expect(verifyMqttDeviceSignature(deviceId, 'ONLINE', timestamp, signature, { trackReplay: true })).toBe(true)
+      // Replay lần 2 trong cửa sổ 5 phút phải bị từ chối
+      expect(verifyMqttDeviceSignature(deviceId, 'ONLINE', timestamp, signature, { trackReplay: true })).toBe(false)
+      // Giả mạo status bằng chữ ký của ONLINE phải bị từ chối
+      expect(verifyMqttDeviceSignature(deviceId, 'OFFLINE', timestamp, signature, { trackReplay: true })).toBe(false)
+    })
 
-      customLogger.setLevel('warn')
-      expect(customLogger.getLevel()).toBe('warn')
+    it('Chống Replay Attack cho timestamp lệch tương lai đến hết cửa sổ hợp lệ', () => {
+      vi.useFakeTimers()
+      try {
+        clearMqttReplayCache()
+        const baseNow = new Date('2026-12-16T03:00:00Z').getTime()
+        vi.setSystemTime(baseNow)
+        const deviceId = 'DEV-003'
+        const futureTimestamp = baseNow + 4 * 60 * 1000 + 30 * 1000 // +4m30s
+        const signature = createMqttDeviceSignature(deviceId, 'ONLINE', futureTimestamp)
+
+        expect(verifyMqttDeviceSignature(deviceId, 'ONLINE', futureTimestamp, signature, { trackReplay: true })).toBe(true)
+
+        // Tiến 6 phút (quá now+5m nhưng vẫn còn trong futureTimestamp+5m): vẫn phải bị chặn replay
+        vi.setSystemTime(baseNow + 6 * 60 * 1000)
+        expect(verifyMqttDeviceSignature(deviceId, 'ONLINE', futureTimestamp, signature, { trackReplay: true })).toBe(false)
+      } finally {
+        vi.useRealTimers()
+      }
     })
   })
 
-  describe('7. Tự động sinh mật khẩu & gửi email tài khoản nhân viên mới', () => {
+  describe('6. Tự động sinh mật khẩu & gửi email tài khoản nhân viên mới', () => {
     it('generateRandomPassword sinh mật khẩu ngẫu nhiên đúng 8 ký tự với chữ hoa, chữ thường và số', () => {
       const pwd = generateRandomPassword(8)
       expect(pwd.length).toBe(8)

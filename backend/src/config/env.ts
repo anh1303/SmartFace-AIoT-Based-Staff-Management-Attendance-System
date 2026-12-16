@@ -6,6 +6,7 @@ const envSchema = z.object({
   PORT: z.string().default('3000').transform(Number),
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
   DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
+  REDIS_URL: z.string().optional().default(''),
   JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
   JWT_EXPIRES_IN: z.string().default('7d'),
   MQTT_URL: z.string().min(1, 'MQTT_URL is required').default('mqtt://localhost:1883'),
@@ -31,7 +32,9 @@ const envSchema = z.object({
   ATTENDANCE_ALERTS_INTERVAL_MS: z.coerce.number().int().min(60_000).max(3_600_000).default(900_000),
 
   // ThingsBoard IoT Gateway Configuration (cấu hình qua .env, không để default nhạy cảm)
+  TB_BASE_URL: z.string().optional().default(''),
   TB_HOST: z.string().optional().default(''),
+  TB_PROTOCOL: z.enum(['http', 'https']).optional().default('http'),
   TB_HTTP_PORT: z.string().optional().default('8080'),
   TB_DEVICE_TOKEN: z.string().optional().default(''),
   TB_DEVICE_UUID: z.string().optional().default(''),
@@ -62,16 +65,17 @@ const envSchema = z.object({
   ASSISTANT_RATE_LIMIT_PER_DAY: z.coerce.number().int().min(5).max(2000).default(100),
   ASSISTANT_GLOBAL_RATE_LIMIT_PER_MIN: z.coerce.number().int().min(5).max(1000).default(60),
 }).superRefine((data, ctx) => {
-  if (data.NODE_ENV === 'production' && data.TB_HOST.trim() !== '' && data.TB_WEBHOOK_SECRET.length < 24) {
+  const hasThingsBoard = data.TB_HOST.trim() !== '' || data.TB_BASE_URL.trim() !== ''
+  if (data.NODE_ENV === 'production' && hasThingsBoard && data.TB_WEBHOOK_SECRET.length < 24) {
     ctx.addIssue({
-      code: z.ZodIssueCode.custom,
+      code: 'custom',
       path: ['TB_WEBHOOK_SECRET'],
-      message: 'TB_WEBHOOK_SECRET must be at least 24 characters when TB_HOST is configured in production',
+      message: 'TB_WEBHOOK_SECRET must be at least 24 characters when ThingsBoard (TB_HOST or TB_BASE_URL) is configured in production',
     })
   }
   if (data.ASSISTANT_CALL_TIMEOUT_MS > data.ASSISTANT_TIMEOUT_MS) {
     ctx.addIssue({
-      code: z.ZodIssueCode.custom,
+      code: 'custom',
       path: ['ASSISTANT_CALL_TIMEOUT_MS'],
       message: 'ASSISTANT_CALL_TIMEOUT_MS must be <= ASSISTANT_TIMEOUT_MS',
     })
@@ -86,7 +90,7 @@ const parsed = validateEnvInput(process.env)
 
 if (!parsed.success) {
   console.error('❌ Invalid environment variables:')
-  console.error(parsed.error.flatten().fieldErrors)
+  console.error(z.flattenError(parsed.error).fieldErrors)
   process.exit(1)
 }
 

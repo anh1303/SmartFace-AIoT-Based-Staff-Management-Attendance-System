@@ -156,48 +156,52 @@ export async function updateDepartment(
 }
 
 export async function deleteDepartment(id: number, actorUserId?: string) {
-  const existing = await prisma.department.findUnique({
-    where: { id },
-    include: { employees: true, positions: true },
-  })
-
-  if (!existing) {
-    throw new AppError(404, 'Không tìm thấy phòng ban cần xóa')
-  }
-
-  // An toàn: gỡ liên kết departmentId cho các nhân viên đang thuộc phòng ban này
-  if (existing.employees.length > 0) {
-    await prisma.employee.updateMany({
-      where: { departmentId: id },
-      data: { departmentId: null },
+  const deleted = await prisma.$transaction(async (tx) => {
+    const existing = await tx.department.findUnique({
+      where: { id },
+      include: { employees: { select: { id: true } }, positions: { select: { id: true } } },
     })
-  }
 
-  // An toàn: gỡ liên kết hoặc xóa positions thuộc phòng ban nếu cần
-  if (existing.positions.length > 0) {
-    const firstOtherDept = await prisma.department.findFirst({
-      where: { id: { not: id } },
-      orderBy: { id: 'asc' },
-    })
-    if (firstOtherDept) {
-      await prisma.position.updateMany({
+    if (!existing) {
+      throw new AppError(404, 'Không tìm thấy phòng ban cần xóa')
+    }
+
+    // An toàn: gỡ liên kết departmentId cho các nhân viên đang thuộc phòng ban này
+    if (existing.employees.length > 0) {
+      await tx.employee.updateMany({
         where: { departmentId: id },
-        data: { departmentId: firstOtherDept.id },
-      })
-    } else {
-      const posIds = existing.positions.map((p) => p.id)
-      await prisma.employee.updateMany({
-        where: { positionId: { in: posIds } },
-        data: { positionId: null },
-      })
-      await prisma.position.deleteMany({
-        where: { departmentId: id },
+        data: { departmentId: null },
       })
     }
-  }
 
-  await prisma.department.delete({
-    where: { id },
+    // An toàn: chuyển hoặc xóa positions thuộc phòng ban trong cùng transaction
+    if (existing.positions.length > 0) {
+      const firstOtherDept = await tx.department.findFirst({
+        where: { id: { not: id } },
+        orderBy: { id: 'asc' },
+      })
+      if (firstOtherDept) {
+        await tx.position.updateMany({
+          where: { departmentId: id },
+          data: { departmentId: firstOtherDept.id },
+        })
+      } else {
+        const posIds = existing.positions.map((p) => p.id)
+        await tx.employee.updateMany({
+          where: { positionId: { in: posIds } },
+          data: { positionId: null },
+        })
+        await tx.position.deleteMany({
+          where: { departmentId: id },
+        })
+      }
+    }
+
+    await tx.department.delete({
+      where: { id },
+    })
+
+    return { name: existing.name, department_code: existing.department_code }
   })
 
   await logAction({
@@ -205,7 +209,7 @@ export async function deleteDepartment(id: number, actorUserId?: string) {
     action: 'DELETE_DEPARTMENT',
     target_table: 'departments',
     record_id: String(id),
-    old_values: { name: existing.name, department_code: existing.department_code },
+    old_values: deleted,
   })
 
   return { success: true }

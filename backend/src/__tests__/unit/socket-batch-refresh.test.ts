@@ -11,7 +11,6 @@ const mocks = vi.hoisted(() => ({
 
 const {
   readAuthUsers,
-  readAuthUser,
   findActiveFaceLoginTemplateEmployeeIds,
   hasFaceLoginTemplate,
   findEmployeeByIdOrCode,
@@ -36,7 +35,7 @@ vi.mock('../../modules/employees/public.js', () => ({
 import { env } from '../../config/env.js'
 import { eventBus } from '../../common/event-bus.js'
 import { configureAuthBiometrics } from '../../modules/auth/auth.biometrics-port.js'
-import { refreshSocketScope, refreshNamespaceScopes, socketAuthMiddleware } from '../../sockets/socket.auth.js'
+import { refreshNamespaceScopes, socketAuthMiddleware } from '../../sockets/socket.auth.js'
 import { attendanceRecipientRooms } from '../../modules/attendance/notifications/attendance.recipients.js'
 import { initializeAttendanceGateway, emitAttendanceEvent } from '../../modules/attendance/attendance.gateway.js'
 import { initializeOperationGateway, announceOperation, announceDataChange } from '../../modules/operations/operation.gateway.js'

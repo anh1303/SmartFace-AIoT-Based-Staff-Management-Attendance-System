@@ -54,7 +54,7 @@ describe('Face login deadline & freshness contract (Mục 7.2)', () => {
   })
 
   it('fences stale in-flight frame when attempt is cancelled or replaced by another login attempt', () => {
-    let now = 3_000_000
+    const now = 3_000_000
     const store = new AttemptStore(() => now)
     const attempt = store.create('binding-3', 1)
     const digest = digestFrame('frame-inflight')

@@ -1,0 +1,493 @@
+openapi: 3.0.3
+info:
+  title: SmartFace AIoT Staff Management & Attendance API
+  version: 1.0.0
+  description: >
+    REST API cho hệ thống quản lý nhân sự, chấm công sinh trắc học AIoT (Face ID / Vân tay),
+    phân ca, tính lương, giám sát thiết bị ThingsBoard/MQTT và trợ lý AI nội bộ.
+    Tất cả các endpoint nghiệp vụ đều được mount đồng thời tại `/api/*` và `/api/v1/*`.
+servers:
+  - url: http://localhost:3000
+    description: Local development server
+tags:
+  - name: Health
+    description: Liveness & readiness probes
+  - name: Auth
+    description: Xác thực mật khẩu, Face ID, phiên cookie HttpOnly và đổi mật khẩu
+  - name: Employees
+    description: Hồ sơ nhân viên, phòng ban và chức vụ
+  - name: Attendance
+    description: Nhật ký chấm công, tổng hợp công theo ngày, điều chỉnh và khóa chốt công
+  - name: Shifts
+    description: Danh mục ca làm việc và phân ca hàng loạt
+  - name: Payroll
+    description: Chính sách lương/thưởng/phạt, tính lương theo kỳ và điều chỉnh phiếu lương
+  - name: Biometrics
+    description: Đăng ký/quản lý dữ liệu khuôn mặt và vân tay
+  - name: Devices
+    description: Quản trị thiết bị chấm công Pi/ThingsBoard, cấu hình và RPC phần cứng
+  - name: Reports & Dashboard
+    description: Thống kê tổng quan và báo cáo vận hành
+  - name: Assistant & Notifications
+    description: Trợ lý AI chỉ đọc theo phạm vi RBAC, thông báo và nhật ký kiểm toán
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: token
+      description: JWT HS256 được lưu trong HttpOnly cookie
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT HS256 qua header Authorization Bearer
+  schemas:
+    SuccessResponse:
+      type: object
+      required: [success]
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+        data:
+          nullable: true
+    ErrorResponse:
+      type: object
+      required: [success, message]
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+        code:
+          type: string
+          example: VALIDATION_ERROR
+        details:
+          nullable: true
+    LoginRequest:
+      type: object
+      required: [identifier, password]
+      properties:
+        identifier:
+          type: string
+          description: Tên đăng nhập, mã nhân viên hoặc email
+        password:
+          type: string
+          format: password
+          maxLength: 72
+    AttendanceAdjustRequest:
+      type: object
+      required: [employeeId, date, reason]
+      properties:
+        employeeId:
+          type: string
+        date:
+          type: string
+          format: date
+        lateEarlySeconds:
+          type: integer
+          minimum: 0
+        overtimeSeconds:
+          type: integer
+          minimum: 0
+        reason:
+          type: string
+          minLength: 1
+    BiometricEnrollRequest:
+      type: object
+      required: [images]
+      properties:
+        images:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items:
+            type: string
+            description: Ảnh khuôn mặt dạng Data URI hoặc chuỗi Base64 (tối đa 2.500.000 ký tự/ảnh)
+paths:
+  /health:
+    get:
+      tags: [Health]
+      summary: Liveness probe (không truy vấn CSDL)
+      responses:
+        '200':
+          description: Service process is alive
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+  /ready:
+    get:
+      tags: [Health]
+      summary: Readiness probe (kiểm tra kết nối PostgreSQL trong giới hạn 3 giây)
+      responses:
+        '200':
+          description: Database connection healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '503':
+          description: Database unavailable or timed out
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/auth/login:
+    post:
+      tags: [Auth]
+      summary: Đăng nhập bằng tài khoản & mật khẩu (cấp HttpOnly cookie JWT HS256)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Đăng nhập thành công
+        '401':
+          description: Sai thông tin đăng nhập
+        '429':
+          description: Vượt giới hạn tần suất đăng nhập
+  /api/auth/logout:
+    post:
+      tags: [Auth]
+      summary: Đăng xuất và tăng token_version trên CSDL để thu hồi toàn bộ JWT cũ
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Đã thu hồi phiên và xóa cookie
+        '503':
+          description: Lỗi cập nhật CSDL khi thu hồi phiên (giữ cookie để client thử lại)
+  /api/auth/session:
+    get:
+      tags: [Auth]
+      summary: Kiểm tra phiên hiện tại (cho phép guest trả data=null)
+      responses:
+        '200':
+          description: Thông tin phiên hoặc null
+  /api/auth/me:
+    get:
+      tags: [Auth]
+      summary: Lấy hồ sơ người dùng đang đăng nhập
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Thông tin tài khoản
+        '401':
+          description: Chưa đăng nhập hoặc phiên đã bị thu hồi
+  /api/auth/register:
+    post:
+      tags: [Auth]
+      summary: Tạo tài khoản mới (chỉ ADMIN, không ghi đè cookie phiên Admin)
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '201':
+          description: Tạo tài khoản thành công
+        '403':
+          description: Không đủ quyền
+  /api/auth/face-login/attempts:
+    post:
+      tags: [Auth]
+      summary: Khởi tạo phiên đăng nhập khuôn mặt (áp dụng cho EMPLOYEE)
+      responses:
+        '201':
+          description: Tạo attempt thành công
+  /api/employees:
+    get:
+      tags: [Employees]
+      summary: Danh sách nhân viên theo phạm vi phân quyền
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Danh sách nhân viên
+    post:
+      tags: [Employees]
+      summary: Tạo nhân viên và tài khoản kèm mật khẩu tạm CSPRNG (`Cache-Control: no-store`)
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '201':
+          description: Tạo nhân viên thành công
+  /api/employees/{id}/reset-password:
+    post:
+      tags: [Employees]
+      summary: Đặt lại mật khẩu nhân viên (yêu cầu phiên xác thực bằng mật khẩu, `Cache-Control: no-store`)
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Đã đặt lại mật khẩu và gửi email thông báo
+  /api/departments:
+    get:
+      tags: [Employees]
+      summary: Danh sách phòng ban
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Danh sách phòng ban
+  /api/departments/{id}:
+    delete:
+      tags: [Employees]
+      summary: Xóa phòng ban và cập nhật liên kết nhân viên/chức vụ trong transaction nguyên tử
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '200':
+          description: Đã xóa phòng ban
+        '400':
+          description: ID phòng ban không hợp lệ
+  /api/positions:
+    get:
+      tags: [Employees]
+      summary: Danh sách chức vụ
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Danh sách chức vụ
+  /api/positions/{id}:
+    delete:
+      tags: [Employees]
+      summary: Xóa chức vụ và gỡ liên kết nhân viên trong transaction nguyên tử
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '200':
+          description: Đã xóa chức vụ
+  /api/attendance:
+    get:
+      tags: [Attendance]
+      summary: Truy vấn nhật ký chấm công có phân trang (tối đa 200 bản ghi/trang, hoặc 5000 khi fetchAllPages=true)
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+        - in: query
+          name: startDate
+          schema:
+            type: string
+            format: date
+        - in: query
+          name: endDate
+          schema:
+            type: string
+            format: date
+        - in: query
+          name: fetchAllPages
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Danh sách bản ghi chấm công
+  /api/attendance/summaries:
+    get:
+      tags: [Attendance]
+      summary: Lấy bảng tổng hợp công theo ngày
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Danh sách tổng hợp công
+  /api/attendance/adjust:
+    post:
+      tags: [Attendance]
+      summary: Điều chỉnh thời gian đi muộn/về sớm/OT của nhân viên
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AttendanceAdjustRequest'
+      responses:
+        '200':
+          description: Đã lưu điều chỉnh
+  /api/shifts:
+    get:
+      tags: [Shifts]
+      summary: Danh sách lịch phân ca theo khoảng ngày
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Danh sách ca làm việc
+  /api/payroll:
+    get:
+      tags: [Payroll]
+      summary: Danh sách phiếu lương theo kỳ và phạm vi phân quyền
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Danh sách bảng lương
+  /api/biometrics/{employeeId}/face:
+    get:
+      tags: [Biometrics]
+      summary: Xem trạng thái sinh trắc khuôn mặt (Admin/Manager theo phạm vi hoặc chính chủ nhân viên)
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: employeeId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Trạng thái đăng ký khuôn mặt
+    post:
+      tags: [Biometrics]
+      summary: Đăng ký mẫu khuôn mặt cho nhân viên (chuyển tiếp sang Face Auth nội bộ)
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: employeeId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BiometricEnrollRequest'
+      responses:
+        '200':
+          description: Đăng ký khuôn mặt thành công
+        '400':
+          description: Ảnh khuôn mặt không đạt điều kiện trích xuất
+        '502':
+          description: Lỗi kết nối dịch vụ Face Auth nội bộ
+  /api/devices:
+    get:
+      tags: [Devices]
+      summary: Danh sách thiết bị chấm công (ADMIN)
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Danh sách thiết bị
+  /api/dashboard/overview:
+    get:
+      tags: [Reports & Dashboard]
+      summary: Số liệu tổng quan theo vai trò
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Dữ liệu tổng quan
+  /api/reports/monthly:
+    get:
+      tags: [Reports & Dashboard]
+      summary: Báo cáo chấm công & lương theo tháng
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Báo cáo tháng
+  /api/assistant/chat:
+    post:
+      tags: [Assistant & Notifications]
+      summary: Trò chuyện với trợ lý AI chỉ đọc (có giới hạn tần suất và phạm vi RBAC)
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Phản hồi dạng stream hoặc JSON
+  /api/notifications:
+    get:
+      tags: [Assistant & Notifications]
+      summary: Danh sách thông báo của người dùng hiện tại
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Danh sách thông báo
+  /api/audit-logs:
+    get:
+      tags: [Assistant & Notifications]
+      summary: Nhật ký kiểm toán hệ thống (ADMIN)
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Danh sách nhật ký kiểm toán
+  /api/telemetry/web-vitals:
+    post:
+      tags: [Reports & Dashboard]
+      summary: Ghi nhận chỉ số RUM Core Web Vitals (LCP, INP, CLS, FCP, TTFB) không chứa PII
+      responses:
+        '204':
+          description: Đã ghi nhận chỉ số
+        '422':
+          description: Payload không hợp lệ (Zod validation)
+        '429':
+          description: Vượt giới hạn tần suất telemetry

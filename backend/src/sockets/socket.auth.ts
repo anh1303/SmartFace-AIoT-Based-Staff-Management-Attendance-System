@@ -1,7 +1,4 @@
-import jwt from 'jsonwebtoken'
 import type { Socket } from 'socket.io'
-import { env } from '../config/env.js'
-import type { AuthUser } from '../middlewares/auth.middleware.js'
 import {
   resolveActiveSession,
   resolveActiveSessionsBatch,
@@ -185,8 +182,7 @@ export async function socketAuthMiddleware(socket: Socket, next: (err?: Error) =
   const token =
     socket.handshake.auth?.token ||
     socket.handshake.headers?.authorization?.replace(/^Bearer\s+/i, '') ||
-    cookieToken ||
-    (typeof socket.handshake.query?.token === 'string' ? socket.handshake.query.token : undefined)
+    cookieToken
 
   if (!token) {
     return next(new Error('Authentication required: Token missing in handshake auth'))

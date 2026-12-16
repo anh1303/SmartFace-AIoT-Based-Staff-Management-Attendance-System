@@ -53,6 +53,8 @@ function safeUser(user: {
   }
 }
 
+const DUMMY_PASSWORD_HASH = '$2b$12$CwTycUXWue0Thq9StjUM0uJ8uP2pK6x9n5aL7f3mV9vN0e8rQ2W9K'
+
 const tokenFor = (
   user: ReturnType<typeof safeUser>,
   tokenVersion: number = 1,
@@ -62,7 +64,10 @@ const tokenFor = (
   const { avatar: _avatar, ...claims } = user
   const expiresIn: jwt.SignOptions['expiresIn'] =
     method === 'face' ? '30m' : (env.JWT_EXPIRES_IN as jwt.SignOptions['expiresIn'])
-  return jwt.sign({ ...claims, tv: tokenVersion, amr: [method] }, env.JWT_SECRET, { expiresIn })
+  return jwt.sign({ ...claims, tv: tokenVersion, amr: [method] }, env.JWT_SECRET, {
+    algorithm: 'HS256',
+    expiresIn,
+  })
 }
 
 export async function assertFaceSession(amr: unknown, employeeId: string | null | undefined, role: string) {
@@ -133,7 +138,8 @@ export async function login(input: z.infer<typeof loginSchema>) {
     },
   })
 
-  if (!user || !(await bcrypt.compare(input.password, user.passwordHash))) {
+  const passwordMatches = await bcrypt.compare(input.password, user?.passwordHash ?? DUMMY_PASSWORD_HASH)
+  if (!user || !passwordMatches) {
     throw new AppError(401, 'Invalid username/email or password')
   }
 
@@ -152,8 +158,50 @@ export async function login(input: z.infer<typeof loginSchema>) {
 
   const profileData = (user.profile && typeof user.profile === 'object') ? (user.profile as Record<string, unknown>) : {}
   const currentTv = typeof profileData.token_version === 'number' ? profileData.token_version : 1
+
+  // Nâng cấp trong suốt (transparent rehash) tài khoản cũ dùng bcrypt cost < 12 lên cost 12.
+  // Dùng compare-and-swap theo passwordHash cũ để không bao giờ ghi đè mật khẩu vừa đổi/reset đồng thời.
+  try {
+    if (bcrypt.getRounds(user.passwordHash) < 12) {
+      const upgradedHash = await bcrypt.hash(input.password, 12)
+      await prisma.user.updateMany({
+        where: { id: user.id, passwordHash: user.passwordHash },
+        data: { passwordHash: upgradedHash },
+      })
+    }
+  } catch {
+    // Không chặn đăng nhập nếu nâng cấp hash nền thất bại
+  }
+
   const safe = safeUser(user)
   return { user: safe, accessToken: tokenFor(safe, currentTv, 'pwd') }
+}
+
+export async function logout(userId: string) {
+  await prisma.$transaction(async (tx) => {
+    if (typeof (tx as any).$executeRaw === 'function') {
+      await (tx as any).$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'user-auth:' + userId}))`
+    }
+    const existing = await tx.user.findUnique({
+      where: { id: userId },
+      select: { profile: true },
+    })
+    if (!existing) return
+    const profile = existing.profile && typeof existing.profile === 'object' && !Array.isArray(existing.profile)
+      ? (existing.profile as Record<string, unknown>)
+      : {}
+    const nextVersion = typeof profile.token_version === 'number' ? profile.token_version + 1 : 2
+    await tx.user.update({
+      where: { id: userId },
+      data: {
+        profile: {
+          ...profile,
+          token_version: nextVersion,
+        } as Prisma.InputJsonValue,
+        updated_at: new Date(),
+      },
+    })
+  })
 }
 
 export async function me(userId: string) {
@@ -174,7 +222,7 @@ export async function me(userId: string) {
   return safeUser(user)
 }
 
-export async function register(input: z.infer<typeof registerSchema>) {
+export async function register(input: z.infer<typeof registerSchema>, actorUserId?: string) {
   const existingUser = await prisma.user.findFirst({ where: { username: input.username } })
   if (existingUser) throw new AppError(409, 'Username already registered')
 
@@ -241,7 +289,7 @@ export async function register(input: z.infer<typeof registerSchema>) {
 
     // 4. Ghi audit log khi đăng ký tài khoản thành công
     await logAction({
-      userId: user.id,
+      userId: actorUserId ?? user.id,
       action: 'REGISTER_USER',
       target_table: 'users',
       record_id: user.id,
@@ -456,7 +504,7 @@ export function evaluateActiveSession(
 export async function resolveActiveSession(token: string): Promise<ActiveSessionResult> {
   let decoded: Partial<ActiveSessionClaims>
   try {
-    decoded = jwt.verify(token, env.JWT_SECRET) as Partial<ActiveSessionClaims>
+    decoded = jwt.verify(token, env.JWT_SECRET, { algorithms: ['HS256'] }) as Partial<ActiveSessionClaims>
   } catch {
     return { ok: false, reason: 'INVALID_OR_EXPIRED_TOKEN' }
   }
@@ -465,7 +513,7 @@ export async function resolveActiveSession(token: string): Promise<ActiveSession
     return { ok: false, reason: 'INVALID_TOKEN_PAYLOAD' }
   }
 
-  let user: AuthScopeUser | null = null
+  let user: AuthScopeUser | null
   try {
     user = await readAuthUser(decoded.id)
   } catch {
@@ -507,7 +555,7 @@ export async function resolveActiveSessionsBatch(
       continue
     }
     try {
-      const decoded = jwt.verify(token, env.JWT_SECRET) as Partial<ActiveSessionClaims>
+      const decoded = jwt.verify(token, env.JWT_SECRET, { algorithms: ['HS256'] }) as Partial<ActiveSessionClaims>
       if (!decoded?.id) {
         results[i] = { ok: false, reason: 'INVALID_TOKEN_PAYLOAD' }
       } else {
@@ -593,10 +641,9 @@ export async function verifyAndLoadActiveUser(token: string) {
  */
 export async function getDefaultRole(tx?: Prisma.TransactionClient) {
   const client = tx ?? prisma
-  const empRole = await client.roles.findFirst({
+  return client.roles.findFirst({
     where: { role_name: { equals: 'EMPLOYEE', mode: 'insensitive' } },
   })
-  return empRole || client.roles.findFirst()
 }
 
 /**

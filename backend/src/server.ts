@@ -6,9 +6,15 @@ import { Server } from 'socket.io'
 import { app } from './app.js'
 import { env } from './config/env.js'
 import { prisma } from './config/database.js'
+import { createSocketIoRedisAdapter, closeRedisClients, isRedisConfigured } from './config/redis.js'
 import { connectMqtt, disconnectMqtt } from './config/mqtt.js'
 import { socketAuthMiddleware, refreshNamespaceScopes } from './sockets/socket.auth.js'
-import { initializeAttendanceGateway, startAttendanceCron, stopAttendanceCron } from './modules/attendance/index.js'
+import {
+  initializeAttendanceGateway,
+  startAttendanceCron,
+  stopAttendanceCron,
+  flushBackgroundAggregations,
+} from './modules/attendance/index.js'
 import { initializeDeviceGateway, registerDeviceMqttHandlers } from './modules/devices/index.js'
 import { logger } from './common/logger.js'
 import {
@@ -87,6 +93,14 @@ async function start() {
   serverLogger.info(`Face matcher ready (${Math.round(performance.now() - warmupStarted)} ms warmup)`)
   serverLogger.info('Database connected successfully')
 
+  if (isRedisConfigured()) {
+    const adapter = await createSocketIoRedisAdapter()
+    if (adapter) {
+      io.adapter(adapter)
+      serverLogger.info('Socket.IO Redis adapter attached (multi-replica mode)')
+    }
+  }
+
   startBackgroundServices()
 
   httpServer.listen(env.PORT, () => serverLogger.info(`API listening on http://localhost:${env.PORT}`))
@@ -139,8 +153,12 @@ async function gracefulShutdown(signal: string) {
       })
     })
 
-    // 4. Disconnect Prisma database client
+    // 4. Wait for any in-flight background attendance aggregations before closing DB
+    await flushBackgroundAggregations()
+
+    // 5. Disconnect Prisma database client & optional Redis clients
     await prisma.$disconnect()
+    await closeRedisClients()
 
     shutdownLogger.info('Graceful shutdown completed cleanly.')
     clearTimeout(forceKillTimer)

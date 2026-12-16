@@ -1,5 +1,5 @@
 import type { ErrorRequestHandler, RequestHandler } from 'express'
-import { ZodError } from 'zod'
+import { z, ZodError } from 'zod'
 import { AppError } from '../common/AppError.js'
 import { errorResponse } from '../common/response.js'
 import { logger } from '../common/logger.js'
@@ -8,11 +8,12 @@ const errorLogger = logger.child('ErrorHandler')
 export const notFound: RequestHandler = (req, _res, next) => next(new AppError(404, `Route ${req.method} ${req.originalUrl} was not found`))
 export const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
   if (error instanceof ZodError) {
-    const fieldMsgs = Object.entries(error.flatten().fieldErrors)
-      .map(([field, msgs]) => `${field}: ${(msgs || []).join(', ')}`)
+    const flattened = z.flattenError(error)
+    const fieldMsgs = Object.entries(flattened.fieldErrors)
+      .map(([field, msgs]) => `${field}: ${(Array.isArray(msgs) ? msgs : []).join(', ')}`)
       .join('; ')
     const msg = fieldMsgs ? `Dữ liệu nhập không hợp lệ (${fieldMsgs})` : 'Dữ liệu nhập không hợp lệ'
-    return errorResponse(res, msg, 422, error.flatten())
+    return errorResponse(res, msg, 422, flattened)
   }
   if (error instanceof AppError) return errorResponse(res, error.message, error.statusCode, error.details, error.code)
   // Body-parser errors may contain uploaded image data. Never send them to logs.
@@ -37,6 +38,9 @@ export const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
   }
   if (prismaCode === 'P2020') {
     return errorResponse(res, 'Giá trị số vượt quá giới hạn cho phép (Numeric overflow)', 400)
+  }
+  if (prismaCode === 'P2023') {
+    return errorResponse(res, 'Định dạng định danh (UUID/ID) không hợp lệ', 400)
   }
   if (prismaCode === 'P2025') {
     return errorResponse(res, 'Không tìm thấy bản ghi tương ứng trong CSDL', 404)

@@ -3,11 +3,17 @@ import request from 'supertest'
 import { app } from '../../app.js'
 import * as authService from '../../modules/auth/auth.service.js'
 
-vi.mock('../../modules/auth/auth.service.js', () => ({
-  login: vi.fn(),
-  me: vi.fn(),
-  register: vi.fn(),
-}))
+vi.mock('../../modules/auth/auth.service.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../modules/auth/auth.service.js')>()
+  return {
+    ...actual,
+    login: vi.fn(),
+    logout: vi.fn(),
+    me: vi.fn(),
+    register: vi.fn(),
+    verifyAndLoadActiveUser: vi.fn(),
+  }
+})
 
 describe('Unit & Security Test: Auth Cookie Behavior (auth-cookie.test.ts)', () => {
   beforeEach(() => {
@@ -35,7 +41,7 @@ describe('Unit & Security Test: Auth Cookie Behavior (auth-cookie.test.ts)', () 
   const mockToken = 'mocked.jwt.access.token.string'
 
   describe('1. POST /api/auth/login - Token Leakage & Cookie Security', () => {
-    it('Đăng nhập thành công thiết lập Cookie "token" với thuộc tính HttpOnly', async () => {
+    it('Đăng nhập trả cookie HttpOnly và giữ token khỏi JSON body', async () => {
       vi.mocked(authService.login).mockResolvedValue({
         user: mockUser,
         accessToken: mockToken,
@@ -61,31 +67,14 @@ describe('Unit & Security Test: Auth Cookie Behavior (auth-cookie.test.ts)', () 
       expect(tokenCookie?.toLowerCase()).toContain('httponly')
       // Kiểm tra thuộc tính Path=/
       expect(tokenCookie?.toLowerCase()).toContain('path=/')
-    })
 
-    it('Response body đăng nhập KHÔNG leak token (chỉ chứa thông tin user trong JSON payload)', async () => {
-      vi.mocked(authService.login).mockResolvedValue({
-        user: mockUser,
-        accessToken: mockToken,
-      })
-
-      const res = await request(app)
-        .post('/api/auth/login')
-        .send({ identifier: 'admin_test', password: 'Password123!' })
-
-      expect(res.status).toBe(200)
-
-      // 1. Dữ liệu trả về có thông tin user
       expect(res.body.data.user).toBeDefined()
       expect(res.body.data.user.username).toBe('admin_test')
 
-      // 2. Đảm bảo KHÔNG leak token trong JSON body (accessToken & token đều undefined)
       expect(res.body.data.token).toBeUndefined()
       expect(res.body.data.accessToken).toBeUndefined()
 
-      // 3. Chuỗi token bí mật không bao giờ xuất hiện trong body text
-      const bodyString = JSON.stringify(res.body)
-      expect(bodyString).not.toContain(mockToken)
+      expect(JSON.stringify(res.body)).not.toContain(mockToken)
     })
   })
 
@@ -111,6 +100,57 @@ describe('Unit & Security Test: Auth Cookie Behavior (auth-cookie.test.ts)', () 
         tokenCookie?.includes('Max-Age=0')
 
       expect(isCleared).toBe(true)
+    })
+
+    it('Đăng xuất khi đang đăng nhập phải gọi thu hồi token server-side và token cũ bị từ chối sau khi token_version tăng', async () => {
+      vi.mocked(authService.verifyAndLoadActiveUser).mockResolvedValue({
+        id: 'usr-123',
+        role: 'ADMIN',
+        employeeId: 'NV-001',
+        amr: ['pwd'],
+      } as any)
+      vi.mocked(authService.logout).mockResolvedValue(undefined)
+
+      const res = await request(app)
+        .post('/api/auth/logout')
+        .set('Cookie', [`token=${mockToken}`])
+
+      expect(res.status).toBe(200)
+      expect(authService.logout).toHaveBeenCalledWith('usr-123')
+
+      // Xác minh token cũ mang tv: 1 bị evaluateActiveSession từ chối khi DB đã nâng token_version lên 2
+      const sessionEval = authService.evaluateActiveSession(
+        { id: 'usr-123', tv: 1, amr: ['pwd'] },
+        {
+          id: 'usr-123',
+          is_active: true,
+          profile: { token_version: 2 },
+          roles: { role_name: 'ADMIN' },
+          employees: { id: 'emp-1', status: 'ACTIVE', departmentId: 1 },
+        } as any,
+        false,
+      )
+      expect(sessionEval).toEqual({ ok: false, reason: 'TOKEN_REVOKED' })
+    })
+
+    it('Nếu thu hồi phiên trong DB thất bại, giữ cookie và trả 503 để người dùng thử lại và thu hồi triệt để', async () => {
+      vi.mocked(authService.verifyAndLoadActiveUser).mockResolvedValue({
+        id: 'usr-123',
+        role: 'ADMIN',
+        employeeId: 'NV-001',
+        amr: ['pwd'],
+      } as any)
+      vi.mocked(authService.logout).mockRejectedValue(new Error('DB connection lost'))
+
+      const res = await request(app)
+        .post('/api/auth/logout')
+        .set('Cookie', [`token=${mockToken}`])
+
+      expect(res.status).toBe(503)
+      expect(res.body.success).toBe(false)
+      const rawCookies = res.headers['set-cookie']
+      const cookies = rawCookies ? (Array.isArray(rawCookies) ? rawCookies : [String(rawCookies)]) : []
+      expect(cookies.some((c) => c.startsWith('token=;'))).toBe(false)
     })
   })
 })

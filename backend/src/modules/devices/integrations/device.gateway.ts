@@ -1,6 +1,10 @@
 import type { Server } from 'socket.io'
 import { eventBus } from '../../../common/event-bus.js'
-import { socketAuthMiddleware, refreshSocketScope } from '../../../sockets/socket.auth.js'
+import {
+  socketAuthMiddleware,
+  refreshNamespaceScopes,
+  enqueueNamespaceTask,
+} from '../../../sockets/socket.auth.js'
 
 let io: Server | undefined
 
@@ -24,10 +28,18 @@ export const initializeDeviceGateway = (server: Server) => {
 export const emitDeviceEvent = async (event: string, payload: unknown, _room?: string) => {
   if (!io) return
   const nsp = io.of('/devices')
-  await Promise.all([...nsp.sockets.values()].map(async socket => {
-    try { await refreshSocketScope(socket) } catch { socket.disconnect(true) }
-  }))
-  nsp.to('ADMIN').emit(event, payload)
+  if (nsp.sockets.size === 0) return
+
+  await enqueueNamespaceTask(nsp, async () => {
+    if (nsp.sockets.size === 0) return
+    try {
+      await refreshNamespaceScopes(nsp.sockets.values())
+      if (nsp.sockets.size === 0) return
+      nsp.to('ADMIN').emit(event, payload)
+    } catch (error) {
+      console.error('[Device Gateway] Unable to authorize event recipients', error)
+    }
+  })
 }
 
 // Tự động lắng nghe Domain Events từ EventBus và broadcast tới Socket.IO clients

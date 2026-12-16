@@ -32,7 +32,7 @@ const loginLimiter = createLoginRateLimiter();
 authRouter.use('/solution-inquiries', inquiryRouter);
 
 authRouter.post('/login', loginLimiter, asyncHandler(controller.login));
-authRouter.post('/logout', controller.logout);
+authRouter.post('/logout', authenticateOptional, asyncHandler(controller.logout));
 authRouter.use('/face-login', faceLoginRouter);
 authRouter.get('/me', authenticate, asyncHandler(controller.me));
 authRouter.get('/session', (_req, res, next) => {

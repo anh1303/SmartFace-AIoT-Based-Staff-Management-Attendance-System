@@ -211,7 +211,7 @@ export async function aggregateDailyAttendance(
       }
     }
     if (process.env.NODE_ENV === 'test' && process.env.RUN_BATCH_SQL_TESTS !== '1') for (const write of pendingWrites) {
-      const { employee_id, work_date, updated_at, ...rest } = write as any
+      const { employee_id, work_date, updated_at: _updatedAt, ...rest } = write as any
       await tx.daily_attendance_summary.upsert({
         where: { employee_id_work_date: { employee_id, work_date: new Date(`${work_date}T00:00:00Z`) } },
         create: { employee_id, work_date: new Date(`${work_date}T00:00:00Z`), ...rest },

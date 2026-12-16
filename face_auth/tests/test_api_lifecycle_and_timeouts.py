@@ -76,16 +76,16 @@ class VectorDbTimeoutTests(unittest.TestCase):
 
         def execute_side_effect(sql, params=None):
             if "FROM pg_class" in sql:
-                return SimpleNamespace(fetchall=lambda: schema_rows)
+                return SimpleNamespace(fetchall=lambda: schema_rows, rowcount=len(schema_rows))
             if "FROM face_enrollment_receipts" in sql:
-                return SimpleNamespace(fetchone=lambda: ({"status": "ok"},))
+                return SimpleNamespace(fetchone=lambda: ({"status": "ok"},), rowcount=1)
             if "SELECT id FROM employees" in sql:
-                return SimpleNamespace(fetchone=lambda: ("uuid-1",))
+                return SimpleNamespace(fetchone=lambda: ("uuid-1",), rowcount=1)
             if "FROM background_operations" in sql or "SELECT 1 FROM face_embeddings" in sql:
-                return SimpleNamespace(fetchone=lambda: None)
+                return SimpleNamespace(fetchone=lambda: None, rowcount=0)
             if "face_embeddings f" in sql:
-                return SimpleNamespace(fetchall=lambda: [])
-            return SimpleNamespace(fetchone=lambda: None, fetchall=lambda: [])
+                return SimpleNamespace(fetchall=lambda: [], rowcount=0)
+            return SimpleNamespace(fetchone=lambda: None, fetchall=lambda: [], rowcount=0)
 
         mock_conn.execute.side_effect = execute_side_effect
         mock_pool_cls.return_value = mock_pool
@@ -246,6 +246,35 @@ class ApiServiceLifecycleTests(unittest.TestCase):
 
         with self.assertRaisesRegex(RuntimeError, "Neon unreachable"):
             self._run_startup(face_login_enabled=False, db_factory=failing_db)
+
+    def test_5_decode_enroll_image_rejects_oversized_and_non_image_payloads(self):
+        import base64
+        import io
+        from PIL import Image
+
+        # 1. Valid small PNG decodes cleanly
+        buf = io.BytesIO()
+        Image.new("RGB", (64, 64), color=(100, 120, 140)).save(buf, format="PNG")
+        valid_b64 = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+        decoded = self.api._decode_enroll_image(valid_b64)
+        self.assertIsNotNone(decoded)
+        self.assertEqual(decoded.shape, (64, 64, 3))
+
+        # 2. Image exceeding pixel budget (e.g. 5000x2000 = 10MP > 8MP) is rejected before cv2.imdecode
+        big_buf = io.BytesIO()
+        Image.new("RGB", (4097, 10), color=(0, 0, 0)).save(big_buf, format="PNG")
+        big_b64 = base64.b64encode(big_buf.getvalue()).decode("ascii")
+        self.assertIsNone(self.api._decode_enroll_image(big_b64))
+
+        # 3. Non-image/unsupported BMP payload is rejected
+        bmp_buf = io.BytesIO()
+        Image.new("RGB", (32, 32), color=(0, 0, 0)).save(bmp_buf, format="BMP")
+        bmp_b64 = base64.b64encode(bmp_buf.getvalue()).decode("ascii")
+        self.assertIsNone(self.api._decode_enroll_image(bmp_b64))
+
+        # 4. Raw payload over byte cap is rejected
+        oversized_b64 = base64.b64encode(b"0" * (self.api.MAX_ENROLL_IMAGE_BYTES + 1)).decode("ascii")
+        self.assertIsNone(self.api._decode_enroll_image(oversized_b64))
 
 
 if __name__ == "__main__":

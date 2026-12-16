@@ -8,8 +8,11 @@ import unittest
 
 import cv2
 import numpy as np
-import torch
-from torch import nn
+try:
+    import torch
+    from torch import nn
+except ImportError as _missing_dep:
+    raise unittest.SkipTest(f"Optional research dependency unavailable: {_missing_dep.name}")
 
 import config
 from antispoof.predictor import AntiSpoofPredictor

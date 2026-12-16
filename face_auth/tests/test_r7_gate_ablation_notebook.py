@@ -14,9 +14,12 @@ import unittest
 import warnings
 
 import numpy as np
-import torch
-import torch.nn as nn
-import torch.nn.functional as F
+try:
+    import torch
+    import torch.nn as nn
+    import torch.nn.functional as F
+except ImportError as _missing_dep:
+    raise unittest.SkipTest(f"Optional research dependency unavailable: {_missing_dep.name}")
 
 ROOT = Path(__file__).resolve().parents[1]
 NOTEBOOK = ROOT / 'md/source_of_truth/notebooks/22_fullscale_R7_harmful_gate_ablation_crop15.ipynb'

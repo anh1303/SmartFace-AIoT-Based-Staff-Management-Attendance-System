@@ -67,15 +67,19 @@ class TestVectorDbLogic(unittest.TestCase):
         mock_conn = MagicMock()
         mock_pool.connection.return_value.__enter__.return_value = mock_conn
         def execute(sql, params=None):
+            rowcount = 0
             if "SELECT id FROM employees" in sql:
                 row = ("uuid-1234",)
             elif "FROM background_operations" in sql:
                 row = None
             elif "SELECT 1 FROM face_embeddings" in sql:
                 row = (1,)
+            elif "DELETE FROM face_embeddings" in sql:
+                row = None
+                rowcount = 1
             else:
                 row = None
-            return SimpleNamespace(fetchone=lambda: row)
+            return SimpleNamespace(fetchone=lambda: row, rowcount=rowcount)
         mock_conn.execute.side_effect = execute
         mock_pool_cls.return_value = mock_pool
 
@@ -189,7 +193,10 @@ class EnrollmentTransactionFake:
             raise AssertionError("Enrollment writes escaped the transaction")
         state = self.pending
         row = None
-        if "SELECT id FROM employees" in sql:
+        rowcount = 0
+        if "set_config('statement_timeout'" in sql:
+            pass
+        elif "SELECT id FROM employees" in sql:
             row = ("uuid-1234",)
         elif "pg_advisory_xact_lock" in sql:
             pass
@@ -200,24 +207,32 @@ class EnrollmentTransactionFake:
         elif "SELECT 1 FROM face_embeddings" in sql:
             row = (1,) if state["vectors"] else None
         elif "DELETE FROM face_embeddings" in sql:
+            rowcount = len(state["vectors"])
             state["vectors"] = []
         elif "INSERT INTO face_embeddings" in sql:
-            state["vectors"].append(params[1])
+            # Multi-row batch INSERT: 4 params per row (emp_uuid, vector, embedding_type, model_version)
+            inserted = list(params[1::4])
+            state["vectors"].extend(inserted)
+            rowcount = len(inserted)
         elif "INSERT INTO face_enrollment_receipts" in sql:
             if self.failure == "receipt":
                 raise RuntimeError("injected transaction failure")
             state["receipt"] = json.loads(params[2])
+            rowcount = 1
         elif "UPDATE employees SET avatar_url" in sql:
             state["avatar"] = params[0]
+            rowcount = 1
         elif "INSERT INTO audit_logs" in sql:
             state["audits"] += 1
+            rowcount = 1
         elif "UPDATE background_operations SET status" in sql:
             if self.failure == "completion":
                 raise RuntimeError("injected transaction failure")
             state["status"] = "succeeded"
+            rowcount = 1
         else:
             raise AssertionError(f"Unexpected database operation: {sql}")
-        return SimpleNamespace(fetchone=lambda: row)
+        return SimpleNamespace(fetchone=lambda: row, rowcount=rowcount)
 
 
 if __name__ == "__main__":

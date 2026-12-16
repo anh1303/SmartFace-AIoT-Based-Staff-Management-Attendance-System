@@ -4,13 +4,16 @@ uvicorn api_service:app --host 0.0.0.0 --port 5000 --reload
 """
 
 import base64
+import io
 import os
 import secrets
 from threading import BoundedSemaphore
 import sys
-from typing import List, Optional
+import warnings
+from typing import Annotated, List, Optional
 from uuid import UUID
 import cv2
+from PIL import Image
 from enrollment.avatar import enrollment_avatar
 import numpy as np
 from fastapi import FastAPI, HTTPException, Header, Depends
@@ -117,9 +120,47 @@ def shutdown_event():
         print("[CLEANUP] Đã đóng kết nối VectorDB pool.")
 
 
+MAX_ENROLL_IMAGE_B64_CHARS = 2_500_000
+MAX_ENROLL_IMAGE_BYTES = 2 * 1024 * 1024  # 2 MB decoded image cap
+MAX_ENROLL_IMAGE_DIM = 4096
+MAX_ENROLL_IMAGE_PIXELS = 8_388_608  # 8 MP cap against decompression bombs
+ALLOWED_ENROLL_IMAGE_FORMATS = {"JPEG", "PNG", "WEBP"}
+
+
+def _decode_enroll_image(b64_str: str) -> Optional[np.ndarray]:
+    """Decode and validate an enrollment image with strict byte & pixel bounds before OpenCV decode."""
+    if not isinstance(b64_str, str) or not b64_str:
+        return None
+    if "," in b64_str:
+        b64_str = b64_str.split(",", 1)[1]
+    if len(b64_str) > MAX_ENROLL_IMAGE_B64_CHARS:
+        return None
+    img_bytes = base64.b64decode(b64_str, validate=True)
+    if not img_bytes or len(img_bytes) > MAX_ENROLL_IMAGE_BYTES:
+        return None
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", Image.DecompressionBombWarning)
+        with Image.open(io.BytesIO(img_bytes)) as pil_img:
+            width, height = pil_img.size
+            if (
+                pil_img.format not in ALLOWED_ENROLL_IMAGE_FORMATS
+                or not (1 <= width <= MAX_ENROLL_IMAGE_DIM and 1 <= height <= MAX_ENROLL_IMAGE_DIM)
+                or width * height > MAX_ENROLL_IMAGE_PIXELS
+            ):
+                return None
+    np_arr = np.frombuffer(img_bytes, dtype=np.uint8)
+    img = cv2.imdecode(np_arr, cv2.IMREAD_COLOR)
+    if img is None or img.shape[0] != height or img.shape[1] != width:
+        return None
+    return img
+
+
 class EnrollRequest(BaseModel):
+    model_config = {"extra": "forbid"}
     employee_code: str = Field(..., min_length=1, max_length=50)
-    images_base64: List[str] = Field(..., min_length=1, max_length=10)
+    images_base64: List[Annotated[str, Field(min_length=16, max_length=MAX_ENROLL_IMAGE_B64_CHARS)]] = Field(
+        ..., min_length=1, max_length=10
+    )
     operation_id: Optional[UUID] = None
 
 
@@ -190,12 +231,7 @@ def enroll_faces(req: EnrollRequest):
 
     for b64_str in req.images_base64:
         try:
-            # Xử lý Data URI prefix nếu có (ví dụ: data:image/jpeg;base64,...)
-            if "," in b64_str:
-                b64_str = b64_str.split(",", 1)[1]
-            img_bytes = base64.b64decode(b64_str)
-            np_arr = np.frombuffer(img_bytes, dtype=np.uint8)
-            img = cv2.imdecode(np_arr, cv2.IMREAD_COLOR)
+            img = _decode_enroll_image(b64_str)
             if img is None:
                 failed_count += 1
                 failures["decode"] += 1

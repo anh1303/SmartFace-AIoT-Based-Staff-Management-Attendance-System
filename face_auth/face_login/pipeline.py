@@ -1,7 +1,5 @@
 """Incremental webcam login inference with the same PAD vote policy as the Pi runtime."""
-import io
 import math
-from contextlib import redirect_stderr, redirect_stdout
 
 import numpy as np
 
@@ -29,8 +27,7 @@ def process_frame(state, frame, *, detector, predictor, embedder, align_face):
             state.previous_bbox = bbox
             return {'status': 'reset', 'reason': 'track_changed'}
         state.previous_bbox = bbox
-        with redirect_stderr(io.StringIO()), redirect_stdout(io.StringIO()):
-            verdict = predictor.predict_frame(frame, bbox)
+        verdict = predictor.predict_frame(frame, bbox)
         score = float(verdict.get('pad_score', verdict.get('logit_diff', float('nan'))))
         threshold = verdict.get('threshold_logit')
         if (not isinstance(verdict.get('is_real'), bool) or not math.isfinite(score)

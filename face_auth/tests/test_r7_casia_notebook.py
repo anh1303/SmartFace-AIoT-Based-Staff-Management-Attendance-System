@@ -14,13 +14,16 @@ import unittest
 import zipfile
 
 import cv2
-import matplotlib
-matplotlib.use('Agg')
-import matplotlib.pyplot as plt
 import numpy as np
-import pandas as pd
-import torch
-from sklearn.metrics import roc_auc_score, roc_curve
+try:
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+    import pandas as pd
+    import torch
+    from sklearn.metrics import roc_auc_score, roc_curve
+except ImportError as _missing_dep:
+    raise unittest.SkipTest(f"Optional research dependency unavailable: {_missing_dep.name}")
 
 from tests.test_r7_gate_ablation_notebook import notebook_namespace, NOTEBOOK
 

@@ -8,10 +8,13 @@ Chức năng chính:
 """
 
 import hashlib
+import logging
 import sys
 import numpy as np
 from pathlib import Path
 from typing import List, Dict, Tuple, Optional
+
+logger = logging.getLogger(__name__)
 
 import config as _cfg
 from .loader import load_model
@@ -355,7 +358,7 @@ class AntiSpoofPredictor:
             # 3. Chuyển đổi từng kết quả logit về dict
             return [self.process_with_logits(logits[i], thresholds[i]) for i in range(len(face_crops))]
         except Exception as e:
-            print(f"Lỗi suy luận AntiSpoof: {e}", file=sys.stderr)
+            logger.warning("Lỗi suy luận AntiSpoof: %s", type(e).__name__)
             return []
 
     def predict_frame(self, frame: np.ndarray, bbox: Tuple[int, int, int, int]) -> Dict:

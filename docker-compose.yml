@@ -73,6 +73,19 @@ services:
     volumes:
       - ./docker/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
 
+  redis:
+    profiles: ["scale"]
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    ports:
+      - "127.0.0.1:${PBL6_REDIS_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
   backend:
     profiles: ["app"]
     image: pbl6-backend:local
@@ -87,6 +100,7 @@ services:
       ATTENDANCE_ALERTS_INTERVAL_MS: ${PBL6_ATTENDANCE_ALERTS_INTERVAL_MS:-900000}
       DATABASE_URL: ${PBL6_DOCKER_DATABASE_URL:-postgresql://postgres:${PBL6_POSTGRES_PASSWORD}@postgres:5432/PBL6?schema=public}
       DIRECT_URL: ${PBL6_DOCKER_DATABASE_URL:-postgresql://postgres:${PBL6_POSTGRES_PASSWORD}@postgres:5432/PBL6?schema=public}
+      REDIS_URL: ${PBL6_REDIS_URL:-}
       FACE_AUTH_URL: http://face-auth:5000
       FACE_AUTH_MODEL_VERSION: ${PBL6_FACE_MODEL_PACK:-buffalo_s}
       FACE_LOGIN_ENABLED: ${FACE_LOGIN_ENABLED:-false}
@@ -97,7 +111,7 @@ services:
     ports:
       - "127.0.0.1:${PBL6_BACKEND_PORT:-3000}:3000"
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/ready').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
       interval: 10s
       timeout: 5s
       retries: 12

@@ -35,7 +35,13 @@ jobs:
           ! grep -q $'\r' 19-railway-resolver.envsh
 
       - name: Install dependencies
-        run: npm ci --no-audit --no-fund
+        run: npm ci --no-fund
+
+      - name: Audit high/critical dependencies
+        run: npm audit --audit-level=high
+
+      - name: Lint and typecheck
+        run: npm run lint
 
       - name: Typecheck and build
         env:
@@ -59,8 +65,12 @@ jobs:
           cache: npm
           cache-dependency-path: backend/package-lock.json
 
-      - run: npm ci --no-audit --no-fund
+      - run: npm ci --no-fund
+      - name: Audit backend runtime dependencies
+        run: npm audit --omit=dev --audit-level=high
       - run: npm run prisma:generate
+      - name: Lint backend
+        run: npm run lint
       - run: npm run build
 
       - name: Run backend tests
@@ -102,3 +112,11 @@ jobs:
           assert actual == expected, f"PAD SHA-256 mismatch: {actual} != {expected}"
           print("PAD SHA-256 OK:", actual)
           PY
+
+      - name: Install Face Auth runtime test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install --no-cache-dir "numpy>=1.26.0,<3.0.0" "pillow>=10.4.0,<13.0.0" "opencv-python-headless>=4.10.0,<6.0.0" "onnxruntime>=1.19.0,<2.0.0" "fastapi>=0.115.0,<1.0.0" "pydantic>=2.9.0,<3.0.0" "psycopg[binary]>=3.2.0,<4.0.0" "psycopg-pool>=3.2.0,<4.0.0" "python-dotenv>=1.0.1,<2.0.0" "scikit-learn>=1.5.0,<2.0.0"
+
+      - name: Run Face Auth unit tests
+        run: python -m unittest discover -s tests -p "test_*.py" -v

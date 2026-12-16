@@ -518,6 +518,7 @@ export async function resetPassword(idOrCode: string, actorUserId?: string, acto
       fullName: existing.full_name,
       employeeCode: username,
       rawPassword,
+      type: 'reset',
       subject: `[SmartFace AIoT] Đặt lại mật khẩu tài khoản truy cập hệ thống - ${existing.full_name} (${username})`,
     })
   } catch (err: any) {

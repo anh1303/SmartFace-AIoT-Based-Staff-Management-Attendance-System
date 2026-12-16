@@ -24,6 +24,7 @@ export interface SendAccountCredentialsOptions {
   rawPassword: string;
   loginUrl?: string;
   subject?: string;
+  type?: 'create' | 'reset';
   simulate?: boolean;
 }
 
@@ -72,31 +73,48 @@ SmartFace AIoT Attendance System`,
 export async function sendAccountCredentialsEmail(
   options: SendAccountCredentialsOptions
 ): Promise<EmailSendResult> {
-  const { to, fullName, employeeCode, rawPassword } = options;
+  const { to, fullName, employeeCode, rawPassword, type = 'create' } = options;
+  const isReset = type === 'reset';
   const loginUrl = options.loginUrl || `${resolvePrimaryOrigin(env.CLIENT_URL || env.CORS_ORIGIN)}/login`;
   
   // Tiêu đề email súc tích, chuyên nghiệp, rõ danh tính và mục đích
-  const emailSubject = options.subject || `[SmartFace AIoT] Thông tin tài khoản truy cập hệ thống - ${fullName} (${employeeCode})`;
+  const emailSubject = options.subject || (isReset
+    ? `[SmartFace AIoT] Đặt lại mật khẩu tài khoản truy cập hệ thống - ${fullName} (${employeeCode})`
+    : `[SmartFace AIoT] Thông tin tài khoản truy cập hệ thống - ${fullName} (${employeeCode})`);
   const safeSubject = escapeHtml(emailSubject);
   const safeFullName = escapeHtml(fullName);
   const safeEmployeeCode = escapeHtml(employeeCode);
   const safeRawPassword = escapeHtml(rawPassword);
   const safeLoginUrl = escapeHtml(loginUrl);
 
+  const textHeader = isReset
+    ? 'THÔNG BÁO ĐẶT LẠI MẬT KHẨU TÀI KHOẢN HỆ THỐNG SMARTFACE AIoT'
+    : 'THÔNG BÁO KHỞI TẠO TÀI KHOẢN TRUY CẬP HỆ THỐNG SMARTFACE AIoT';
+  const htmlHeading = isReset
+    ? 'Đặt lại mật khẩu tài khoản'
+    : 'Khởi tạo tài khoản nhân viên mới';
+  const introText = isReset
+    ? 'Mật khẩu tài khoản truy cập hệ thống Quản lý Nhân sự & Chấm công của bạn vừa được Quản trị viên đặt lại thành công.'
+    : 'Chào mừng bạn gia nhập đội ngũ của chúng tôi. Tài khoản truy cập hệ thống Quản lý Nhân sự & Chấm công của bạn đã được khởi tạo thành công để phục vụ cho việc theo dõi lịch phân ca, dữ liệu chấm công và bảng lương hàng tháng.';
+  const passwordLabel = isReset ? 'Mật khẩu tạm thời:' : 'Mật khẩu khởi tạo:';
+  const securityNote = isReset
+    ? 'Để bảo mật thông tin cá nhân và dữ liệu lương, vui lòng đăng nhập bằng mật khẩu tạm thời trên và đổi lại mật khẩu mới ngay lập tức. Nếu bạn không yêu cầu đặt lại mật khẩu, hãy liên hệ ngay với Quản trị viên hệ thống.'
+    : 'Để bảo mật thông tin cá nhân và dữ liệu lương, vui lòng đăng nhập và đổi lại mật khẩu mới ngay trong lần truy cập đầu tiên. Tuyệt đối không chia sẻ mật khẩu này cho bất kỳ ai khác.';
+
   const textContent = `============================================================
-THÔNG BÁO KHỞI TẠO TÀI KHOẢN TRUY CẬP HỆ THỐNG SMARTFACE AIoT
+${textHeader}
 ============================================================
 
 Xin chào ${fullName},
 
-Chào mừng bạn gia nhập đội ngũ của chúng tôi. Tài khoản truy cập hệ thống Quản lý Nhân sự & Chấm công của bạn đã được khởi tạo thành công để phục vụ cho việc theo dõi lịch phân ca, dữ liệu chấm công và bảng lương hàng tháng.
+${introText}
 
 Bạn có thể đăng nhập vào hệ thống tại địa chỉ ${loginUrl} bằng thông tin dưới đây:
 
 Tên đăng nhập: ${employeeCode}
-Mật khẩu khởi tạo: ${rawPassword}
+${passwordLabel} ${rawPassword}
 
-Để bảo mật thông tin cá nhân và dữ liệu lương, vui lòng đăng nhập và đổi lại mật khẩu mới ngay trong lần truy cập đầu tiên. Tuyệt đối không chia sẻ mật khẩu này cho bất kỳ ai khác.
+${securityNote}
 
 Nếu bạn gặp khó khăn trong quá trình đăng nhập hoặc thông tin hồ sơ có sai sót, vui lòng liên hệ bộ phận Nhân sự hoặc Quản trị viên hệ thống để được hỗ trợ kịp thời.
 
@@ -141,12 +159,12 @@ SmartFace AIoT Attendance System`;
           Thông Báo Chính Thức
         </span>
         <h2 style="margin: 6px 0 0; font-size: 18px; color: #0f172a; font-weight: 700;">
-          Khởi tạo tài khoản nhân viên mới
+          ${escapeHtml(htmlHeading)}
         </h2>
       </div>
 
       <div class="greeting">Xin chào ${safeFullName},</div>
-      <p>Chào mừng bạn gia nhập đội ngũ của chúng tôi. Tài khoản truy cập hệ thống Quản lý Nhân sự &amp; Chấm công của bạn đã được khởi tạo thành công để phục vụ cho việc theo dõi lịch phân ca, dữ liệu chấm công và bảng lương hàng tháng.</p>
+      <p>${escapeHtml(introText)}</p>
       
       <p>Bạn có thể đăng nhập vào hệ thống tại địa chỉ <a href="${safeLoginUrl}" target="_blank" rel="noopener noreferrer" style="color: #4f46e5; font-weight: 600; text-decoration: underline;">${safeLoginUrl}</a> bằng thông tin dưới đây:</p>
 
@@ -156,7 +174,7 @@ SmartFace AIoT Attendance System`;
           <span class="cred-value">${safeEmployeeCode}</span>
         </div>
         <div class="cred-row">
-          <span class="cred-label">Mật khẩu khởi tạo:</span> 
+          <span class="cred-label">${escapeHtml(passwordLabel)}</span> 
           <span class="cred-value">${safeRawPassword}</span>
         </div>
       </div>
@@ -166,7 +184,7 @@ SmartFace AIoT Attendance System`;
       </div>
 
       <div class="warning">
-        <strong>⚠️ Lưu ý bảo mật:</strong> Để bảo mật thông tin cá nhân và dữ liệu lương, vui lòng đăng nhập và đổi lại mật khẩu mới ngay trong lần truy cập đầu tiên. Tuyệt đối không chia sẻ mật khẩu này cho bất kỳ ai khác.
+        <strong>⚠️ Lưu ý bảo mật:</strong> ${escapeHtml(securityNote)}
       </div>
 
       <p style="margin-top: 24px; font-size: 14px; color: #475569;">Nếu bạn gặp khó khăn trong quá trình đăng nhập hoặc thông tin hồ sơ có sai sót, vui lòng liên hệ bộ phận Nhân sự hoặc Quản trị viên hệ thống để được hỗ trợ kịp thời.</p>

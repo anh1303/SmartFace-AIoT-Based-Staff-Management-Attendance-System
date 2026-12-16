@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import type { Employee } from '../../types';
 import { resetEmployeePasswordApi } from '../../api/employeeApi';
+import { PasswordReauthentication } from '@/features/auth/components/PasswordReauthentication';
 
 interface EmployeeAccountTabProps {
   currentEmp: Employee;
@@ -29,6 +30,7 @@ export const EmployeeAccountTab: React.FC<EmployeeAccountTabProps> = ({
   const { requestConfirmation, dialog } = useConfirmation();
   const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
   const [isResetting, setIsResetting] = useState(false);
+  const [needsPasswordAuth, setNeedsPasswordAuth] = useState(false);
 
   const isActive = currentEmp.status === 'ACTIVE';
   const username = currentEmp.username || currentEmp.employee_id;
@@ -58,11 +60,16 @@ export const EmployeeAccountTab: React.FC<EmployeeAccountTabProps> = ({
     }
 
     setIsResetting(true);
+    setNeedsPasswordAuth(false);
     try {
       const res = await resetEmployeePasswordApi(currentEmp.id || currentEmp.employee_id);
       setIsConfirmModalOpen(false);
       showToast(`Đã đặt lại mật khẩu của ${currentEmp.full_name} (${currentEmp.employee_id}). ${res?.message || 'Vui lòng kiểm tra email tài khoản.'}`, 'success', "Đặt lại mật khẩu thành công");
     } catch (err: any) {
+      if (err?.code === 'PASSWORD_REQUIRED') {
+        setNeedsPasswordAuth(true);
+        return;
+      }
       showToast(`${currentEmp.full_name} (${currentEmp.employee_id}): ${err?.message || 'Chưa đặt lại được mật khẩu.'} Kiểm tra email và trạng thái tài khoản trước khi thử lại.`, 'error', "Không thể đặt lại mật khẩu");
     } finally {
       setIsResetting(false);
@@ -238,11 +245,22 @@ export const EmployeeAccountTab: React.FC<EmployeeAccountTabProps> = ({
           </div>
         )}
 
+        {needsPasswordAuth && (
+          <div className="mt-4">
+            <PasswordReauthentication
+              onComplete={() => {
+                setNeedsPasswordAuth(false);
+                void handleResetPassword();
+              }}
+            />
+          </div>
+        )}
+
         <div className="flex items-center justify-end gap-3 mt-6 pt-4 border-t border-slate-100 dark:border-[var(--border-card)]">
           <button
             type="button"
             disabled={isResetting}
-            onClick={() => setIsConfirmModalOpen(false)}
+            onClick={() => { setNeedsPasswordAuth(false); setIsConfirmModalOpen(false); }}
             className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
           >
             Hủy bỏ

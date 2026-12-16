@@ -12,8 +12,8 @@ export function NotificationItem({ item, onRemove, onMarkRead }: {
     : item.type === 'error' ? 'text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40'
     : 'text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/40';
   return <article className={`relative flex items-start gap-3 p-3.5 rounded-xl border ${item.read
-    ? 'bg-white/60 dark:bg-[#12162a]/60 border-slate-200/70 dark:border-[#1d2243]/70'
-    : 'bg-white dark:bg-[#161a35] border-blue-200 dark:border-blue-900/60'}`}>
+    ? 'bg-white/60 dark:bg-[var(--bg-page)]/60 border-slate-200/70 dark:border-[var(--border-card)]/70'
+    : 'bg-white dark:bg-[var(--bg-card)] border-blue-200 dark:border-blue-900/60'}`}>
     {!item.read && <span aria-label="Chưa đọc" className="absolute -left-1 top-5 w-2 h-2 rounded-full bg-blue-600 dark:bg-blue-400"/>}
     <div className={`p-2 rounded-lg shrink-0 ${tone}`}><Icon aria-hidden="true" size={17}/></div>
     <div className="min-w-0 flex-1">

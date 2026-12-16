@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useId } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Camera,
@@ -9,6 +9,7 @@ import {
   Check,
   Plus,
 } from 'lucide-react';
+import { useDialogFocus } from '@/components/common/overlays/useDialogFocus';
 import { logger } from '../../../../utils/logger';
 
 const cameraLogger = logger.child('CameraEkyc');
@@ -93,6 +94,9 @@ export const CameraEkycModal: React.FC<CameraEkycModalProps> = ({
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  useDialogFocus(dialogRef, isOpen, onClose);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
 
@@ -161,14 +165,14 @@ export const CameraEkycModal: React.FC<CameraEkycModalProps> = ({
 
   useEffect(() => {
     if (isOpen) {
-      document.body.style.overflow = 'hidden';
+
       setSteps(DEFAULT_STEPS);
       setSamples({ FRONTAL: null, LEFT: null, RIGHT: null });
       setCurrentStepIndex(0);
       startCamera();
     } else {
       stopCamera();
-      document.body.style.overflow = 'unset';
+
       setIsProcessing(false);
       setCurrentStepIndex(0);
       setSteps(DEFAULT_STEPS);
@@ -176,7 +180,7 @@ export const CameraEkycModal: React.FC<CameraEkycModalProps> = ({
     }
     return () => {
       stopCamera();
-      document.body.style.overflow = 'unset';
+
     };
   }, [isOpen, startCamera, stopCamera]);
 
@@ -290,17 +294,22 @@ export const CameraEkycModal: React.FC<CameraEkycModalProps> = ({
   const modalNode = (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md animate-fadeIn">
       <div
-        className="w-full max-w-3xl bg-white dark:bg-[#13162b] border border-slate-200/80 dark:border-[#21264b] rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[96vh] transition-colors"
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        className="w-full max-w-3xl bg-white dark:bg-[var(--bg-card)] border border-slate-200/80 dark:border-[var(--border-card)] rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[96vh] transition-colors"
         onClick={e => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-3.5 border-b border-slate-200/80 dark:border-[#21264b] bg-slate-50/80 dark:bg-[#0f1224]/90">
+        <div className="flex items-center justify-between px-6 py-3.5 border-b border-slate-200/80 dark:border-[var(--border-card)] bg-slate-50/80 dark:bg-[var(--bg-page)]/90">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 flex items-center justify-center text-blue-600 dark:text-blue-400 shrink-0">
-              <Camera className="w-5 h-5" />
+              <Camera className="w-5 h-5" aria-hidden="true" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-white font-heading">
+              <h3 id={titleId} className="text-base font-bold text-slate-900 dark:text-white font-heading">
                 Xác Thực Face ID Qua Camera
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -311,15 +320,16 @@ export const CameraEkycModal: React.FC<CameraEkycModalProps> = ({
 
           <button
             type="button"
+            aria-label="Đóng cửa sổ chụp ảnh khuôn mặt"
             onClick={onClose}
-            className="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#181c38] transition-colors cursor-pointer"
+            className="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
           >
-            <X className="w-5 h-5" />
+            <X className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
 
         {/* Step Progress Indicator Bar (Scrollable when many photos) */}
-        <div className="bg-slate-50/50 dark:bg-[#0f1224]/60 border-b border-slate-200/80 dark:border-[#21264b] px-4 sm:px-6 py-2.5 overflow-x-auto">
+        <div className="bg-slate-50/50 dark:bg-[var(--bg-page)]/60 border-b border-slate-200/80 dark:border-[var(--border-card)] px-4 sm:px-6 py-2.5 overflow-x-auto">
           <div className="flex items-center gap-2 min-w-max mx-auto justify-center">
             {steps.map((step, idx) => {
               const isDone = Boolean(samples[step.id]);
@@ -335,7 +345,7 @@ export const CameraEkycModal: React.FC<CameraEkycModalProps> = ({
                         ? 'bg-blue-50 dark:bg-blue-600/20 border-blue-500 text-blue-700 dark:text-blue-400 shadow-xs'
                         : isDone
                         ? 'bg-emerald-50 dark:bg-emerald-500/10 border-emerald-300 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-400'
-                        : 'bg-white dark:bg-[#13162b] border-slate-200 dark:border-[#21264b] text-slate-500 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-700'
+                        : 'bg-white dark:bg-[var(--bg-card)] border-slate-200 dark:border-[var(--border-card)] text-slate-500 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-700'
                     }`}
                   >
                     <span
@@ -349,6 +359,7 @@ export const CameraEkycModal: React.FC<CameraEkycModalProps> = ({
                     >
                       {isDone ? '✓' : idx + 1}
                     </span>
+                    {samples[step.id] && <img src={samples[step.id]?.dataUrl} alt="" className="size-8 shrink-0 rounded object-cover" />}
                     <span className="truncate max-w-[110px]">{step.shortLabel}</span>
                   </button>
                   {step.isCustom && (
@@ -358,10 +369,10 @@ export const CameraEkycModal: React.FC<CameraEkycModalProps> = ({
                         e.stopPropagation();
                         handleRemoveStep(step.id);
                       }}
-                      className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 hover:bg-rose-600 text-white flex items-center justify-center text-[9px] shadow-sm cursor-pointer z-10"
-                      title="Xóa góc này"
+                      className="absolute -top-1 -right-1 size-8 sm:size-6 rounded-full bg-rose-500 hover:bg-rose-600 text-white flex items-center justify-center text-[9px] shadow-sm cursor-pointer z-10"
+                      aria-label={`Xóa góc ${step.shortLabel}`}
                     >
-                      ✕
+                      <X size={14} aria-hidden="true" />
                     </button>
                   )}
                 </div>
@@ -409,7 +420,7 @@ export const CameraEkycModal: React.FC<CameraEkycModalProps> = ({
               <div className="absolute inset-0 z-30 bg-slate-950/95 flex flex-col items-center justify-center p-6 text-center">
                 <AlertTriangle className="w-12 h-12 text-amber-400 mb-3" />
                 <h4 className="text-sm font-bold text-white mb-2">Không thể truy cập Camera</h4>
-                <p className="text-xs text-slate-400 max-w-sm mb-4 leading-relaxed">
+                <p className="text-xs text-slate-300 max-w-sm mb-4 leading-relaxed">
                   {cameraError}
                 </p>
                 <button
@@ -425,10 +436,10 @@ export const CameraEkycModal: React.FC<CameraEkycModalProps> = ({
 
             {/* Loading state before stream starts */}
             {!streamReady && !cameraError && (
-              <div className="absolute inset-0 z-20 bg-slate-950 flex flex-col items-center justify-center text-slate-400">
+              <div className="absolute inset-0 z-20 bg-slate-950 flex flex-col items-center justify-center text-slate-300">
                 <RefreshCw className="w-8 h-8 text-blue-400 animate-spin mb-3" />
                 <p className="text-xs font-medium text-white">Đang khởi động webcam máy tính...</p>
-                <p className="text-[11px] text-slate-500 mt-1">Vui lòng bấm 'Allow' nếu trình duyệt hỏi quyền truy cập</p>
+                <p className="text-[11px] text-slate-300 mt-1">Vui lòng bấm 'Allow' nếu trình duyệt hỏi quyền truy cập</p>
               </div>
             )}
 
@@ -533,7 +544,7 @@ export const CameraEkycModal: React.FC<CameraEkycModalProps> = ({
                   type="button"
                   disabled={!streamReady || isProcessing}
                   onClick={takeSnapshot}
-                  className="px-5 py-2.5 rounded-xl font-semibold text-xs sm:text-sm flex items-center gap-2 transition-all shadow-sm bg-slate-100 hover:bg-slate-200 dark:bg-[#181c38] dark:hover:bg-[#20254b] text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 cursor-pointer"
+                  className="px-5 py-2.5 rounded-xl font-semibold text-xs sm:text-sm flex items-center gap-2 transition-all shadow-sm bg-slate-100 hover:bg-slate-200 dark:bg-[var(--bg-hover)] dark:hover:bg-[var(--bg-hover-strong)] text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 cursor-pointer"
                 >
                   <RotateCcw className="w-4 h-4 text-blue-600 dark:text-blue-400" />
                   <span>Chụp lại góc này</span>
@@ -570,11 +581,11 @@ export const CameraEkycModal: React.FC<CameraEkycModalProps> = ({
         </div>
 
         {/* Footer Actions */}
-        <div className="flex items-center justify-between px-6 py-3 border-t border-slate-200 dark:border-[#21264b] bg-slate-50/80 dark:bg-[#0f1224]/90">
+        <div className="flex items-center justify-between px-6 py-3 border-t border-slate-200 dark:border-[var(--border-card)] bg-slate-50/80 dark:bg-[var(--bg-page)]/90">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-[#181c38] dark:hover:bg-[#20254b] dark:text-slate-300 text-xs font-semibold transition-colors cursor-pointer border border-slate-200 dark:border-[#272d5a]"
+            className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-[var(--bg-hover)] dark:hover:bg-[var(--bg-hover-strong)] dark:text-slate-300 text-xs font-semibold transition-colors cursor-pointer border border-slate-200 dark:border-[var(--border-card)]"
           >
             Hủy bỏ
           </button>

@@ -13,7 +13,7 @@ export const DashboardPunctualityDonut: React.FC<DashboardPunctualityDonutProps>
   workingEmployeesCount,
 }) => {
   return (
-    <div className="bg-white dark:bg-[#13162b] border border-slate-200/80 dark:border-[#21264b] rounded-2xl p-5 flex flex-col justify-between shadow-xs transition-colors h-full">
+    <div className="bg-white dark:bg-[var(--bg-card)] border border-slate-200/80 dark:border-[var(--border-card)] rounded-2xl p-5 flex flex-col justify-between shadow-xs transition-colors h-full">
       <div>
         <div className="flex items-center gap-2 mb-4">
           <CheckCircle2 className="w-4 h-4 text-emerald-500" />

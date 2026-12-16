@@ -93,9 +93,9 @@ export const ReportsEmployeeLeaderboard: React.FC<ReportsEmployeeLeaderboardProp
   };
 
   return (
-    <div className="bg-white dark:bg-[#13162b] border border-slate-200/80 dark:border-[#21264b] rounded-2xl p-5 shadow-xs transition-colors">
+    <div className="bg-white dark:bg-[var(--bg-card)] border border-slate-200/80 dark:border-[var(--border-card)] rounded-2xl p-5 shadow-xs transition-colors">
       {/* Header and Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4 pb-3 border-b border-slate-100 dark:border-[#1d2243]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4 pb-3 border-b border-slate-100 dark:border-[var(--border-card)]">
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
             <Award className="w-4 h-4" />
@@ -115,7 +115,7 @@ export const ReportsEmployeeLeaderboard: React.FC<ReportsEmployeeLeaderboardProp
               placeholder="Tìm theo tên hoặc mã NV..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-8 pr-3 py-1.5 rounded-xl bg-slate-50 dark:bg-[#0f1224] border border-slate-200 dark:border-[#272d5a] text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-blue-500 w-44 sm:w-56"
+              className="pl-8 pr-3 py-1.5 rounded-xl bg-slate-50 dark:bg-[var(--bg-page)] border border-slate-200 dark:border-[var(--border-card)] text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-blue-500 w-44 sm:w-56"
             />
           </div>
 
@@ -168,11 +168,11 @@ export const ReportsEmployeeLeaderboard: React.FC<ReportsEmployeeLeaderboardProp
                         1
                       </span>
                     ) : item.rank === 2 ? (
-                      <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-slate-300/20 text-slate-300 border border-slate-300/40 font-black text-xs">
+                      <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-slate-200 text-slate-700 border border-slate-300 dark:bg-slate-300/20 dark:text-slate-200 dark:border-slate-300/40 font-black text-xs">
                         2
                       </span>
                     ) : item.rank === 3 ? (
-                      <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-amber-700/20 text-amber-600 border border-amber-700/40 font-black text-xs">
+                      <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-amber-100 text-amber-800 border border-amber-300 dark:bg-amber-700/25 dark:text-amber-300 dark:border-amber-600/40 font-black text-xs">
                         3
                       </span>
                     ) : (
@@ -185,7 +185,7 @@ export const ReportsEmployeeLeaderboard: React.FC<ReportsEmployeeLeaderboardProp
                   {/* Nhân viên: dữ liệu căn trái */}
                   <TableCell align="left">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-full bg-blue-100 dark:bg-[#1f254b] text-blue-700 dark:text-blue-300 font-bold flex items-center justify-center text-xs shrink-0 overflow-hidden">
+                      <div className="w-8 h-8 rounded-full bg-blue-100 dark:bg-[var(--info-surface)] text-blue-700 dark:text-blue-300 font-bold flex items-center justify-center text-xs shrink-0 overflow-hidden">
                         {item.avatar ? (
                           <img
                             src={item.avatar}

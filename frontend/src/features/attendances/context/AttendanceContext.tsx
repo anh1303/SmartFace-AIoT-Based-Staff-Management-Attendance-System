@@ -103,9 +103,10 @@ export const useAttendanceContext = (options?: { loadData?: boolean }): Attendan
     throw new Error('useAttendanceContext must be used within an AttendanceProvider');
   }
   const loadData = options?.loadData ?? true;
+  const { _retainData: retainData } = context;
   useEffect(() => {
     if (!loadData) return;
-    return context._retainData();
-  }, [context._retainData, loadData]);
+    return retainData();
+  }, [retainData, loadData]);
   return context;
 };

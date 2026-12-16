@@ -57,9 +57,9 @@ export function AttendanceDayDetails({ item, filter, showFilter = true }: { item
   return (
     <div className="space-y-4 text-slate-800 dark:text-slate-100 text-sm">
       {showFilter && <AttendanceLogFilterSelect value={localFilter} onChange={setLocalFilter} />}
-      {item.needsReview && <p className="text-amber-600">Cần xác minh: {reviewText || 'Dữ liệu chấm công chưa đầy đủ'}</p>}
+      {item.needsReview && <p className="text-amber-700 dark:text-amber-400">Cần xác minh: {reviewText || 'Dữ liệu chấm công chưa đầy đủ'}</p>}
       {item.hasPairData === false && (
-        <p role="status" className="text-amber-600">
+        <p role="status" className="text-amber-700 dark:text-amber-400">
           Chưa có kết quả ghép cặp từ bản tổng hợp. Các lượt bên dưới vẫn được giữ; cần tải lại hoặc tính lại công.
         </p>
       )}
@@ -186,7 +186,7 @@ export function AttendanceDayDetails({ item, filter, showFilter = true }: { item
                         rowSpan={events.length}
                         isLast
                         align="left"
-                        className="!py-3 !px-3.5 align-middle bg-slate-50/60 dark:bg-[#181c38]/40 whitespace-nowrap"
+                        className="!py-3 !px-3.5 align-middle bg-slate-50/60 dark:bg-[var(--bg-hover)]/40 whitespace-nowrap"
                       >
                         <div className="space-y-1.5 text-xs whitespace-nowrap">
                           <div className="flex items-center gap-1.5">

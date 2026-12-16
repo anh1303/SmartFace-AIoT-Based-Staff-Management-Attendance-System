@@ -49,7 +49,7 @@ export const PayrollFinalizeModal: React.FC<PayrollFinalizeModalProps> = ({
           </div>
         )}
 
-        <div className="p-3 bg-slate-50 dark:bg-[#0f1224] rounded-xl border border-slate-200 dark:border-[#272d5a] text-xs space-y-1.5">
+        <div className="p-3 bg-slate-50 dark:bg-[var(--bg-page)] rounded-xl border border-slate-200 dark:border-[var(--border-card)] text-xs space-y-1.5">
           <div className="flex justify-between">
             <span className="text-slate-500 dark:text-slate-400">Tổng ngân sách chi trả:</span>
             <span className="font-mono text-slate-900 dark:text-white font-bold">
@@ -66,7 +66,7 @@ export const PayrollFinalizeModal: React.FC<PayrollFinalizeModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl text-xs text-slate-700 dark:text-slate-300 bg-slate-100 hover:bg-slate-200 dark:bg-[#0f1224] dark:hover:bg-[#1a1e3a] border border-slate-200 dark:border-[#272d5a] cursor-pointer"
+            className="px-4 py-2 rounded-xl text-xs text-slate-700 dark:text-slate-300 bg-slate-100 hover:bg-slate-200 dark:bg-[var(--bg-page)] dark:hover:bg-[var(--bg-hover)] border border-slate-200 dark:border-[var(--border-card)] cursor-pointer"
           >
             Hủy
           </button>
@@ -115,7 +115,7 @@ export const PayrollUnlockModal: React.FC<PayrollUnlockModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl text-xs text-slate-700 dark:text-slate-300 bg-slate-100 hover:bg-slate-200 dark:bg-[#0f1224] dark:hover:bg-[#1a1e3a] border border-slate-200 dark:border-[#272d5a] cursor-pointer"
+            className="px-4 py-2 rounded-xl text-xs text-slate-700 dark:text-slate-300 bg-slate-100 hover:bg-slate-200 dark:bg-[var(--bg-page)] dark:hover:bg-[var(--bg-hover)] border border-slate-200 dark:border-[var(--border-card)] cursor-pointer"
           >
             Hủy
           </button>

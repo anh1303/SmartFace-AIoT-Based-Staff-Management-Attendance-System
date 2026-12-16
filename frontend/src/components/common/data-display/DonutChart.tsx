@@ -1,6 +1,5 @@
 import React from 'react';
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip } from 'recharts';
-import { useTheme } from '../../../context/ThemeContext';
 
 export interface DonutSlice {
   name: string;
@@ -48,7 +47,7 @@ export const DonutChart: React.FC<DonutChartProps> = ({
   tooltipFormatter,
   className = '',
 }) => {
-  const { isDark } = useTheme();
+
 
   // Lọc chỉ các lát cắt có giá trị > 0
   const activeSlices = (data || []).filter((item) => Number(item.value) > 0);
@@ -61,14 +60,14 @@ export const DonutChart: React.FC<DonutChartProps> = ({
           {
             name: fallbackText,
             value: 1,
-            color: fallbackColor || (isDark ? '#21264b' : '#e2e8f0'),
+            color: fallbackColor || 'var(--border-card)',
           },
         ];
 
   // Chỉ bật khoảng cách paddingAngle và stroke khi có từ 2 lát cắt trở lên
   const hasMultipleSlices = activeSlices.length > 1;
   const effectivePaddingAngle = hasMultipleSlices ? paddingAngle : 0;
-  const strokeColor = hasMultipleSlices ? (isDark ? '#13162b' : '#ffffff') : 'none';
+  const strokeColor = hasMultipleSlices ? 'var(--bg-card)' : 'none';
   const strokeWidth = hasMultipleSlices ? 2 : 0;
 
   return (
@@ -98,11 +97,11 @@ export const DonutChart: React.FC<DonutChartProps> = ({
           </Pie>
           <Tooltip
             contentStyle={{
-              backgroundColor: isDark ? '#0f1224' : '#ffffff',
-              borderColor: isDark ? '#21264b' : '#e2e8f0',
+              backgroundColor: 'var(--bg-card)',
+              borderColor: 'var(--border-card)',
               borderRadius: '12px',
               fontSize: '12px',
-              color: isDark ? '#ffffff' : '#0f172a',
+              color: 'var(--text-main)',
               boxShadow: '0 4px 12px rgba(0, 0, 0, 0.2)',
             }}
             formatter={tooltipFormatter}

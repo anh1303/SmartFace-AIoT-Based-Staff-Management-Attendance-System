@@ -1,48 +1,50 @@
 import { apiFetch, type ApiResponse } from '../../../api/client';
 import type { UserSession, Role } from '../types';
 
-export const DEFAULT_USERS: Record<Role, UserSession> = {
-  admin: {
-    username: 'admin',
-    employee_id: 'ADMIN',
-    full_name: 'Quản trị viên',
-    email: 'admin@aiot.corp',
-    role: 'admin',
-    role_name: 'ADMIN',
-    is_manager: true,
-    position: 'Quản trị hệ thống',
-    department: 'Ban Quản Trị',
-    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150',
-  },
-  manager: {
-    username: 'manager',
-    employee_id: 'NV-001',
-    full_name: 'Nguyễn Văn A',
-    email: 'anv@aiot.corp',
-    role: 'manager',
-    role_name: 'MANAGER',
-    is_manager: true,
-    position: 'Trưởng phòng Nhân sự',
-    positionId: 1,
-    department: 'Nhân sự',
-    departmentId: 1,
-    avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150',
-  },
-  employee: {
-    username: 'employee',
-    employee_id: 'NV-002',
-    full_name: 'Lê Hoàng Phúc',
-    email: 'employee@company.com',
-    role: 'employee',
-    role_name: 'EMPLOYEE',
-    is_manager: false,
-    position: 'Thu ngân chính',
-    positionId: 2,
-    department: 'Nhân sự',
-    departmentId: 1,
-    avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150',
-  },
-};
+export const DEFAULT_USERS: Record<Role, UserSession> = import.meta.env.DEV
+  ? {
+      admin: {
+        username: 'admin',
+        employee_id: 'ADMIN',
+        full_name: 'Quản trị viên',
+        email: 'admin@aiot.corp',
+        role: 'admin',
+        role_name: 'ADMIN',
+        is_manager: true,
+        position: 'Quản trị hệ thống',
+        department: 'Ban Quản Trị',
+        avatar: '',
+      },
+      manager: {
+        username: 'manager',
+        employee_id: 'NV-001',
+        full_name: 'Nguyễn Văn A',
+        email: 'anv@aiot.corp',
+        role: 'manager',
+        role_name: 'MANAGER',
+        is_manager: true,
+        position: 'Trưởng phòng Nhân sự',
+        positionId: 1,
+        department: 'Nhân sự',
+        departmentId: 1,
+        avatar: '',
+      },
+      employee: {
+        username: 'employee',
+        employee_id: 'NV-002',
+        full_name: 'Lê Hoàng Phúc',
+        email: 'employee@company.com',
+        role: 'employee',
+        role_name: 'EMPLOYEE',
+        is_manager: false,
+        position: 'Thu ngân chính',
+        positionId: 2,
+        department: 'Nhân sự',
+        departmentId: 1,
+        avatar: '',
+      },
+    }
+  : ({} as Record<Role, UserSession>);
 
 export async function loginApi(identifier: string, password?: string) {
   const res = await apiFetch('/api/auth/login', {
@@ -58,7 +60,7 @@ export function normalizeLoginResponse(res: ApiResponse<any> | null | undefined)
   if (res?.success && res.data) {
     const { user } = res.data;
     const roleName = (user.role_name || user.role || '').toUpperCase();
-    let targetRole: Role = 'employee';
+    let targetRole: Role;
     if (roleName === 'ADMIN') {
       targetRole = 'admin';
     } else if (roleName === 'MANAGER' || user.is_manager) {

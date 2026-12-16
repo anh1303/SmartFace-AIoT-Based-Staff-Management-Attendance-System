@@ -1,3 +1,4 @@
+import { useTablePagination } from '@/components/common/data-display/TablePagination';
 import { Avatar } from '../../../../components/common/data-display/Avatar';
 import React from 'react';
 import { useTableSort, compareEmployeeNames, compareEmployeeCodes } from '../../../../hooks/useTableSort';
@@ -56,6 +57,7 @@ export const BiometricsEmployeeTable: React.FC<BiometricsEmployeeTableProps> = (
     name: (a, b) => compareEmployeeNames(a.full_name, b.full_name),
     code: (a, b) => compareEmployeeCodes(a.employee_id, b.employee_id),
   });
+  const { visibleRows, pagination } = useTablePagination(sortedRows);
 
   return (
     <div className="space-y-4">
@@ -103,7 +105,7 @@ export const BiometricsEmployeeTable: React.FC<BiometricsEmployeeTableProps> = (
           {filteredEmployees.length === 0 ? (
             <TableEmpty colSpan={6} message="Không tìm thấy nhân viên phù hợp với bộ lọc" />
           ) : (
-            sortedRows.map((emp) => (
+            visibleRows.map((emp) => (
               <TableRow key={emp.employee_id}>
                 <TableCell align="left" className="px-5 max-w-[240px]">
                   <div className="flex items-center gap-3.5 min-w-0 text-left" title={emp.full_name}>
@@ -165,6 +167,7 @@ export const BiometricsEmployeeTable: React.FC<BiometricsEmployeeTableProps> = (
           )}
         </TableBody>
       </TableContainer>
+      {pagination}
     </div>
   );
 };

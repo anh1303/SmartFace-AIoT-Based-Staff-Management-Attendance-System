@@ -39,15 +39,11 @@ export const PayrollProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setSelectedPeriod: payrollHook.setSelectedPeriod,
     isLoadingPayroll: payrollHook.isLoadingPayroll,
     payrollError: payrollHook.payrollError,
-    generatePayroll: async (period: string) => {
-      return await payrollHook.generatePayroll(period);
-    },
+    generatePayroll: payrollHook.generatePayroll,
     updatePayrollItem: payrollHook.updatePayrollItem,
     finalizePayrollPeriod: payrollHook.finalizePayrollPeriod,
     unlockPayrollPeriod: payrollHook.unlockPayrollPeriod,
-    updateBonusPenalty: async (data) => {
-      return await payrollHook.updateBonusPenalty(data);
-    },
+    updateBonusPenalty: payrollHook.updateBonusPenalty,
     _retainData: retainData,
   }), [
     payrollHook.payroll,
@@ -77,9 +73,10 @@ export const usePayrollContext = (options?: { loadData?: boolean }): PayrollCont
     throw new Error('usePayrollContext must be used within a PayrollProvider');
   }
   const loadData = options?.loadData ?? true;
+  const { _retainData: retainData } = context;
   useEffect(() => {
     if (!loadData) return;
-    return context._retainData();
-  }, [context._retainData, loadData]);
+    return retainData();
+  }, [retainData, loadData]);
   return context;
 };

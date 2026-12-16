@@ -1,4 +1,3 @@
-import { useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { fetchShiftsApi, assignShiftApi, type FetchShiftsParams } from '../api/shiftApi';
 import type { WorkShift } from '../types';
@@ -12,24 +11,15 @@ export const SHIFTS_QUERY_KEY = ['shifts'] as const;
 export function useShifts(enabled = true, params?: FetchShiftsParams) {
   const queryClient = useQueryClient();
 
-  const stableParams = useMemo<FetchShiftsParams | undefined>(() => {
-    if (!params) return undefined;
-    const normalized: FetchShiftsParams = {};
-    if (params.startDate) normalized.startDate = params.startDate;
-    if (params.endDate) normalized.endDate = params.endDate;
-    if (params.employeeId) normalized.employeeId = params.employeeId;
-    return Object.keys(normalized).length > 0 ? normalized : undefined;
-  }, [params?.startDate, params?.endDate, params?.employeeId]);
-
-  const queryKey = useMemo(
-    () => (stableParams ? [...SHIFTS_QUERY_KEY, stableParams] : SHIFTS_QUERY_KEY),
-    [stableParams],
-  );
+  const { startDate, endDate, employeeId } = params ?? {};
+  const filters = startDate || endDate || employeeId
+    ? { startDate: startDate || undefined, endDate: endDate || undefined, employeeId: employeeId || undefined }
+    : undefined;
 
   const query = useQuery({
-    queryKey,
+    queryKey: filters ? [...SHIFTS_QUERY_KEY, filters] : SHIFTS_QUERY_KEY,
     enabled,
-    queryFn: () => fetchShiftsApi(stableParams),
+    queryFn: () => fetchShiftsApi(filters),
     staleTime: 1000 * 60 * 5,
     retry: 1,
   });

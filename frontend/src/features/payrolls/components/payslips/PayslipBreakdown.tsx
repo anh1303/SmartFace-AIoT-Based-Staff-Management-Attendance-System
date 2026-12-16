@@ -27,7 +27,7 @@ export function PayslipBreakdown({ record }: {
     {!breakdown && <p className="sf-feedback warning">Chưa có chi tiết tính lương cho phiếu này. Cần đối soát dữ liệu trước khi tính lại.</p>}
     <dl className="divide-y divide-slate-200">
       {rows.map(([label, amount]) => <div key={label} className="flex flex-wrap justify-between gap-2 py-4">
-        <dt className="text-slate-500">{label}</dt><dd className={`sf-money font-medium ${amount < 0 ? 'text-rose-700' : ''}`}>{money(amount)}</dd>
+        <dt className="text-slate-500">{label}</dt><dd className={`sf-money font-medium ${amount < 0 ? 'text-rose-700 dark:text-rose-400' : ''}`}>{money(amount)}</dd>
       </div>)}
       <div className="flex flex-wrap justify-between gap-3 py-5"><dt className="font-semibold">Thực lĩnh theo phiếu lương</dt><dd className="text-xl font-semibold sf-money text-blue-700">{money(record.net_salary)}</dd></div>
     </dl>

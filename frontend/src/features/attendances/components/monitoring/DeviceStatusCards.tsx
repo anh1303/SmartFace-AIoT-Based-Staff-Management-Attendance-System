@@ -21,7 +21,7 @@ export const DeviceStatusCards: React.FC<DeviceStatusCardsProps> = ({ devices, i
 
   if (devices.length === 0) {
     return (
-      <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#13162b]/50 border border-slate-200/80 dark:border-[#21264b] text-center text-xs text-slate-500 dark:text-slate-400">
+      <div className="p-4 rounded-xl bg-slate-50 dark:bg-[var(--bg-card)]/50 border border-slate-200/80 dark:border-[var(--border-card)] text-center text-xs text-slate-500 dark:text-slate-400">
         Chưa có thiết bị đăng ký trong hệ thống.
       </div>
     );
@@ -39,7 +39,7 @@ export const DeviceStatusCards: React.FC<DeviceStatusCardsProps> = ({ devices, i
         return (
           <div
             key={dev.name}
-            className="p-4 rounded-xl bg-white dark:bg-[#13162b] border border-slate-200/80 dark:border-[#21264b] hover:border-blue-300 dark:hover:border-[#2f3668] transition-all shadow-xs"
+            className="p-4 rounded-xl bg-white dark:bg-[var(--bg-card)] border border-slate-200/80 dark:border-[var(--border-card)] hover:border-blue-300 dark:hover:border-[var(--info-border)] transition-all shadow-xs"
           >
             <div className="flex justify-between items-start">
               <div>

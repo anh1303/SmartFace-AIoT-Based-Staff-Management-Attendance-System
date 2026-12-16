@@ -1,4 +1,3 @@
-import * as XLSX from 'xlsx';
 import type { MonthlyReportData } from '../api/reportsApi';
 import { calculateAutoFitWidths } from '@/utils/excelExport';
 import { printHtml } from '@/utils/reportPrint';
@@ -29,13 +28,13 @@ export function buildMonthlyReportSheets(data: MonthlyReportData, hideDepartment
 }
 
 export function exportMonthlyExcel(data: MonthlyReportData, hideDepartments: boolean): Promise<boolean> {
-  const workbook = XLSX.utils.book_new();
-  for (const sheet of buildMonthlyReportSheets(data, hideDepartments)) {
-    const worksheet = XLSX.utils.aoa_to_sheet([sheet.headers, ...sheet.rows]);
-    worksheet['!cols'] = calculateAutoFitWidths(sheet.headers, sheet.rows);
-    XLSX.utils.book_append_sheet(workbook, worksheet, sheet.name);
-  }
-  return saveWorkbook(workbook, `Bao_cao_thong_ke_${data.selectedPeriod}.xlsx`);
+  const sheets = buildMonthlyReportSheets(data, hideDepartments).map((sheet) => ({
+    name: sheet.name,
+    headers: sheet.headers,
+    rows: sheet.rows,
+    colWidths: calculateAutoFitWidths(sheet.headers, sheet.rows),
+  }));
+  return saveWorkbook(sheets, `Bao_cao_thong_ke_${data.selectedPeriod}.xlsx`);
 }
 
 const escape = (value: unknown) => String(value ?? '—').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));

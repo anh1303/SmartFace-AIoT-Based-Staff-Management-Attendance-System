@@ -98,10 +98,10 @@ export const ShiftTimeInput: React.FC<ShiftTimeInputProps> = ({
         maxLength={5}
         className={`w-full pl-3 pr-8 py-2 border rounded-lg text-xs font-mono font-medium tracking-wider transition-colors focus:outline-none ${
           disabled
-            ? 'bg-slate-100/70 dark:bg-[#13162b] text-slate-500 dark:text-slate-400 border-slate-200 dark:border-[#21264b] cursor-not-allowed select-none'
+            ? 'bg-slate-100/70 dark:bg-[var(--bg-card)] text-slate-500 dark:text-slate-400 border-slate-200 dark:border-[var(--border-card)] cursor-not-allowed select-none'
             : hasError
-            ? 'bg-white dark:bg-[#0f1224] text-slate-900 dark:text-white border-rose-400 dark:border-rose-500 focus:border-rose-500'
-            : 'bg-white dark:bg-[#0f1224] text-slate-900 dark:text-white border-slate-300 dark:border-[#272d5a] focus:border-blue-500'
+            ? 'bg-white dark:bg-[var(--bg-page)] text-slate-900 dark:text-white border-rose-400 dark:border-rose-500 focus:border-rose-500'
+            : 'bg-white dark:bg-[var(--bg-page)] text-slate-900 dark:text-white border-slate-300 dark:border-[var(--border-card)] focus:border-blue-500'
         }`}
       />
       <div

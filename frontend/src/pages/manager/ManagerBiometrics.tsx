@@ -1,4 +1,7 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import { handleTabListKey, tabButtonProps, tabPanelProps } from '@/components/common/navigation/tabAccessibility';
+import { ContentSkeleton } from '@/components/common/feedback/ContentSkeleton';
+import { ConfirmAction, useConfirmation } from '@/components/common/overlays/ConfirmAction';
+import React, { useState, useMemo, useEffect, useId } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useEmployeeContext } from '@/features/employees';
 import { useAuth } from '@/features/auth';
@@ -19,8 +22,11 @@ import {
 } from '@/features/biometrics';
 
 export const ManagerBiometrics: React.FC = () => {
-  const { employees } = useEmployeeContext();
+  const tabId = useId();
+  const employeeState = useEmployeeContext();
+  const { employees } = employeeState;
   const { currentUser, role } = useAuth();
+  const { requestConfirmation, dialog } = useConfirmation();
   const [, setSearchParams] = useSearchParams();
 
   const isManager = role === 'manager';
@@ -150,17 +156,18 @@ export const ManagerBiometrics: React.FC = () => {
 
         {/* Right Column: Biometric Actions (Tabs: Face / Fingerprint) */}
         <div className="lg:col-span-8">
-          <div className="bg-white dark:bg-[#13162b] border border-slate-200/80 dark:border-[#21264b] rounded-xl p-6 space-y-6 shadow-xs transition-colors">
+          <div className="bg-white dark:bg-[var(--bg-card)] border border-slate-200/80 dark:border-[var(--border-card)] rounded-xl p-6 space-y-6 shadow-xs transition-colors">
             {/* Mode Switcher */}
-            <div className="border-b border-slate-100 dark:border-[#21264b] pb-4">
-              <div className="grid grid-cols-2 gap-2 p-1.5 bg-slate-50 dark:bg-[#0f1224] border border-slate-200 dark:border-[#272d5a] rounded-xl w-full">
+            <div className="border-b border-slate-100 dark:border-[var(--border-card)] pb-4">
+              <div role="tablist" aria-label="Phương thức sinh trắc học" onKeyDown={handleTabListKey} className="grid grid-cols-2 gap-2 p-1.5 bg-slate-50 dark:bg-[var(--bg-page)] border border-slate-200 dark:border-[var(--border-card)] rounded-xl w-full">
                 <button
                   type="button"
+                  {...tabButtonProps(tabId, 'FACE', activeTab)}
                   onClick={() => setActiveTab('FACE')}
                   className={`w-full py-2.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer ${
                     activeTab === 'FACE'
                       ? 'bg-blue-600 text-white shadow-sm shadow-blue-600/20'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#1a1e3a]'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[var(--bg-hover)]'
                   }`}
                 >
                   <ScanFace className="w-4 h-4" />
@@ -169,11 +176,12 @@ export const ManagerBiometrics: React.FC = () => {
 
                 <button
                   type="button"
+                  {...tabButtonProps(tabId, 'FINGERPRINT', activeTab)}
                   onClick={() => setActiveTab('FINGERPRINT')}
                   className={`w-full py-2.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer ${
                     activeTab === 'FINGERPRINT'
                       ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-600/20'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#1a1e3a]'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[var(--bg-hover)]'
                   }`}
                 >
                   <Fingerprint className="w-4 h-4" />
@@ -182,6 +190,7 @@ export const ManagerBiometrics: React.FC = () => {
               </div>
             </div>
 
+            <div {...tabPanelProps(tabId, activeTab)} className="space-y-6">
             {/* Chốt chặn Requirement 2 */}
             {isEnrollmentBlocked && currentEmp && (
               <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/50 flex items-start gap-3 text-amber-800 dark:text-amber-200 text-xs">
@@ -199,7 +208,7 @@ export const ManagerBiometrics: React.FC = () => {
               </div>
             )}
 
-            {!currentEmp ? (
+            {employeeState.isLoading ? <ContentSkeleton label="Đang tải hồ sơ nhân viên…" /> : !currentEmp ? (
               <div className="py-12 text-center text-slate-500 dark:text-slate-400 text-xs">
                 Phòng ban hiện chưa có nhân viên nào khác để cập nhật dữ liệu sinh trắc học.
               </div>
@@ -234,9 +243,13 @@ export const ManagerBiometrics: React.FC = () => {
                     hasEnrolledFingerprint={Boolean(currentEmp?.fingerprint_enrolled)}
                     onDeleteFingerprint={() => {
                       if (!currentEmp) return;
-                      if (window.confirm(`Bạn có chắc chắn muốn xóa dữ liệu vân tay của nhân viên ${currentEmp.full_name} (${currentEmp.employee_id}) không? Mẫu vân tay sẽ bị xóa khỏi hệ thống. Pi sẽ xóa mẫu trên cảm biến khi kết nối.`)) {
-                        return handleDeleteFingerprint(currentEmp);
-                      }
+                      requestConfirmation({
+                        title: 'Xóa dữ liệu vân tay',
+                        label: 'Xóa vân tay',
+                        danger: true,
+                        description: `Mẫu vân tay của ${currentEmp.full_name} (${currentEmp.employee_id}) sẽ bị xóa khỏi hệ thống. Thiết bị sẽ xóa mẫu trên cảm biến khi kết nối.`,
+                        run: () => handleDeleteFingerprint(currentEmp),
+                      });
                     }}
                     onSendIoTTrigger={handleSendIoTTrigger}
                     onOpenConfirmModal={() => setFingerConfirmModal(true)}
@@ -244,12 +257,13 @@ export const ManagerBiometrics: React.FC = () => {
                 )}
               </>
             )}
+            </div>
           </div>
         </div>
       </div>
 
       {/* Master Employee Biometric Status Table */}
-      <BiometricsEmployeeTable
+      {employeeState.isLoading ? <ContentSkeleton label="Đang tải nhân viên…" /> : employeeState.isError ? <div role="alert" className="sf-feedback error items-center justify-between flex-wrap">Không thể tải danh sách nhân viên.<button type="button" className="sf-button" onClick={() => void employeeState.refetchEmployees()}>Thử lại</button></div> : <BiometricsEmployeeTable
         employees={employees}
         filteredEmployees={filteredEmployees}
         searchTerm={searchTerm}
@@ -264,7 +278,7 @@ export const ManagerBiometrics: React.FC = () => {
         onPositionFilterChange={setPositionFilter}
         positionOptions={positionOptions}
         onOpenManageModal={(emp) => setManageModalEmployee(emp)}
-      />
+      />}
 
       {/* Camera eKYC Multi-Photo Modal (Min 3, Max 10) */}
       <CameraEkycModal
@@ -295,6 +309,7 @@ export const ManagerBiometrics: React.FC = () => {
         uploadedPhotoCount={uploadedPhotos.length}
       />
 
+      <ConfirmAction {...dialog} />
       <FingerprintConfirmModal
         isOpen={fingerConfirmModal}
         onClose={() => setFingerConfirmModal(false)}

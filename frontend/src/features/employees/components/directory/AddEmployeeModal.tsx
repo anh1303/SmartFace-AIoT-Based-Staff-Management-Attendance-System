@@ -1,3 +1,4 @@
+import { useId as useFieldId } from 'react';
 import { ActionButton, ActionForm } from '@/components/common/feedback/ActionFeedback';
 import React, { useMemo } from 'react';
 import { Modal } from '../../../../components/common/overlays/Modal';
@@ -37,6 +38,7 @@ export const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
   positionsByDepartment,
   onSubmit,
 }) => {
+  const fieldId = useFieldId();
   const { role } = useAuth();
   const isAdmin = role === 'admin';
 
@@ -75,41 +77,41 @@ export const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
       <ActionForm onSubmit={onSubmit} className="space-y-4">
         <div className="grid sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+            <label htmlFor={fieldId + '-1'} className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
               Mã nhân viên (ID)
             </label>
-            <input
+            <input id={fieldId + '-1'}
               type="text"
               required
               readOnly
               value={newEmp.employee_id}
-              className="w-full px-3 py-2 bg-slate-100 dark:bg-[#0f1224]/60 border border-slate-200 dark:border-[#21264b] rounded-xl text-xs text-slate-500 dark:text-slate-400 font-mono cursor-not-allowed select-none focus:outline-none"
+              className="w-full px-3 py-2 bg-slate-100 dark:bg-[var(--bg-page)]/60 border border-slate-200 dark:border-[var(--border-card)] rounded-xl text-xs text-slate-500 dark:text-slate-400 font-mono cursor-not-allowed select-none focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+            <label htmlFor={fieldId + '-2'} className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
               Họ và tên
             </label>
-            <input
+            <input id={fieldId + '-2'}
               type="text"
               required
               placeholder="Hoàng Minh Trí"
               value={newEmp.full_name}
               onChange={(e) => onChangeNewEmp({ ...newEmp, full_name: e.target.value })}
-              className="w-full px-3 py-2 bg-slate-50 dark:bg-[#0f1224] border border-slate-200 dark:border-[#272d5a] rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
+              className="w-full px-3 py-2 bg-slate-50 dark:bg-[var(--bg-page)] border border-slate-200 dark:border-[var(--border-card)] rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+            <label htmlFor={fieldId + '-3'} className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
               Phòng
             </label>
-            <select
+            <select id={fieldId + '-3'}
               value={newEmp.department}
               disabled={!isAdmin}
               onChange={(e) => handleDepartmentChange(e.target.value)}
-              className={`w-full px-3 py-2 bg-slate-50 dark:bg-[#0f1224] border border-slate-200 dark:border-[#272d5a] rounded-xl text-xs text-slate-900 dark:text-white ${!isAdmin ? 'cursor-not-allowed bg-slate-100 dark:bg-slate-800/50 opacity-70' : 'cursor-pointer'} focus:outline-none focus:border-blue-500`}
+              className={`w-full px-3 py-2 bg-slate-50 dark:bg-[var(--bg-page)] border border-slate-200 dark:border-[var(--border-card)] rounded-xl text-xs text-slate-900 dark:text-white ${!isAdmin ? 'cursor-not-allowed bg-slate-100 dark:bg-slate-800/50 opacity-70' : 'cursor-pointer'} focus:outline-none focus:border-blue-500`}
             >
               {departmentOptions.map((dept) => (
                 <option key={dept} value={dept}>
@@ -120,13 +122,13 @@ export const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+            <label htmlFor={fieldId + '-4'} className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
               Chức vụ
             </label>
-            <select
+            <select id={fieldId + '-4'}
               value={newEmp.position}
               onChange={(e) => onChangeNewEmp({ ...newEmp, position: e.target.value })}
-              className="w-full px-3 py-2 bg-slate-50 dark:bg-[#0f1224] border border-slate-200 dark:border-[#272d5a] rounded-xl text-xs text-slate-900 dark:text-white cursor-pointer focus:outline-none focus:border-blue-500"
+              className="w-full px-3 py-2 bg-slate-50 dark:bg-[var(--bg-page)] border border-slate-200 dark:border-[var(--border-card)] rounded-xl text-xs text-slate-900 dark:text-white cursor-pointer focus:outline-none focus:border-blue-500"
             >
               {availablePositions.map((pos) => (
                 <option key={pos} value={pos}>
@@ -137,24 +139,24 @@ export const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+            <label htmlFor={fieldId + '-5'} className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
               Email doanh nghiệp
             </label>
-            <input
+            <input id={fieldId + '-5'}
               type="email"
               required
               placeholder="tri.hoang@company.com"
               value={newEmp.email}
               onChange={(e) => onChangeNewEmp({ ...newEmp, email: e.target.value })}
-              className="w-full px-3 py-2 bg-slate-50 dark:bg-[#0f1224] border border-slate-200 dark:border-[#272d5a] rounded-xl text-xs text-slate-900 dark:text-white font-mono focus:outline-none focus:border-blue-500"
+              className="w-full px-3 py-2 bg-slate-50 dark:bg-[var(--bg-page)] border border-slate-200 dark:border-[var(--border-card)] rounded-xl text-xs text-slate-900 dark:text-white font-mono focus:outline-none focus:border-blue-500"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+            <label htmlFor={fieldId + '-6'} className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
               Số điện thoại
             </label>
-            <input
+            <input id={fieldId + '-6'}
               type="tel"
               required
               maxLength={10}
@@ -164,15 +166,15 @@ export const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
                 const numericOnly = e.target.value.replace(/\D/g, '').slice(0, 10);
                 onChangeNewEmp({ ...newEmp, phone: numericOnly });
               }}
-              className="w-full px-3 py-2 bg-slate-50 dark:bg-[#0f1224] border border-slate-200 dark:border-[#272d5a] rounded-xl text-xs text-slate-900 dark:text-white font-mono focus:outline-none focus:border-blue-500"
+              className="w-full px-3 py-2 bg-slate-50 dark:bg-[var(--bg-page)] border border-slate-200 dark:border-[var(--border-card)] rounded-xl text-xs text-slate-900 dark:text-white font-mono focus:outline-none focus:border-blue-500"
             />
           </div>
 
           <div className="sm:col-span-2">
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+            <label htmlFor={fieldId + '-7'} className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
               Lương theo giờ (VNĐ)
             </label>
-            <input
+            <input id={fieldId + '-7'}
               type="text"
               inputMode="numeric"
               required
@@ -182,16 +184,16 @@ export const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
                 const numeric = parseCurrencyVND(e.target.value);
                 onChangeNewEmp({ ...newEmp, hourly_rate: numeric });
               }}
-              className="w-full px-3 py-2 bg-slate-50 dark:bg-[#0f1224] border border-slate-200 dark:border-[#272d5a] rounded-xl text-xs text-slate-900 dark:text-white font-mono focus:outline-none focus:border-blue-500"
+              className="w-full px-3 py-2 bg-slate-50 dark:bg-[var(--bg-page)] border border-slate-200 dark:border-[var(--border-card)] rounded-xl text-xs text-slate-900 dark:text-white font-mono focus:outline-none focus:border-blue-500"
             />
           </div>
         </div>
 
-        <div className="pt-4 flex justify-end gap-2 border-t border-slate-200 dark:border-[#21264b]">
+        <div className="pt-4 flex justify-end gap-2 border-t border-slate-200 dark:border-[var(--border-card)]">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#181c38] transition-colors cursor-pointer"
+            className="px-4 py-2 rounded-xl text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
           >
             Hủy
           </button>

@@ -100,6 +100,7 @@ vi.mock('../../api/attendanceApi', () => ({
 import { PayrollProvider, usePayrollContext } from '../../../payrolls/context/PayrollContext';
 import { ShiftProvider } from '../../../schedules/context/ShiftContext';
 import { AttendanceProvider } from '../../context/AttendanceContext';
+import { useAttendance } from '../useAttendance';
 import { useAttendanceSocket } from '../monitoring/useAttendanceSocket';
 
 async function flushMicrotasks() {
@@ -134,6 +135,36 @@ describe('Task 7 & Task 4 - Demand-driven providers, StrictMode lifecycle, fake-
     vi.useRealTimers();
   });
 
+  it('keeps attendance cache keys stable when the truncation callback changes', async () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const firstCallback = vi.fn();
+    const latestCallback = vi.fn();
+    mocks.fetchAttendanceApi.mockImplementation(async ({ onTruncated }) => {
+      onTruncated?.(5);
+      return [];
+    });
+
+    function Consumer({ onTruncated }: { onTruncated: (total: number) => void }) {
+      useAttendance({ date: '2026-11-23', fetchAllPages: true, onTruncated });
+      return null;
+    }
+
+    const render = async (onTruncated: (total: number) => void) => {
+      await act(async () => {
+        root.render(<QueryClientProvider client={queryClient}><Consumer onTruncated={onTruncated} /></QueryClientProvider>);
+      });
+    };
+
+    await render(firstCallback);
+    await render(latestCallback);
+    expect(mocks.fetchAttendanceApi).toHaveBeenCalledTimes(1);
+    expect(firstCallback).toHaveBeenCalledExactlyOnceWith(5);
+    expect(latestCallback).not.toHaveBeenCalled();
+
+    await act(async () => { await queryClient.invalidateQueries({ queryKey: ['attendance'] }); });
+    expect(mocks.fetchAttendanceApi).toHaveBeenCalledTimes(2);
+    expect(latestCallback).toHaveBeenCalledExactlyOnceWith(5);
+  });
   it('keeps at most 1 live /attendance connection under StrictMode, cleans up to 0 on unmount, and only fetches retained domains', async () => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 

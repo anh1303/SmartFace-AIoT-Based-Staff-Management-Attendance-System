@@ -195,7 +195,7 @@ export const DeviceKioskSettingsPanel: React.FC<DeviceKioskSettingsPanelProps> =
           </h3>
 
           {/* Thẻ Wi-Fi */}
-          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#181c3b] border border-slate-200/80 dark:border-[#252b54] flex items-center justify-between gap-2">
+          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[var(--bg-card)] border border-slate-200/80 dark:border-[var(--border-card)] flex items-center justify-between gap-2">
             <div className="flex items-center gap-3 min-w-0">
               <div
                 className={`p-2.5 rounded-lg shrink-0 ${
@@ -235,7 +235,7 @@ export const DeviceKioskSettingsPanel: React.FC<DeviceKioskSettingsPanelProps> =
           </div>
 
           {/* Thẻ Quản lý Loa / Tai nghe Bluetooth */}
-          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#181c3b] border border-slate-200/80 dark:border-[#252b54] space-y-3">
+          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[var(--bg-card)] border border-slate-200/80 dark:border-[var(--border-card)] space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-3 min-w-0">
                 <div
@@ -313,7 +313,7 @@ export const DeviceKioskSettingsPanel: React.FC<DeviceKioskSettingsPanelProps> =
 
             {/* Ngăn kéo quét & lọc thiết bị Bluetooth */}
             {isBtPickerOpen && (
-              <div className="pt-3 border-t border-slate-200/80 dark:border-[#252b54] space-y-2.5">
+              <div className="pt-3 border-t border-slate-200/80 dark:border-[var(--border-card)] space-y-2.5">
                 <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
                   <span className="font-semibold uppercase tracking-wider text-[11px]">
                     Thiết bị Bluetooth phát hiện ({scannedBtDevices.length})
@@ -338,7 +338,7 @@ export const DeviceKioskSettingsPanel: React.FC<DeviceKioskSettingsPanelProps> =
                       value={btSearchText}
                       onChange={(e) => setBtSearchText(e.target.value)}
                       placeholder="Lọc theo tên thiết bị hoặc địa chỉ MAC..."
-                      className="w-full pl-8 pr-7 py-1.5 text-xs rounded-lg bg-white dark:bg-[#12162e] border border-slate-200 dark:border-[#252b54] text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-hidden focus:ring-1 focus:ring-purple-500"
+                      className="w-full pl-8 pr-7 py-1.5 text-xs rounded-lg bg-white dark:bg-[var(--bg-page)] border border-slate-200 dark:border-[var(--border-card)] text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-hidden focus:ring-1 focus:ring-purple-500"
                     />
                     {btSearchText && (
                       <button
@@ -406,7 +406,7 @@ export const DeviceKioskSettingsPanel: React.FC<DeviceKioskSettingsPanelProps> =
                           className={`w-full flex items-center justify-between p-2 rounded-lg text-left transition-all border ${
                             isCurrent
                               ? 'bg-purple-50/90 dark:bg-purple-950/50 border-purple-300 dark:border-purple-800/70 text-purple-900 dark:text-purple-100'
-                              : 'bg-white dark:bg-[#12162e] hover:bg-slate-100 dark:hover:bg-[#1f2547] border-slate-200/60 dark:border-[#222850] text-slate-700 dark:text-slate-200'
+                              : 'bg-white dark:bg-[var(--bg-page)] hover:bg-slate-100 dark:hover:bg-[var(--bg-hover)] border-slate-200/60 dark:border-[var(--border-card)] text-slate-700 dark:text-slate-200'
                           }`}
                         >
                           <div className="flex items-center gap-2 min-w-0">
@@ -468,7 +468,7 @@ export const DeviceKioskSettingsPanel: React.FC<DeviceKioskSettingsPanelProps> =
             )}
 
             {/* Điều chỉnh âm lượng & Phát thử */}
-            <div className="pt-3 border-t border-slate-200/80 dark:border-[#252b54] space-y-2.5">
+            <div className="pt-3 border-t border-slate-200/80 dark:border-[var(--border-card)] space-y-2.5">
               <div className="flex items-center justify-between text-xs font-semibold">
                 <span className="text-slate-600 dark:text-slate-300">Âm lượng thông báo Kiosk</span>
                 <span className="font-mono text-purple-700 dark:text-purple-400 font-bold">
@@ -480,8 +480,10 @@ export const DeviceKioskSettingsPanel: React.FC<DeviceKioskSettingsPanelProps> =
                 <ActionButton busyLabel="Đang lưu…"
                   type="button"
                   onClick={toggleMute}
+                  aria-label="Tắt âm thanh"
+                  aria-pressed={settings.isMuted}
                   title={settings.isMuted ? 'Bật âm thanh' : 'Tắt tiếng (Mute)'}
-                  className="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-[#252c5c] text-slate-600 dark:text-slate-300 cursor-pointer transition-colors shrink-0"
+                  className="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-[var(--bg-hover)] text-slate-600 dark:text-slate-300 cursor-pointer transition-colors shrink-0"
                 >
                   {renderVolumeIcon('w-4 h-4')}
                 </ActionButton>
@@ -519,9 +521,9 @@ export const DeviceKioskSettingsPanel: React.FC<DeviceKioskSettingsPanelProps> =
                 type="button"
                 onClick={handleTestAudio}
                 disabled={isTestingSound || !settings.online}
-                className="w-full flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-semibold bg-white dark:bg-[#20254c] hover:bg-slate-100 dark:hover:bg-[#282f61] text-purple-700 dark:text-purple-300 border border-slate-200 dark:border-[#30386e] transition-all cursor-pointer shadow-2xs disabled:opacity-50"
+                className="w-full flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-semibold bg-white dark:bg-[var(--bg-hover)] hover:bg-slate-100 dark:hover:bg-[var(--bg-hover-strong)] text-purple-700 dark:text-purple-300 border border-slate-200 dark:border-[var(--border-card)] transition-all cursor-pointer shadow-2xs disabled:opacity-50"
               >
-                <Play className={`w-4 h-4 ${isTestingSound ? 'animate-bounce text-emerald-500' : ''}`} />
+                <Play className={`w-4 h-4 ${isTestingSound ? 'motion-safe:animate-pulse text-emerald-500' : ''}`} />
                 <span>
                   {isTestingSound
                     ? 'Đang phát chuông trên thiết bị...'
@@ -549,7 +551,7 @@ export const DeviceKioskSettingsPanel: React.FC<DeviceKioskSettingsPanelProps> =
                   ? 'bg-slate-100 dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-400 opacity-50 cursor-not-allowed'
                   : settings.streamEnabled
                   ? 'bg-purple-50/80 dark:bg-purple-950/40 border-purple-300 dark:border-purple-800/60 text-purple-950 dark:text-purple-100 cursor-pointer'
-                  : 'bg-slate-50 dark:bg-[#181c3b] border-slate-200 dark:border-[#252b54] text-slate-500 dark:text-slate-400 opacity-80 cursor-pointer'
+                  : 'bg-slate-50 dark:bg-[var(--bg-card)] border-slate-200 dark:border-[var(--border-card)] text-slate-500 dark:text-slate-400 opacity-80 cursor-pointer'
               }`}
             >
               <div className="flex items-center justify-between">
@@ -588,7 +590,7 @@ export const DeviceKioskSettingsPanel: React.FC<DeviceKioskSettingsPanelProps> =
                   ? 'bg-slate-100 dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-400 opacity-50 cursor-not-allowed'
                   : settings.showFps
                   ? 'bg-emerald-50/80 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800/60 text-emerald-950 dark:text-emerald-100 cursor-pointer'
-                  : 'bg-slate-50 dark:bg-[#181c3b] border-slate-200 dark:border-[#252b54] text-slate-500 dark:text-slate-400 opacity-80 cursor-pointer'
+                  : 'bg-slate-50 dark:bg-[var(--bg-card)] border-slate-200 dark:border-[var(--border-card)] text-slate-500 dark:text-slate-400 opacity-80 cursor-pointer'
               }`}
             >
               <div className="flex items-center justify-between">
@@ -627,7 +629,7 @@ export const DeviceKioskSettingsPanel: React.FC<DeviceKioskSettingsPanelProps> =
           </div>
 
           {/* Cài đặt Số khuôn mặt được nhận diện tối đa (MAX_FACES_PER_FRAME) */}
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#181c3b] border border-slate-200/80 dark:border-[#252b54] space-y-3">
+          <div className="p-4 rounded-xl bg-slate-50 dark:bg-[var(--bg-card)] border border-slate-200/80 dark:border-[var(--border-card)] space-y-3">
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-3">
                 <div className="p-2.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400">
@@ -661,7 +663,7 @@ export const DeviceKioskSettingsPanel: React.FC<DeviceKioskSettingsPanelProps> =
                         ? 'bg-slate-100 dark:bg-slate-900 text-slate-400 border-slate-200 dark:border-slate-800 opacity-50 cursor-not-allowed'
                         : isActive
                         ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
-                        : 'bg-white dark:bg-[#12162e] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-[#252b54] hover:border-indigo-400'
+                        : 'bg-white dark:bg-[var(--bg-page)] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-[var(--border-card)] hover:border-indigo-400'
                     }`}
                   >
                     {num} người

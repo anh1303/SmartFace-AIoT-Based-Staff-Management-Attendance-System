@@ -2,7 +2,7 @@ import React from 'react';
 
 export const ScheduleLegend: React.FC = () => {
   return (
-    <div className="p-4 rounded-2xl bg-white dark:bg-[#13162b] border border-slate-200/80 dark:border-[#21264b] flex flex-wrap items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400 shadow-xs">
+    <div className="p-4 rounded-2xl bg-white dark:bg-[var(--bg-card)] border border-slate-200/80 dark:border-[var(--border-card)] flex flex-wrap items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400 shadow-xs">
       <div className="flex flex-wrap items-center gap-4">
         <span className="text-slate-900 dark:text-white font-semibold">Ca làm việc:</span>
         <span className="flex items-center gap-1.5 text-purple-600 dark:text-purple-400">

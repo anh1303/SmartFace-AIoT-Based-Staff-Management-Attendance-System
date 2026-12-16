@@ -26,7 +26,7 @@ export const ReportsHeader: React.FC<ReportsHeaderProps> = ({
       }
       title="Báo cáo & thống kê"
       titleExtra={
-        <div className="h-10 flex items-center gap-2 bg-white/80 dark:bg-[#0f1224] px-3.5 rounded-xl border border-blue-200/80 dark:border-[#272d5a] shadow-inner backdrop-blur-sm">
+        <div className="h-10 flex items-center gap-2 bg-white/80 dark:bg-[var(--bg-page)] px-3.5 rounded-xl border border-blue-200/80 dark:border-[var(--border-card)] shadow-inner backdrop-blur-sm">
           <Calendar className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
           <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">Tháng báo cáo:</span>
           <select
@@ -38,7 +38,7 @@ export const ReportsHeader: React.FC<ReportsHeaderProps> = ({
             {availablePeriods.map((period) => {
               const [year, month] = period.split('-');
               return (
-                <option key={period} value={period} className="bg-white dark:bg-[#13162b] text-slate-900 dark:text-white">
+                <option key={period} value={period} className="bg-white dark:bg-[var(--bg-card)] text-slate-900 dark:text-white">
                   Tháng {month}/{year}
                 </option>
               );

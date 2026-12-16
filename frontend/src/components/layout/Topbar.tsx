@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { Menu, Sun, Moon, ChevronRight, Clock } from 'lucide-react';
 import { FloatingNotificationBubble } from '../../features/notifications';
 import { useAuth } from '@/features/auth';
@@ -34,6 +34,9 @@ export const Topbar: React.FC<{
   const isAccount = parts[2] === 'account';
   const group = isAccount ? 'Cá nhân' : (role === 'employee' ? employeeGroups[page] : managerGroups[page]) || 'SmartFace';
   const pageLabel = isAccount ? 'Hồ sơ' : (role === 'employee' ? employeeLabels[page] : undefined) || labels[page] || 'SmartFace';
+
+  const employeeDetail = parts[2] === 'manager' && (page === 'employee-detail' || (page === 'employees' && Boolean(parts[4])));
+  const deviceDetail = page === 'devices' && Boolean(parts[4]);
 
   const [currentTime, setCurrentTime] = useState(new Date());
 
@@ -71,14 +74,25 @@ export const Topbar: React.FC<{
           <Menu size={21} />
         </button>
         <nav aria-label="Đường dẫn" className="flex gap-2 items-center text-sm truncate">
-          <span className="font-bold text-[15px] text-[var(--text-main)]">{group}</span>
-          <ChevronRight size={15} />
-          <span className="font-normal">{pageLabel}</span>
+          {employeeDetail || deviceDetail ? (
+            <>
+              <Link className="shrink-0 font-semibold hover:underline" to={employeeDetail ? '/app/manager/employees' : '/app/manager/devices'}>
+                {employeeDetail ? 'Nhân viên' : 'Thiết bị'}
+              </Link>
+              <ChevronRight size={15} className="shrink-0" aria-hidden="true" />
+            </>
+          ) : group !== pageLabel && (
+            <>
+              <span className="hidden sm:inline text-[var(--text-sub)]">{group}</span>
+              <ChevronRight size={15} className="hidden sm:block shrink-0" aria-hidden="true" />
+            </>
+          )}
+          <span aria-current="page" className="truncate font-medium">{employeeDetail ? 'Chi tiết nhân viên' : deviceDetail ? 'Chi tiết thiết bị' : pageLabel}</span>
         </nav>
       </div>
 
       <div className="flex items-center gap-3">
-        <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#151936] border border-slate-200 dark:border-cyan-500/30 shadow-xs dark:shadow-[0_0_12px_rgba(6,182,212,0.12)]">
+        <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[var(--bg-card)] border border-slate-200 dark:border-cyan-500/30 shadow-xs dark:shadow-[0_0_12px_rgba(6,182,212,0.12)]">
           <Clock className="w-4 h-4 text-cyan-600 dark:text-cyan-400 shrink-0 animate-pulse" />
           <span className="font-mono font-extrabold text-sm text-cyan-600 dark:text-cyan-300 tracking-wider">
             {timeStr}

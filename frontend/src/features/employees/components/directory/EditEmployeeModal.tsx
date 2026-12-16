@@ -1,5 +1,7 @@
+import { useUnsavedChanges } from '@/components/common/overlays/useUnsavedChanges';
+import { ConfirmAction } from '@/components/common/overlays/ConfirmAction';
 import { ActionButton, ActionForm } from '@/components/common/feedback/ActionFeedback';
-import React, { useMemo } from 'react';
+import React, { useId, useEffect, useMemo, useRef } from 'react';
 import { Modal } from '../../../../components/common/overlays/Modal';
 import type { Employee } from '../../types';
 import { useAuth } from '@/features/auth';
@@ -24,6 +26,13 @@ export const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
   onSubmit,
   onTriggerDelete,
 }) => {
+  const fieldId = useId();
+  const original = useRef<Employee | null>(null);
+  useEffect(() => {
+    if (!editEmployee || original.current?.employee_id !== editEmployee.employee_id) original.current = editEmployee;
+  }, [editEmployee]);
+  const dirty = Boolean(editEmployee && original.current && original.current !== editEmployee);
+  const { dialog, requestClose } = useUnsavedChanges(dirty, onClose);
   const { role } = useAuth();
   const isAdmin = role === 'admin';
 
@@ -57,9 +66,10 @@ export const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
   };
 
   return (
+    <>
     <Modal
       isOpen={Boolean(editEmployee)}
-      onClose={onClose}
+      onClose={requestClose}
       title={`Chỉnh sửa thông tin: ${editEmployee.full_name}`}
       subtitle={`Mã nhân viên: ${editEmployee.employee_id}`}
       maxWidth="lg"
@@ -67,29 +77,29 @@ export const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
       <ActionForm onSubmit={onSubmit} className="space-y-4">
         <div className="grid sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+            <label htmlFor={fieldId + '-1'} className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
               Họ và tên
             </label>
-            <input
+            <input id={fieldId + '-1'}
               type="text"
               required
               value={editEmployee.full_name}
               onChange={(e) =>
                 onChangeEditEmployee({ ...editEmployee, full_name: e.target.value })
               }
-              className="w-full px-3 py-2 bg-slate-50 dark:bg-[#0f1224] border border-slate-200 dark:border-[#272d5a] rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
+              className="w-full px-3 py-2 bg-slate-50 dark:bg-[var(--bg-page)] border border-slate-200 dark:border-[var(--border-card)] rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+            <label htmlFor={fieldId + '-2'} className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
               Phòng
             </label>
-            <select
+            <select id={fieldId + '-2'}
               value={editEmployee.department}
               disabled={!isAdmin}
               onChange={(e) => handleDepartmentChange(e.target.value)}
-              className={`w-full px-3 py-2 bg-slate-50 dark:bg-[#0f1224] border border-slate-200 dark:border-[#272d5a] rounded-xl text-xs text-slate-900 dark:text-white ${!isAdmin ? 'cursor-not-allowed bg-slate-100 dark:bg-slate-800/50 opacity-70' : 'cursor-pointer'} focus:outline-none focus:border-blue-500`}
+              className={`w-full px-3 py-2 bg-slate-50 dark:bg-[var(--bg-page)] border border-slate-200 dark:border-[var(--border-card)] rounded-xl text-xs text-slate-900 dark:text-white ${!isAdmin ? 'cursor-not-allowed bg-slate-100 dark:bg-slate-800/50 opacity-70' : 'cursor-pointer'} focus:outline-none focus:border-blue-500`}
             >
               {departmentOptions.map((dept) => (
                 <option key={dept} value={dept}>
@@ -100,15 +110,15 @@ export const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+            <label htmlFor={fieldId + '-3'} className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
               Chức vụ
             </label>
-            <select
+            <select id={fieldId + '-3'}
               value={editEmployee.position}
               onChange={(e) =>
                 onChangeEditEmployee({ ...editEmployee, position: e.target.value })
               }
-              className="w-full px-3 py-2 bg-slate-50 dark:bg-[#0f1224] border border-slate-200 dark:border-[#272d5a] rounded-xl text-xs text-slate-900 dark:text-white cursor-pointer focus:outline-none focus:border-blue-500"
+              className="w-full px-3 py-2 bg-slate-50 dark:bg-[var(--bg-page)] border border-slate-200 dark:border-[var(--border-card)] rounded-xl text-xs text-slate-900 dark:text-white cursor-pointer focus:outline-none focus:border-blue-500"
             >
               {availablePositions.map((pos) => (
                 <option key={pos} value={pos}>
@@ -119,10 +129,10 @@ export const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+            <label htmlFor={fieldId + '-4'} className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
               Lương theo giờ (VNĐ)
             </label>
-            <input
+            <input id={fieldId + '-4'}
               type="text"
               inputMode="numeric"
               required
@@ -135,30 +145,30 @@ export const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
                   hourly_rate: numeric,
                 });
               }}
-              className="w-full px-3 py-2 bg-slate-50 dark:bg-[#0f1224] border border-slate-200 dark:border-[#272d5a] rounded-xl text-xs text-slate-900 dark:text-white font-mono focus:outline-none focus:border-blue-500"
+              className="w-full px-3 py-2 bg-slate-50 dark:bg-[var(--bg-page)] border border-slate-200 dark:border-[var(--border-card)] rounded-xl text-xs text-slate-900 dark:text-white font-mono focus:outline-none focus:border-blue-500"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+            <label htmlFor={fieldId + '-5'} className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
               Email
             </label>
-            <input
+            <input id={fieldId + '-5'}
               type="email"
               required
               value={editEmployee.email}
               onChange={(e) =>
                 onChangeEditEmployee({ ...editEmployee, email: e.target.value })
               }
-              className="w-full px-3 py-2 bg-slate-50 dark:bg-[#0f1224] border border-slate-200 dark:border-[#272d5a] rounded-xl text-xs text-slate-900 dark:text-white font-mono focus:outline-none focus:border-blue-500"
+              className="w-full px-3 py-2 bg-slate-50 dark:bg-[var(--bg-page)] border border-slate-200 dark:border-[var(--border-card)] rounded-xl text-xs text-slate-900 dark:text-white font-mono focus:outline-none focus:border-blue-500"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+            <label htmlFor={fieldId + '-6'} className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
               Số điện thoại
             </label>
-            <input
+            <input id={fieldId + '-6'}
               type="tel"
               required
               maxLength={10}
@@ -168,16 +178,16 @@ export const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
                 const numericOnly = e.target.value.replace(/\D/g, '').slice(0, 10);
                 onChangeEditEmployee({ ...editEmployee, phone: numericOnly });
               }}
-              className="w-full px-3 py-2 bg-slate-50 dark:bg-[#0f1224] border border-slate-200 dark:border-[#272d5a] rounded-xl text-xs text-slate-900 dark:text-white font-mono focus:outline-none focus:border-blue-500"
+              className="w-full px-3 py-2 bg-slate-50 dark:bg-[var(--bg-page)] border border-slate-200 dark:border-[var(--border-card)] rounded-xl text-xs text-slate-900 dark:text-white font-mono focus:outline-none focus:border-blue-500"
             />
           </div>
         </div>
 
-        <div className="pt-4 flex items-center justify-end gap-2 border-t border-slate-200 dark:border-[#21264b]">
+        <div className="pt-4 flex items-center justify-end gap-2 border-t border-slate-200 dark:border-[var(--border-card)]">
           <button
             type="button"
-            onClick={onClose}
-            className="px-4 py-2 rounded-xl text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#181c38] transition-colors cursor-pointer"
+            onClick={requestClose}
+            className="px-4 py-2 rounded-xl text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
           >
             Hủy bỏ
           </button>
@@ -199,5 +209,7 @@ export const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
         </div>
       </ActionForm>
     </Modal>
+    <ConfirmAction {...dialog} />
+    </>
   );
 };

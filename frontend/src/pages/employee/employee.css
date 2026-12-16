@@ -9,7 +9,7 @@
 .sf-employee-period-nav { display: flex; align-items: center; gap: 4px; border: 1px solid var(--border-card); border-radius: 12px; background: var(--bg-page); font-size: 13px; }
 .sf-employee-date-filter { display: flex; align-items: center; gap: 8px; color: var(--text-sub); font-size: 13px; white-space: nowrap; }
 .sf-employee-date { padding: 8px 12px; border: 1px solid var(--border-card); border-radius: 12px; background: #f8fafc; color: var(--text-main); font-size: 13px; }
-.dark .sf-employee-date { background: #0f1224; border-color: #272d5a; }
+.dark .sf-employee-date { background: var(--bg-page); border-color: var(--border-card); }
 .sf-employee-overview { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, 190px); gap: 20px; }
 .sf-employee-overview > .sf-employee-notification-panel { grid-column: 3; grid-row: 2 / 4; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
 .sf-employee-metric { --metric-accent: #2563eb; padding: 24px; min-width: 0; border: 1px solid color-mix(in srgb, var(--metric-accent) 28%, var(--border-card)); border-radius: 12px; background: color-mix(in srgb, var(--metric-accent) 4%, var(--bg-card)); }
@@ -31,12 +31,12 @@
 .sf-employee-day-heading { display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 2px; width: 100%; min-height: 64px; padding: 14px 6px; background: #e2e8f0; color: var(--text-main); border-bottom: 1px solid var(--border-card); font-family: var(--font-mono); font-size: 12px; line-height: 1.4; text-align: center; }
 .sf-employee-day-heading > span { font-weight: 700; }
 .sf-employee-day-heading > time { font-size: 11px; font-weight: 600; }
-.dark .sf-employee-day-heading { background: #0c0f1f; }
+.dark .sf-employee-day-heading { background: var(--bg-page); }
 .sf-employee-day:hover { background: var(--bg-page); }
 .sf-employee-day.today .sf-employee-day-heading { color: var(--accent-primary); }
 .sf-employee-day.selected { position: relative; outline: 2px solid var(--accent-primary); outline-offset: -2px; }
 .sf-employee-day.outside { background: var(--bg-page); color: var(--text-sub); }
-.dark .sf-employee-metric { --metric-accent: #60a5fa; background: color-mix(in srgb, var(--metric-accent) 5%, #101426); }
+.dark .sf-employee-metric { --metric-accent: #60a5fa; background: color-mix(in srgb, var(--metric-accent) 5%, var(--bg-card)); }
 .dark .sf-employee-metric:nth-child(4n + 1) { --metric-accent: #c084fc; }
 .dark .sf-employee-metric:nth-child(4n + 2) { --metric-accent: #34d399; }
 .dark .sf-employee-metric:nth-child(4n) { --metric-accent: #fbbf24; }

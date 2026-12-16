@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { io } from 'socket.io-client';
 import { apiFetch } from '../../../api/client';
@@ -21,10 +21,11 @@ export function useFingerprintEnrollment(employeeId: string | undefined, blocked
   const hardwareEnabled = config.iotHardwareEnabled;
   const { currentUser } = useAuth();
   const client = useQueryClient();
-  const storageKey = `fingerprint-session:${currentUser?.username}:${employeeId}`;
+  const username = currentUser?.username;
+  const storageKey = `fingerprint-session:${username}:${employeeId}`;
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
-  const key = ['fingerprint-session', currentUser?.username, employeeId, sessionId];
+  const key = useMemo(() => ['fingerprint-session', username, employeeId, sessionId], [username, employeeId, sessionId]);
   const requestKey = useRef<string | null>(null);
   const latest = useRef(storageKey); latest.current = storageKey;
   useEffect(() => {
@@ -41,9 +42,9 @@ export function useFingerprintEnrollment(employeeId: string | undefined, blocked
       setSessionId(null);
     }
   }, [storageKey, hardwareEnabled]);
-  const devices = useQuery({ queryKey: ['fingerprint-devices',currentUser?.username], enabled: Boolean(currentUser && hardwareEnabled),
+  const devices = useQuery({ queryKey: ['fingerprint-devices',username], enabled: Boolean(currentUser && hardwareEnabled),
     queryFn: async () => (await apiFetch<FingerprintDevice[]>('/api/biometrics/fingerprint-devices')).data || [], refetchInterval: hardwareEnabled ? 15000 : false, staleTime: 10000 });
-  const recover = useQuery({ queryKey: ['fingerprint-current', currentUser?.username, employeeId], enabled: Boolean(hardwareEnabled && employeeId && !blocked),
+  const recover = useQuery({ queryKey: ['fingerprint-current', username, employeeId], enabled: Boolean(hardwareEnabled && employeeId && !blocked),
     queryFn: async () => (await apiFetch<FingerprintSession | null>(`/api/biometrics/${employeeId}/fingerprint/sessions/current`)).data });
   useEffect(() => {
     if (!hardwareEnabled) return;
@@ -64,9 +65,9 @@ export function useFingerprintEnrollment(employeeId: string | undefined, blocked
     if (!hardwareEnabled) return;
     if (session.data?.status && terminal.includes(session.data.status)) {
       sessionStorage.removeItem(storageKey);
-      void client.invalidateQueries({ queryKey: ['fingerprint-devices', currentUser?.username] });
+      void client.invalidateQueries({ queryKey: ['fingerprint-devices', username] });
     }
-  }, [hardwareEnabled, session.data?.status, storageKey]);
+  }, [client, hardwareEnabled, session.data?.status, storageKey, username]);
   useEffect(() => {
     if (!hardwareEnabled || !sessionId) return;
     const socket = io(`${import.meta.env.VITE_SOCKET_URL || window.location.origin}/fingerprint`, { withCredentials: true });
@@ -74,14 +75,14 @@ export function useFingerprintEnrollment(employeeId: string | undefined, blocked
     socket.on('connect', refresh);
     socket.on('progress', (progress: FingerprintSession) => { if (progress.id === sessionId) refresh(); });
     return () => { socket.disconnect(); };
-  }, [hardwareEnabled, employeeId, sessionId, currentUser?.username]);
+  }, [client, hardwareEnabled, key, sessionId]);
   useEffect(() => {
     if (!hardwareEnabled) return;
     if (session.data?.status === 'COMPLETED') {
       void client.invalidateQueries({ queryKey: ['employees'] });
       void client.invalidateQueries({ queryKey: ['biometrics'] });
     }
-  }, [hardwareEnabled, session.data?.status]);
+  }, [client, hardwareEnabled, session.data?.status]);
   async function start(device_id: string, finger_name: string) {
     if (!hardwareEnabled || blocked || !employeeId || sending) return;
     const forEmployee = storageKey;
@@ -125,7 +126,7 @@ export function useFingerprintEnrollment(employeeId: string | undefined, blocked
       sessionStorage.removeItem(confirmKey);
       setSessionId(null);
       await client.invalidateQueries({ queryKey: key });
-      await client.invalidateQueries({ queryKey: ['fingerprint-current', currentUser?.username, employeeId] });
+      await client.invalidateQueries({ queryKey: ['fingerprint-current', username, employeeId] });
       await client.invalidateQueries({ queryKey: ['employees'] });
       await client.invalidateQueries({ queryKey: ['biometrics'] });
       const employee = client.getQueryData<Employee[]>(['employees'])?.find(e => e.id === employeeId || e.employee_id === employeeId);
@@ -142,7 +143,7 @@ export function useFingerprintEnrollment(employeeId: string | undefined, blocked
       sessionStorage.removeItem(storageKey);
       setSessionId(null);
       await client.invalidateQueries({ queryKey: key });
-      await client.invalidateQueries({ queryKey: ['fingerprint-current', currentUser?.username, employeeId] });
+      await client.invalidateQueries({ queryKey: ['fingerprint-current', username, employeeId] });
     } catch (e: any) { toast(e.message, 'error', "Không thể hủy phiên vân tay"); }
     finally { setSending(false); }
   }

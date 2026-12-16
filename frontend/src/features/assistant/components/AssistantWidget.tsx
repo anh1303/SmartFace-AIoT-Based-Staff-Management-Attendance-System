@@ -1,3 +1,4 @@
+import { useToast } from '@/context/ToastContext';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Markdown from 'react-markdown';
@@ -6,6 +7,9 @@ import {
   ScanFace,
   X,
   Send,
+  Copy,
+  Plus,
+  Square,
   RotateCcw,
   ExternalLink,
   ArrowUpRight,
@@ -58,6 +62,7 @@ function renderAssistantMarkdown(text: string) {
 }
 
 export const AssistantWidget: React.FC = () => {
+  const toast = useToast(true);
   const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
 
@@ -72,11 +77,14 @@ export const AssistantWidget: React.FC = () => {
     streamingText,
     statusLabel,
     submitPrompt,
+    stop,
+    reset,
   } = useAssistantChat(handleIdentityReset);
 
   const triggerBtnRef = useRef<HTMLButtonElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
-  const messagesEndRef = useRef<HTMLDivElement | null>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const followLatest = useRef(true);
 
   const closeDrawer = useCallback(() => {
     setIsOpen(false);
@@ -104,10 +112,18 @@ export const AssistantWidget: React.FC = () => {
   }, [isOpen]);
 
   useEffect(() => {
-    if (typeof messagesEndRef.current?.scrollIntoView === 'function') {
-      messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
+    const body = bodyRef.current;
+    if (body && followLatest.current) body.scrollTop = body.scrollHeight;
+  }, [isOpen, messages, isLoading, streamingText, statusLabel]);
+
+  async function copyReply(reply: string) {
+    try {
+      await navigator.clipboard.writeText(reply);
+      toast?.showToast('Đã sao chép câu trả lời.', 'success');
+    } catch {
+      toast?.showToast('Hãy chọn và sao chép văn bản trực tiếp.', 'error', 'Không thể sao chép');
     }
-  }, [messages, isLoading, streamingText]);
+  }
 
   const handleTextareaKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -160,7 +176,7 @@ export const AssistantWidget: React.FC = () => {
           className="sf-assistant-trigger"
           aria-label="Mở Trợ lý SmartFace"
           aria-expanded={false}
-          onClick={() => setIsOpen(true)}
+          onClick={() => { followLatest.current = true; setIsOpen(true); }}
         >
           <ScanFace size={24} aria-hidden="true" />
         </button>
@@ -186,6 +202,9 @@ export const AssistantWidget: React.FC = () => {
               </div>
             </div>
             <div className="sf-assistant-header-actions">
+              <button type="button" className="sf-assistant-icon-btn" disabled={!messages.length && !draft} aria-label="Cuộc trò chuyện mới" title="Cuộc trò chuyện mới" onClick={() => { followLatest.current = true; reset(); textareaRef.current?.focus(); }}>
+                <Plus size={18} aria-hidden="true" />
+              </button>
               <button
                 type="button"
                 className="sf-assistant-icon-btn"
@@ -198,7 +217,10 @@ export const AssistantWidget: React.FC = () => {
             </div>
           </header>
 
-          <div className="sf-assistant-body">
+          <div className="sf-assistant-body" ref={bodyRef} onScroll={event => {
+            const body = event.currentTarget;
+            followLatest.current = body.scrollHeight - body.scrollTop - body.clientHeight < 48;
+          }}>
             {messages.length === 0 ? (
               <div className="sf-assistant-empty">
                 <p className="sf-assistant-welcome">
@@ -249,6 +271,7 @@ export const AssistantWidget: React.FC = () => {
                       ) : (
                         <div className="sf-assistant-text">{msg.text}</div>
                       )}
+                      {msg.stopped && <p className="sf-secondary">Phản hồi đã dừng</p>}
                       {msg.failedTurn && (
                         <button
                           type="button"
@@ -273,14 +296,15 @@ export const AssistantWidget: React.FC = () => {
                           {msg.citations.map(renderCitation)}
                         </div>
                       )}
+                      {msg.role === 'assistant' && !msg.isError && <button type="button" className="sf-assistant-retry-btn min-h-8" onClick={() => void copyReply(msg.text)}><Copy size={14} aria-hidden="true" /> Sao chép</button>}
                     </div>
                   </div>
                 ))}
-                <div ref={messagesEndRef} />
               </div>
             )}
 
-            <div role="status" aria-live="polite" className="sf-assistant-status">
+            <div className="sf-assistant-status">
+              <p role="status" aria-live="polite" className="sr-only">{statusLabel || (isLoading ? 'Đang tra cứu' : '')}</p>
               {isLoading ? (
                 <div className="sf-assistant-msg sf-assistant-msg--assistant">
                   <div className="sf-assistant-msg-avatar" aria-hidden="true">
@@ -291,7 +315,6 @@ export const AssistantWidget: React.FC = () => {
                       renderAssistantMarkdown(streamingText)
                     ) : (
                       <>
-                        <span className="sr-only">{statusLabel || 'Đang tra cứu'}</span>
                         {statusLabel && (
                           <div className="sf-assistant-text" style={{ marginBottom: 4, fontSize: 12, opacity: 0.8 }}>
                             {statusLabel}
@@ -332,14 +355,14 @@ export const AssistantWidget: React.FC = () => {
                 onChange={(e) => setDraft(e.target.value)}
                 onKeyDown={handleTextareaKeyDown}
               />
-              <button
+              {isLoading ? <button type="button" className="sf-assistant-send-btn" aria-label="Dừng phản hồi" onClick={() => { stop(); requestAnimationFrame(() => textareaRef.current?.focus()); }}><Square size={16} aria-hidden="true" /></button> : <button
                 type="submit"
                 className="sf-assistant-send-btn"
                 aria-label="Gửi câu hỏi"
                 disabled={isLoading || draft.trim().length === 0}
               >
                 <Send size={16} aria-hidden="true" />
-              </button>
+              </button>}
             </div>
             <div className="sf-assistant-meta-row">
               <span>Trợ lý AI có thể sai sót · Vui lòng đối chiếu nguồn</span>

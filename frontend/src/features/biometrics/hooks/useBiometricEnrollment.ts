@@ -22,7 +22,7 @@ export interface UseBiometricEnrollmentOptions {
 }
 
 export function useBiometricEnrollment(options: UseBiometricEnrollmentOptions = {}) {
-  const { employees, updateEmployee } = useEmployeeContext();
+  const { employees } = useEmployeeContext();
   const { showToast } = useToast();
   const queryClient = useQueryClient();
   const { currentUser, role } = useAuth();
@@ -267,7 +267,7 @@ export function useBiometricEnrollment(options: UseBiometricEnrollmentOptions = 
     } finally {
       setAnalyzingFace(false);
     }
-  }, [currentEmp, uploadedPhotos, isEnrollmentBlocked, getBlockedMessage, showToast, updateEmployee, queryClient]);
+  }, [currentEmp, uploadedPhotos, isEnrollmentBlocked, getBlockedMessage, showToast, queryClient]);
 
   const handleSendIoTTrigger = () => fingerprint.start(selectedDevice, selectedFinger);
   const handleConfirmFingerprintSave = async () => {
@@ -323,7 +323,7 @@ export function useBiometricEnrollment(options: UseBiometricEnrollmentOptions = 
         'error',
         "Không thể xóa Face ID");
     }
-  }, [currentUser, isManager, managerDept, role, showToast, updateEmployee]);
+  }, [currentUser, isManager, managerDept, role, showToast, queryClient]);
 
   const handleDeleteFingerprint = useCallback(async (emp: Employee) => {
     const isSelfEmp = Boolean(
@@ -355,7 +355,7 @@ export function useBiometricEnrollment(options: UseBiometricEnrollmentOptions = 
       showToast(`Chưa xóa được vân tay của ${emp.full_name} (${emp.employee_id}): ${err?.message || 'Lỗi kết nối máy chủ'}. Kiểm tra trạng thái vân tay trước khi thử lại.`, 'error', "Không thể xóa vân tay");
     }
 
-  }, [currentUser, isManager, managerDept, role, showToast, updateEmployee]);
+  }, [currentUser, isManager, managerDept, role, showToast, queryClient]);
 
   const handleStartEditFace = useCallback((emp: Employee) => {
     const isSelfEmp = Boolean(

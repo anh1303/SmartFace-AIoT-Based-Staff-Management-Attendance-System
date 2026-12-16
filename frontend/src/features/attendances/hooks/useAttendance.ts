@@ -54,10 +54,11 @@ export function useAttendance(params?: FetchAttendanceParams, options?: UseAtten
   const showToastRef = useRef(showToast);
   showToastRef.current = showToast;
 
-  const shouldConnectSocket = Boolean(options?.connectSocket);
+  const shouldConnectSocket = Boolean(options?.connectSocket) && Boolean(currentUser);
+  const socketEmployeeId = currentUser?.employee_id;
 
   useEffect(() => {
-    if (!shouldConnectSocket || !currentUser || (import.meta.env.DEV && import.meta.env.VITE_DEMO_MODE === 'true')) {
+    if (!shouldConnectSocket || (import.meta.env.DEV && import.meta.env.VITE_DEMO_MODE === 'true')) {
       onSocketConnectionChangeRef.current?.(false);
       return;
     }
@@ -113,29 +114,16 @@ export function useAttendance(params?: FetchAttendanceParams, options?: UseAtten
       onSocketConnectionChangeRef.current?.(false);
       socket.disconnect();
     };
-  }, [shouldConnectSocket, currentUser?.employee_id, queryClient]);
+  }, [shouldConnectSocket, socketEmployeeId, queryClient]);
 
-  // Chuẩn hóa và sort các key của params để đảm bảo queryKey ổn định, tránh cache miss khi params bị re-create
-  const stableParams = useMemo(() => {
-    if (!params) return undefined;
-    const sortedKeys = (Object.keys(params) as (keyof FetchAttendanceParams)[]).sort();
-    const sortedObj: Partial<FetchAttendanceParams> = {};
-    for (const k of sortedKeys) {
-      if (params[k] !== undefined) {
-        (sortedObj as Record<string, unknown>)[k] = params[k];
-      }
-    }
-    return sortedObj;
-  }, [params ? JSON.stringify(params) : null]);
-
-  const queryKey = useMemo(() => {
-    return stableParams ? [...ATTENDANCE_QUERY_KEY, stableParams] : ATTENDANCE_QUERY_KEY;
-  }, [stableParams]);
+  // The query key describes the request. The callback belongs to its caller.
+  const { onTruncated, ...filters } = params ?? {};
+  const queryKey = params ? [...ATTENDANCE_QUERY_KEY, filters] : ATTENDANCE_QUERY_KEY;
 
   const query = useQuery({
     queryKey,
     enabled: Boolean(currentUser) && (options?.enabled ?? true),
-    queryFn: () => fetchAttendanceApi(stableParams),
+    queryFn: () => fetchAttendanceApi(params ? { ...filters, onTruncated } : undefined),
     staleTime: 1000 * 60 * 2, // 2 minutes cache
     retry: 1,
   });
@@ -158,22 +146,23 @@ export function useAttendance(params?: FetchAttendanceParams, options?: UseAtten
     },
   });
 
+  const { data } = query;
   const normalizedAttendance = useMemo(() => {
-    if (!query.data) return [];
-    const mapped = query.data.map(record => ({
+    if (!data) return [];
+    const mapped = data.map(record => ({
       ...record,
       work_date: record.work_date ?? null,
-    })) as typeof query.data;
-    mapped.isTruncated = query.data.isTruncated;
-    mapped.totalLoaded = query.data.totalLoaded;
+    })) as typeof data;
+    mapped.isTruncated = data.isTruncated;
+    mapped.totalLoaded = data.totalLoaded;
     return mapped;
-  }, [query.data]);
+  }, [data]);
 
   return {
     attendance: normalizedAttendance,
     isLoading: query.isLoading,
     isError: query.isError,
-    isTruncated: Boolean((query.data as any)?.isTruncated),
+    isTruncated: Boolean(data?.isTruncated),
     refetchAttendance: query.refetch,
     addAttendanceRecord: (record: Omit<AttendanceRecord, 'attendance_id'>) => addAttendanceMutation.mutate(record),
   };

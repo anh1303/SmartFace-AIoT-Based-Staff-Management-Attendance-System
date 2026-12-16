@@ -1,3 +1,4 @@
+import { useId as useFieldId } from 'react';
 import { ActionButton, ActionForm } from '@/components/common/feedback/ActionFeedback';
 import React, { useEffect, useState } from 'react';
 import { previewEarlySettlementApi, type EarlySettlementPreview } from '../api/payrollApi';
@@ -22,6 +23,7 @@ export const EarlySettlementModal: React.FC<EarlySettlementModalProps> = ({
   employeeName,
   onConfirm,
 }) => {
+  const fieldId = useFieldId();
   const todayStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
   const defaultCutoff = todayStr.startsWith(selectedPeriod)
     ? todayStr
@@ -92,11 +94,11 @@ export const EarlySettlementModal: React.FC<EarlySettlementModalProps> = ({
         )}
 
         <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+          <label htmlFor={fieldId + '-1'} className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
             <Calendar className="w-3.5 h-3.5 text-blue-600" />
             Ngày làm việc cuối cùng (Cutoff Date):
           </label>
-          <input
+          <input id={fieldId + '-1'}
             type="date"
             value={cutoffDate}
             disabled={isSubmitting}
@@ -104,30 +106,30 @@ export const EarlySettlementModal: React.FC<EarlySettlementModalProps> = ({
             min={`${selectedPeriod}-01`}
             max={todayStr.startsWith(selectedPeriod) ? todayStr : `${selectedPeriod}-${new Date(Date.UTC(Number(selectedPeriod.slice(0, 4)), Number(selectedPeriod.slice(5, 7)), 0)).getUTCDate()}`}
             required
-            className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-[#272d5a] bg-white dark:bg-[#0f1224] text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"
+            className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-[var(--border-card)] bg-white dark:bg-[var(--bg-page)] text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"
           />
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+          <label htmlFor={fieldId + '-2'} className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
             <AlertCircle className="w-3.5 h-3.5 text-amber-500" />
             Lý do quyết toán sớm:
           </label>
-          <textarea
+          <textarea id={fieldId + '-2'}
             value={reason}
             disabled={isSubmitting}
             onChange={(e) => { setReason(e.target.value); setPreview(null); }}
             rows={2}
             placeholder="Ví dụ: Nhân viên nghỉ việc từ ngày 15/10/2026..."
             required
-            className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-[#272d5a] bg-white dark:bg-[#0f1224] text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-[var(--border-card)] bg-white dark:bg-[var(--bg-page)] text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
         </div>
 
         {preview && <div role={preview.blocked ? 'alert' : 'status'} className="p-3 rounded-xl border text-xs space-y-2">
           <p className="font-semibold">Kết quả kiểm tra sau ngày {cutoffDate}</p>
           <p>Giờ công đã ghi nhận: {preview.worked_hours_after_cutoff}. Khoản đã duyệt: {preview.approved_adjustments_after_cutoff}.</p>
-          {preview.blocked ? <p className="text-rose-700">Chưa thể quyết toán. Có công thực tế hoặc khoản đã duyệt vào: {preview.conflict_dates.join(', ')}. Hãy đối soát hoặc chọn lại ngày làm việc cuối cùng.</p> : <p>Không có công thực tế hoặc khoản đã duyệt sau ngày chọn. Xác nhận sẽ chốt phiếu và chuyển nhân viên sang nghỉ việc ngay.</p>}
+          {preview.blocked ? <p className="text-rose-700 dark:text-rose-400">Chưa thể quyết toán. Có công thực tế hoặc khoản đã duyệt vào: {preview.conflict_dates.join(', ')}. Hãy đối soát hoặc chọn lại ngày làm việc cuối cùng.</p> : <p>Không có công thực tế hoặc khoản đã duyệt sau ngày chọn. Xác nhận sẽ chốt phiếu và chuyển nhân viên sang nghỉ việc ngay.</p>}
           <p>Ngày có ca sau ngày chọn: {preview.shift_dates_after_cutoff.join(', ') || 'Không có'}.</p>
           <p>Các đề xuất trong kỳ sẽ bị hủy: {preview.adjustments_to_remove.map(a => `${a.date}: ${a.kind} (${a.hours} giờ, ${a.amount.toLocaleString('vi-VN')} ₫)`).join('; ') || 'Không có'}.</p>
         </div>}
@@ -137,7 +139,7 @@ export const EarlySettlementModal: React.FC<EarlySettlementModalProps> = ({
             type="button"
             onClick={onClose}
             disabled={isSubmitting}
-            className="px-4 py-2 rounded-xl text-xs text-slate-700 dark:text-slate-300 bg-slate-100 hover:bg-slate-200 dark:bg-[#0f1224] dark:hover:bg-[#1a1e3a] border border-slate-200 dark:border-[#272d5a] cursor-pointer"
+            className="px-4 py-2 rounded-xl text-xs text-slate-700 dark:text-slate-300 bg-slate-100 hover:bg-slate-200 dark:bg-[var(--bg-page)] dark:hover:bg-[var(--bg-hover)] border border-slate-200 dark:border-[var(--border-card)] cursor-pointer"
           >
             Hủy bỏ
           </button>

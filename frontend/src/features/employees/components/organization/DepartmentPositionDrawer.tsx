@@ -1,3 +1,5 @@
+import { handleTabListKey, tabButtonProps, tabPanelProps } from '@/components/common/navigation/tabAccessibility';
+import { useId } from 'react';
 import React from 'react';
 import {
   Settings,
@@ -31,6 +33,7 @@ export const DepartmentPositionDrawer: React.FC<DepartmentPositionDrawerProps> =
     initialTab,
   });
 
+  const tabId = useId();
   const busy = manager.savingAddDept || manager.savingEditDept || manager.deletingDeptId !== null || manager.savingAddPos || manager.savingEditPos || manager.deletingPosId !== null;
 
   return (
@@ -49,10 +52,11 @@ export const DepartmentPositionDrawer: React.FC<DepartmentPositionDrawerProps> =
     >
       <fieldset disabled={busy} className="min-w-0 space-y-5">
         {/* Tab Switcher & Quick Action Add Button */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-slate-100/80 dark:bg-[#0f1224]/80 p-1.5 rounded-2xl border border-slate-200/80 dark:border-[#21264b]">
-          <div className="flex items-center gap-1.5">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-slate-100/80 dark:bg-[var(--bg-page)]/80 p-1.5 rounded-2xl border border-slate-200/80 dark:border-[var(--border-card)]">
+          <div role="tablist" aria-label="Cơ cấu tổ chức" onKeyDown={handleTabListKey} className="flex items-center gap-1.5">
             <button
               type="button"
+              {...tabButtonProps(tabId, 'departments', manager.activeTab)}
               onClick={() => {
                 manager.setActiveTab('departments');
                 manager.setIsAddingPos(false);
@@ -60,7 +64,7 @@ export const DepartmentPositionDrawer: React.FC<DepartmentPositionDrawerProps> =
               }}
               className={`flex-1 sm:flex-none px-4 py-2 rounded-xl font-semibold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer ${
                 manager.activeTab === 'departments'
-                  ? 'bg-white dark:bg-[#1b1f3d] text-blue-600 dark:text-blue-300 shadow-sm border border-slate-200/80 dark:border-[#2e3566]'
+                  ? 'bg-white dark:bg-[var(--bg-hover)] text-blue-600 dark:text-blue-300 shadow-sm border border-slate-200/80 dark:border-[var(--border-card)]'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
@@ -70,7 +74,7 @@ export const DepartmentPositionDrawer: React.FC<DepartmentPositionDrawerProps> =
                 className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${
                   manager.activeTab === 'departments'
                     ? 'bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300'
-                    : 'bg-slate-200 dark:bg-[#181c38] text-slate-600 dark:text-slate-400'
+                    : 'bg-slate-200 dark:bg-[var(--bg-hover)] text-slate-600 dark:text-slate-400'
                 }`}
               >
                 {manager.departments.length}
@@ -79,6 +83,7 @@ export const DepartmentPositionDrawer: React.FC<DepartmentPositionDrawerProps> =
 
             <button
               type="button"
+              {...tabButtonProps(tabId, 'positions', manager.activeTab)}
               onClick={() => {
                 manager.setActiveTab('positions');
                 manager.setIsAddingDept(false);
@@ -86,7 +91,7 @@ export const DepartmentPositionDrawer: React.FC<DepartmentPositionDrawerProps> =
               }}
               className={`flex-1 sm:flex-none px-4 py-2 rounded-xl font-semibold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer ${
                 manager.activeTab === 'positions'
-                  ? 'bg-white dark:bg-[#1b1f3d] text-blue-600 dark:text-blue-300 shadow-sm border border-slate-200/80 dark:border-[#2e3566]'
+                  ? 'bg-white dark:bg-[var(--bg-hover)] text-blue-600 dark:text-blue-300 shadow-sm border border-slate-200/80 dark:border-[var(--border-card)]'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
@@ -96,7 +101,7 @@ export const DepartmentPositionDrawer: React.FC<DepartmentPositionDrawerProps> =
                 className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${
                   manager.activeTab === 'positions'
                     ? 'bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300'
-                    : 'bg-slate-200 dark:bg-[#181c38] text-slate-600 dark:text-slate-400'
+                    : 'bg-slate-200 dark:bg-[var(--bg-hover)] text-slate-600 dark:text-slate-400'
                 }`}
               >
                 {manager.positions.length}
@@ -138,12 +143,14 @@ export const DepartmentPositionDrawer: React.FC<DepartmentPositionDrawerProps> =
           </div>
         </div>
 
+        <div {...tabPanelProps(tabId, manager.activeTab)} className="space-y-5">
         {/* Search & Filter Bar */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
           <div className="relative flex-1">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
+              aria-label="Tìm phòng ban hoặc chức vụ"
               placeholder={
                 manager.activeTab === 'departments'
                   ? 'Tìm kiếm phòng ban theo tên, mã...'
@@ -151,11 +158,12 @@ export const DepartmentPositionDrawer: React.FC<DepartmentPositionDrawerProps> =
               }
               value={manager.searchQuery}
               onChange={(e) => manager.setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-8 py-2 rounded-xl bg-slate-50 dark:bg-[#0f1224] border border-slate-200/90 dark:border-[#21264b] text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-400"
+              className="w-full pl-9 pr-8 py-2 rounded-xl bg-slate-50 dark:bg-[var(--bg-page)] border border-slate-200/90 dark:border-[var(--border-card)] text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-400"
             />
             {manager.searchQuery && (
               <button
                 type="button"
+                aria-label="Xóa tìm kiếm"
                 onClick={() => manager.setSearchQuery('')}
                 className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
               >
@@ -170,9 +178,10 @@ export const DepartmentPositionDrawer: React.FC<DepartmentPositionDrawerProps> =
                 Phòng ban:
               </span>
               <select
+                aria-label="Lọc theo phòng ban"
                 value={manager.deptFilterForPos}
                 onChange={(e) => manager.setDeptFilterForPos(e.target.value)}
-                className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0f1224] border border-slate-200/90 dark:border-[#21264b] text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-400 cursor-pointer"
+                className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-[var(--bg-page)] border border-slate-200/90 dark:border-[var(--border-card)] text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-400 cursor-pointer"
               >
                 <option value="ALL">Tất cả phòng ban</option>
                 {manager.departments.map((d) => (
@@ -256,6 +265,7 @@ export const DepartmentPositionDrawer: React.FC<DepartmentPositionDrawerProps> =
             handleExecuteDeletePos={manager.handleExecuteDeletePos}
           />
         )}
+        </div>
       </fieldset>
     </Drawer>
   );

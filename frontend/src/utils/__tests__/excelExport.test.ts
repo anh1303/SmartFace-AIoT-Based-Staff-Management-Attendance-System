@@ -1,14 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import * as XLSX from 'xlsx';
 import { calculateAutoFitWidths, exportToExcel } from '../excelExport';
+import { saveWorkbook } from '../saveWorkbook';
 
-vi.mock('xlsx', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('xlsx')>();
-  return {
-    ...actual,
-    writeFile: vi.fn(),
-  };
-});
+vi.mock('../saveWorkbook', () => ({
+  saveWorkbook: vi.fn().mockResolvedValue(false),
+}));
 
 describe('excelExport utility', () => {
   beforeEach(() => {
@@ -43,17 +39,17 @@ describe('excelExport utility', () => {
     expect(widths[0].wch).toBe(26 + 3); // 'Hành chính (08:00 - 17:00)' length is 26
   });
 
-  it('exportToExcel creates workbook and calls writeFile with clean .xlsx extension', () => {
-    exportToExcel({
+  it('exportToExcel creates workbook sheets and calls saveWorkbook with clean .xlsx extension', async () => {
+    await exportToExcel({
       sheetName: 'Bảng lương kỳ 2026-11',
       headers: ['Mã NV', 'Thực Lĩnh'],
       rows: [['NV001', 15000000]],
       fileName: 'Bang_luong_2026-11',
     });
 
-    expect(XLSX.writeFile).toHaveBeenCalledTimes(1);
-    const [wb, fileName] = (XLSX.writeFile as any).mock.calls[0];
+    expect(saveWorkbook).toHaveBeenCalledTimes(1);
+    const [sheets, fileName] = (saveWorkbook as any).mock.calls[0];
     expect(fileName).toBe('Bang_luong_2026-11.xlsx');
-    expect(wb.SheetNames[0]).toBe('Bảng lương kỳ 2026-11');
+    expect(sheets[0].name).toBe('Bảng lương kỳ 2026-11');
   });
 });

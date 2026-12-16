@@ -1,5 +1,6 @@
+import { useUrlFilters } from '@/hooks/useUrlFilters';
+import { ContentSkeleton } from '@/components/common/feedback/ContentSkeleton';
 import React, { useState, useEffect } from 'react';
-import { useLocation, useSearchParams } from 'react-router-dom';
 import { usePayrollContext } from '@/features/payrolls';
 import { useEmployeeContext } from '@/features/employees';
 import { useToast } from '../../context/ToastContext';
@@ -43,12 +44,11 @@ export const ManagerPayroll: React.FC = () => {
     unlockPayrollPeriod,
     updateBonusPenalty,
   } = usePayrollContext();
-  const [searchParams] = useSearchParams();
-  const { key: locationKey } = useLocation();
+  const { params: searchParams, update } = useUrlFilters();
   const linkedPeriod = searchParams.get('period');
   useEffect(() => {
     if (linkedPeriod && /^\d{4}-(0[1-9]|1[0-2])$/.test(linkedPeriod)) setSelectedPeriod(linkedPeriod);
-  }, [linkedPeriod, locationKey, setSelectedPeriod]);
+  }, [linkedPeriod, setSelectedPeriod]);
   const { employees } = useEmployeeContext();
   const { showToast } = useToast();
 
@@ -58,20 +58,12 @@ export const ManagerPayroll: React.FC = () => {
   const [confirmFinalizeOpen, setConfirmFinalizeOpen] = useState(false);
   const [confirmUnlockOpen, setConfirmUnlockOpen] = useState(false);
   const [isCalculating, setIsCalculating] = useState(false);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [departmentFilter, setDepartmentFilter] = useState(() => {
-    if (role === 'manager' && currentUser?.department) {
-      return currentUser.department;
-    }
-    return 'ALL';
-  });
-  const [positionFilter, setPositionFilter] = useState('ALL');
-
-  useEffect(() => {
-    if (isManager && managerDept) {
-      setDepartmentFilter(managerDept);
-    }
-  }, [isManager, managerDept]);
+  const searchTerm = searchParams.get('search') || '';
+  const setSearchTerm = (value: string) => update({ search: value || null });
+  const departmentFilter = (isManager && managerDept) || searchParams.get('department') || 'ALL';
+  const positionFilter = searchParams.get('position') || 'ALL';
+  const setDepartmentFilter = (department: string) => update({ department: department === 'ALL' ? null : department, position: null });
+  const setPositionFilter = (position: string) => update({ position: position === 'ALL' ? null : position });
 
   const {
     departmentOptions,
@@ -176,9 +168,6 @@ export const ManagerPayroll: React.FC = () => {
 
     return true;
   });
-
-  const otRate = bonusPenalty ? Number(bonusPenalty.overtime_rate) : 2;
-  const lateRate = bonusPenalty ? Number(bonusPenalty.late_early_penalty) : 1.5;
 
   const handleOpenEdit = (record: PayrollRecord) => {
     if (record.status !== 'PENDING') {
@@ -354,11 +343,10 @@ export const ManagerPayroll: React.FC = () => {
   return (
     <div className="space-y-6">
       {payrollError && <p className="sf-feedback error" role="alert">Không thể tải bảng lương: {payrollError.message}</p>}
-      {isLoadingPayroll && <p role="status">Đang tải bảng lương…</p>}
       {/* Bento Top Header */}
       <PayrollHeader
         selectedPeriod={selectedPeriod}
-        onSelectPeriod={setSelectedPeriod}
+        onSelectPeriod={period => { setSelectedPeriod(period); update({ period }, false); }}
         isCalculating={isCalculating}
         isFinalized={isFinalized}
         onCalculatePayroll={handleCalculatePayroll}
@@ -380,7 +368,7 @@ export const ManagerPayroll: React.FC = () => {
       <div>
 
       {/* Bento Table with Search & Position Filter */}
-      <PayrollTable
+      {isLoadingPayroll ? <ContentSkeleton label="Đang tải bảng lương…" /> : payrollError ? null : <PayrollTable
         selectedPeriod={selectedPeriod}
         currentRecords={currentRecords}
         allPeriodRecords={allPeriodRecords}
@@ -393,7 +381,6 @@ export const ManagerPayroll: React.FC = () => {
             return;
           }
           setDepartmentFilter(val);
-          setPositionFilter('ALL');
         }}
         departmentOptions={departmentOptions}
         allDepartmentLabel={isManager ? '' : 'Tất cả phòng ban'}
@@ -403,7 +390,7 @@ export const ManagerPayroll: React.FC = () => {
         isFinalized={isFinalized}
         onOpenEdit={handleOpenEdit}
         onOpenEarlySettlement={(record) => setEarlySettlementRecord(record)}
-      />
+      />}
 
       </div>
 
@@ -414,8 +401,6 @@ export const ManagerPayroll: React.FC = () => {
         onChangeEditingItem={setEditingItem}
         onConfirmSave={handleConfirmEditSave}
         absenceLabel={editingItem?.record.approved_absence_count == null ? 'Chưa có dữ liệu' : `${editingItem.record.approved_absence_count} ca`}
-        otRate={otRate}
-        lateRate={lateRate}
         selectedPeriod={selectedPeriod}
         isSubmitting={isSavingItem}
       />
@@ -426,7 +411,7 @@ export const ManagerPayroll: React.FC = () => {
         onClose={() => setConfirmFinalizeOpen(false)}
         selectedPeriod={selectedPeriod}
         totalExpense={totalExpense}
-        employeeCount={currentRecords.length}
+        employeeCount={new Set(allPeriodRecords.map(record => record.employee_id)).size}
         onConfirm={handleFinalizeConfirm}
       />
 

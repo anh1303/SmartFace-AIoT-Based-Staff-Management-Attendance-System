@@ -1,3 +1,4 @@
+import { useTablePagination } from '@/components/common/data-display/TablePagination';
 import { ActionButton } from '@/components/common/feedback/ActionFeedback';
 import { AttendanceDayDetails } from './AttendanceDayDetails';
 import { confidenceColor } from '../../utils/confidence';
@@ -33,6 +34,7 @@ export const AttendanceTable: React.FC<AttendanceTableProps> = ({
   const { sortedRows, sortProps } = useTableSort(employeePairs, {
     name: (a, b) => compareEmployeeNames(a.employee.full_name, b.employee.full_name),
   });
+  const { visibleRows, pagination } = useTablePagination(sortedRows);
 
   const toggleExpand = (rowKey: string) => {
     setExpandedRows(prev => ({ ...prev, [rowKey]: !prev[rowKey] }));
@@ -51,35 +53,15 @@ export const AttendanceTable: React.FC<AttendanceTableProps> = ({
     }
 
     if (ev.status === 'UNRECORDED' || ev.statusText === 'UNRECORDED') {
-      return (
-        <span className="inline-block px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#171b30] text-slate-400 border border-slate-700/60 whitespace-nowrap">
-          UNRECORDED
-        </span>
-      );
+      return <span className="sf-badge">UNRECORDED</span>;
     }
-
     if (ev.status === 'LATE' || ev.statusText === 'Đi muộn' || ev.statusText === 'Đi trễ') {
-      return (
-        <span className="inline-block px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#38101a] text-rose-400 border border-rose-800/80 whitespace-nowrap">
-          Đi muộn
-        </span>
-      );
+      return <span className="sf-badge error">Đi muộn</span>;
     }
-
     if (ev.status === 'EARLY_LEAVE' || ev.statusText === 'Về sớm') {
-      return (
-        <span className="inline-block px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#38101a] text-rose-400 border border-rose-800/80 whitespace-nowrap">
-          Về sớm
-        </span>
-      );
+      return <span className="sf-badge error">Về sớm</span>;
     }
-
-    // Mặc định chuẩn giờ khi đã quẹt trong ca
-    return (
-      <span className="inline-block px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#0c2a20] text-emerald-400 border border-emerald-800/80 whitespace-nowrap">
-        Đúng giờ
-      </span>
-    );
+    return <span className="sf-badge success">Đúng giờ</span>;
   };
 
   /**
@@ -88,20 +70,20 @@ export const AttendanceTable: React.FC<AttendanceTableProps> = ({
   const renderMethod = (ev: AttendanceEventItem) => {
     if (ev.methodLabel === 'UNRECORDED' || !ev.time || ev.time === '--:--:--') {
       return (
-        <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-[#171b30] text-slate-400 border border-slate-700/60 whitespace-nowrap">
+        <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-100 text-slate-700 border border-slate-300 dark:bg-[var(--bg-hover)] dark:text-slate-200 dark:border-slate-700/60 whitespace-nowrap">
           UNRECORDED
         </span>
       );
     }
 
     return (
-      <div className="flex items-center justify-center gap-1.5 text-xs text-slate-200 whitespace-nowrap">
+      <div className="flex items-center justify-center gap-1.5 text-xs text-slate-900 dark:text-slate-100 whitespace-nowrap">
         {ev.isFace ? (
-          <ScanFace className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+          <ScanFace className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
         ) : (
-          <Fingerprint className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+          <Fingerprint className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
         )}
-        <span className="font-medium">{ev.methodLabel || 'Face-id'}</span>
+        <span className="font-semibold">{ev.methodLabel || 'Face-id'}</span>
       </div>
     );
   };
@@ -118,7 +100,8 @@ export const AttendanceTable: React.FC<AttendanceTableProps> = ({
   };
 
   return (
-    <TableContainer minWidth="100%">
+    <>
+    <TableContainer minWidth="960px">
       <TableHead>
         <TableHeadRow>
           <TableHeadCell width="18%" align="center" className="!py-2.5 !px-2" {...sortProps('name')}>NHÂN VIÊN</TableHeadCell>
@@ -142,7 +125,7 @@ export const AttendanceTable: React.FC<AttendanceTableProps> = ({
             }`}
           />
         ) : (
-          sortedRows.map((item) => {
+          visibleRows.map((item) => {
             const { employee, shift, events, lateEarlyStr, overtimeStr } = item;
             const checkInEv = events[0] || {
               type: 'CHECK_IN',
@@ -178,11 +161,11 @@ export const AttendanceTable: React.FC<AttendanceTableProps> = ({
             return (
               <React.Fragment key={rowKey}>
                 {/* DÒNG 1: Gồm 5 cột gộp (rowSpan=2) và các thông số VÀO CA */}
-                <tr className="hover:bg-slate-50/50 dark:hover:bg-[#161a38]/40 transition-colors">
+                <tr className="hover:bg-slate-50/50 dark:hover:bg-[var(--bg-hover)]/40 transition-colors">
                   {/* Cột 1: NHÂN VIÊN (rowSpan=2) */}
                   <td
                     rowSpan={2}
-                    className="py-2.5 px-3 align-middle border-r border-slate-200 dark:border-[#202752] border-b border-slate-200 dark:border-[#202752] bg-white dark:bg-[#0f1224]"
+                    className="py-2.5 px-3 align-middle border-r border-slate-200 dark:border-[var(--border-card)] border-b border-slate-200 dark:border-[var(--border-card)] bg-white dark:bg-[var(--bg-page)]"
                   >
                     <div className="flex items-center gap-2.5 min-w-0" title={employee.full_name}>
                       {employee.avatar ? (
@@ -216,7 +199,8 @@ export const AttendanceTable: React.FC<AttendanceTableProps> = ({
                           <button
                             type="button"
                             onClick={() => toggleExpand(rowKey)}
-                            className="mt-0.5 text-[9px] text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 flex items-center gap-0.5 cursor-pointer font-sans"
+                            aria-expanded={isExpanded}
+                            className="mt-0.5 min-h-6 text-xs text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 flex items-center gap-0.5 cursor-pointer font-sans"
                           >
                             <span>{isExpanded ? 'Ẩn' : `${item.rawEvents.length} lượt · xem chi tiết`}</span>
                             {isExpanded ? <ChevronUp className="w-2.5 h-2.5" /> : <ChevronDown className="w-2.5 h-2.5" />}
@@ -229,11 +213,11 @@ export const AttendanceTable: React.FC<AttendanceTableProps> = ({
                   {/* Cột 2: CA LÀM VIỆC (rowSpan=2) - Thu hẹp gọn gàng */}
                   <td
                     rowSpan={2}
-                    className="py-2.5 px-2 align-middle text-center border-r border-slate-200 dark:border-[#202752] border-b border-slate-200 dark:border-[#202752] bg-white dark:bg-[#0f1224]"
+                    className="py-2.5 px-2 align-middle text-center border-r border-slate-200 dark:border-[var(--border-card)] border-b border-slate-200 dark:border-[var(--border-card)] bg-white dark:bg-[var(--bg-page)]"
                   >
                     <div className="space-y-0.5 flex flex-col items-center justify-center">
                       <span
-                        className="inline-block px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-blue-50 dark:bg-[#3b174a]/60 text-blue-600 dark:text-[#d884ff] border border-blue-200/80 dark:border-[#792e99]/60 whitespace-nowrap"
+                        className="inline-block px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-[var(--info-surface)] text-[var(--info-text)] border border-[var(--info-border)] whitespace-nowrap"
                         title={item.date}
                       >
                         {item.date}
@@ -248,7 +232,7 @@ export const AttendanceTable: React.FC<AttendanceTableProps> = ({
                   </td>
 
                   {/* Cột 3: SỰ KIỆN - Check in (Căn giữa, có đường kẻ đáy) */}
-                  <td className="py-2.5 px-2 align-middle text-center border-r border-slate-200 dark:border-[#202752] border-b border-slate-200 dark:border-[#202752] bg-white dark:bg-[#0f1224]">
+                  <td className="py-2.5 px-2 align-middle text-center border-r border-slate-200 dark:border-[var(--border-card)] border-b border-slate-200 dark:border-[var(--border-card)] bg-white dark:bg-[var(--bg-page)]">
                     <div className="flex items-center justify-center gap-1.5 text-xs">
                       <span className="w-1.5 h-1.5 rounded-full bg-sky-400 shrink-0 shadow-[0_0_6px_rgba(56,189,248,0.6)]"></span>
                       <span className="text-sky-600 dark:text-sky-300 font-medium whitespace-nowrap">Check in</span>
@@ -256,7 +240,7 @@ export const AttendanceTable: React.FC<AttendanceTableProps> = ({
                   </td>
 
                   {/* Cột 4: THỜI GIAN - Giờ vào (Có đường kẻ đáy) */}
-                  <td className="py-2.5 px-2 align-middle text-center font-mono font-semibold text-xs border-r border-slate-200 dark:border-[#202752] border-b border-slate-200 dark:border-[#202752] bg-white dark:bg-[#0f1224] whitespace-nowrap">
+                  <td className="py-2.5 px-2 align-middle text-center font-mono font-semibold text-xs border-r border-slate-200 dark:border-[var(--border-card)] border-b border-slate-200 dark:border-[var(--border-card)] bg-white dark:bg-[var(--bg-page)] whitespace-nowrap">
                     {checkInEv.time && checkInEv.time !== '--:--:--' ? (
                       <span className="text-slate-900 dark:text-slate-100">{checkInEv.time}</span>
                     ) : (
@@ -265,24 +249,24 @@ export const AttendanceTable: React.FC<AttendanceTableProps> = ({
                   </td>
 
                   {/* Cột 5: PHƯƠNG THỨC - Vào (Có đường kẻ đáy) */}
-                  <td className="py-2.5 px-2 align-middle text-center border-r border-slate-200 dark:border-[#202752] border-b border-slate-200 dark:border-[#202752] bg-white dark:bg-[#0f1224]">
+                  <td className="py-2.5 px-2 align-middle text-center border-r border-slate-200 dark:border-[var(--border-card)] border-b border-slate-200 dark:border-[var(--border-card)] bg-white dark:bg-[var(--bg-page)]">
                     {renderMethod(checkInEv)}
                   </td>
 
                   {/* Cột 6: ĐỘ TIN CẬY - Vào (Có đường kẻ đáy) */}
-                  <td className="py-2.5 px-1.5 align-middle text-center border-r border-slate-200 dark:border-[#202752] border-b border-slate-200 dark:border-[#202752] bg-white dark:bg-[#0f1224]">
+                  <td className="py-2.5 px-1.5 align-middle text-center border-r border-slate-200 dark:border-[var(--border-card)] border-b border-slate-200 dark:border-[var(--border-card)] bg-white dark:bg-[var(--bg-page)]">
                     {renderScore(checkInEv.score)}
                   </td>
 
                   {/* Cột 7: TRẠNG THÁI - Vào (Có đường kẻ đáy) */}
-                  <td className="py-2.5 px-2 align-middle text-center border-r border-slate-200 dark:border-[#202752] border-b border-slate-200 dark:border-[#202752] bg-white dark:bg-[#0f1224]">
+                  <td className="py-2.5 px-2 align-middle text-center border-r border-slate-200 dark:border-[var(--border-card)] border-b border-slate-200 dark:border-[var(--border-card)] bg-white dark:bg-[var(--bg-page)]">
                     {renderEventStatusBadge(checkInEv)}
                   </td>
 
                   {/* Cột 8: TRỄ / SỚM (rowSpan=2) */}
                   <td
                     rowSpan={2}
-                    className="py-2.5 px-2 align-middle text-center font-mono text-xs border-r border-slate-200 dark:border-[#202752] border-b border-slate-200 dark:border-[#202752] bg-white dark:bg-[#0f1224] whitespace-nowrap"
+                    className="py-2.5 px-2 align-middle text-center font-mono text-xs border-r border-slate-200 dark:border-[var(--border-card)] border-b border-slate-200 dark:border-[var(--border-card)] bg-white dark:bg-[var(--bg-page)] whitespace-nowrap"
                   >
                     {item.currentLateEarlySec > 0 ? (
                       <span className="text-rose-600 dark:text-rose-400 font-bold">{lateEarlyStr}</span>
@@ -294,7 +278,7 @@ export const AttendanceTable: React.FC<AttendanceTableProps> = ({
                   {/* Cột 9: TĂNG CA (rowSpan=2) */}
                   <td
                     rowSpan={2}
-                    className="py-2.5 px-2 align-middle text-center font-mono text-xs border-r border-slate-200 dark:border-[#202752] border-b border-slate-200 dark:border-[#202752] bg-white dark:bg-[#0f1224] whitespace-nowrap"
+                    className="py-2.5 px-2 align-middle text-center font-mono text-xs border-r border-slate-200 dark:border-[var(--border-card)] border-b border-slate-200 dark:border-[var(--border-card)] bg-white dark:bg-[var(--bg-page)] whitespace-nowrap"
                   >
                     {!item.hasCheckedOut && item.hasCheckedIn ? (
                       <span className="text-slate-400 dark:text-slate-500">--:--:--</span>
@@ -308,13 +292,13 @@ export const AttendanceTable: React.FC<AttendanceTableProps> = ({
                   {/* Cột 10: THAO TÁC (rowSpan=2) */}
                   <td
                     rowSpan={2}
-                    className="py-2.5 px-1.5 align-middle text-center border-b border-slate-200 dark:border-[#202752] bg-white dark:bg-[#0f1224]"
+                    className="py-2.5 px-1.5 align-middle text-center border-b border-slate-200 dark:border-[var(--border-card)] bg-white dark:bg-[var(--bg-page)]"
                   >
                     {item.isApproved ? (
                       <ActionButton busyLabel="Đang mở khóa…"
                         type="button"
                         onClick={() => onUnlockEmployee?.(item)}
-                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#181c38] dark:hover:bg-[#20254b] border border-slate-200 dark:border-[#272d5a] text-xs font-semibold text-amber-700 dark:text-amber-400 transition-all cursor-pointer group whitespace-nowrap"
+                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[var(--bg-hover)] dark:hover:bg-[var(--bg-hover-strong)] border border-slate-200 dark:border-[var(--border-card)] text-xs font-semibold text-amber-700 dark:text-amber-400 transition-all cursor-pointer group whitespace-nowrap"
                         aria-label="Mở khóa ngày công"
                         title="Mở khóa ngày công của nhân viên này để điều chỉnh hoặc xét duyệt lại"
                       >
@@ -325,7 +309,7 @@ export const AttendanceTable: React.FC<AttendanceTableProps> = ({
                       <button
                         type="button"
                         onClick={() => onOpenEditModal(item)}
-                        className="inline-flex items-center justify-center p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#181c38] dark:hover:bg-[#20254b] border border-slate-200 dark:border-[#272d5a] transition-all cursor-pointer group"
+                        className="inline-flex items-center justify-center p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[var(--bg-hover)] dark:hover:bg-[var(--bg-hover-strong)] border border-slate-200 dark:border-[var(--border-card)] transition-all cursor-pointer group"
                         aria-label="Xét duyệt ngày công"
                         title={item.isOffDay ? 'Điều chỉnh hoặc phê duyệt OT ngày nghỉ (OFF)' : 'Chỉnh sửa giờ trễ/sớm và tăng ca'}
                       >
@@ -336,9 +320,9 @@ export const AttendanceTable: React.FC<AttendanceTableProps> = ({
                 </tr>
 
                 {/* DÒNG 2: Chỉ gồm 5 ô tương ứng của HẾT CA (có đường kẻ đáy) */}
-                <tr className="hover:bg-slate-50/50 dark:hover:bg-[#161a38]/40 transition-colors border-b border-slate-200 dark:border-[#202752]">
+                <tr className="hover:bg-slate-50/50 dark:hover:bg-[var(--bg-hover)]/40 transition-colors border-b border-slate-200 dark:border-[var(--border-card)]">
                   {/* Cột 3: SỰ KIỆN - Check out (Căn giữa) */}
-                  <td className="py-2.5 px-2 align-middle text-center border-r border-slate-200 dark:border-[#202752] border-b border-slate-200 dark:border-[#202752] bg-white dark:bg-[#0f1224]">
+                  <td className="py-2.5 px-2 align-middle text-center border-r border-slate-200 dark:border-[var(--border-card)] border-b border-slate-200 dark:border-[var(--border-card)] bg-white dark:bg-[var(--bg-page)]">
                     <div className="flex items-center justify-center gap-1.5 text-xs">
                       <span className="w-1.5 h-1.5 rounded-full bg-fuchsia-400 shrink-0 shadow-[0_0_6px_rgba(232,121,249,0.6)]"></span>
                       <span className="text-fuchsia-600 dark:text-fuchsia-300 font-medium whitespace-nowrap">Check out</span>
@@ -346,7 +330,7 @@ export const AttendanceTable: React.FC<AttendanceTableProps> = ({
                   </td>
 
                   {/* Cột 4: THỜI GIAN - Giờ ra */}
-                  <td className="py-2.5 px-2 align-middle text-center font-mono font-semibold text-xs border-r border-slate-200 dark:border-[#202752] border-b border-slate-200 dark:border-[#202752] bg-white dark:bg-[#0f1224] whitespace-nowrap">
+                  <td className="py-2.5 px-2 align-middle text-center font-mono font-semibold text-xs border-r border-slate-200 dark:border-[var(--border-card)] border-b border-slate-200 dark:border-[var(--border-card)] bg-white dark:bg-[var(--bg-page)] whitespace-nowrap">
                     {checkOutEv.time && checkOutEv.time !== '--:--:--' ? (
                       <span className="text-slate-900 dark:text-slate-100">{checkOutEv.time}</span>
                     ) : (
@@ -355,24 +339,24 @@ export const AttendanceTable: React.FC<AttendanceTableProps> = ({
                   </td>
 
                   {/* Cột 5: PHƯƠNG THỨC - Ra */}
-                  <td className="py-2.5 px-2 align-middle text-center border-r border-slate-200 dark:border-[#202752] border-b border-slate-200 dark:border-[#202752] bg-white dark:bg-[#0f1224]">
+                  <td className="py-2.5 px-2 align-middle text-center border-r border-slate-200 dark:border-[var(--border-card)] border-b border-slate-200 dark:border-[var(--border-card)] bg-white dark:bg-[var(--bg-page)]">
                     {renderMethod(checkOutEv)}
                   </td>
 
                   {/* Cột 6: ĐỘ TIN CẬY - Ra */}
-                  <td className="py-2.5 px-1.5 align-middle text-center border-r border-slate-200 dark:border-[#202752] border-b border-slate-200 dark:border-[#202752] bg-white dark:bg-[#0f1224]">
+                  <td className="py-2.5 px-1.5 align-middle text-center border-r border-slate-200 dark:border-[var(--border-card)] border-b border-slate-200 dark:border-[var(--border-card)] bg-white dark:bg-[var(--bg-page)]">
                     {renderScore(checkOutEv.score)}
                   </td>
 
                   {/* Cột 7: TRẠNG THÁI - Ra */}
-                  <td className="py-2.5 px-2 align-middle text-center border-r border-slate-200 dark:border-[#202752] border-b border-slate-200 dark:border-[#202752] bg-white dark:bg-[#0f1224]">
+                  <td className="sf-keep-border-r py-2.5 px-2 align-middle text-center border-r border-slate-200 dark:border-[var(--border-card)] border-b border-slate-200 dark:border-[var(--border-card)] bg-white dark:bg-[var(--bg-page)]">
                     {renderEventStatusBadge(checkOutEv)}
                   </td>
                 </tr>
 
                 {/* Dòng mở rộng: Chi tiết toàn bộ sự kiện quẹt thẻ gốc (nếu được bấm) */}
                 {isExpanded && item.rawEvents && item.rawEvents.length > 0 && (
-                  <tr className="bg-slate-50/80 dark:bg-[#0c0e1e] border-b border-slate-200 dark:border-[#202752]">
+                  <tr className="bg-slate-50/80 dark:bg-[var(--bg-page)] border-b border-slate-200 dark:border-[var(--border-card)]">
                     <td colSpan={10} className="py-3 px-6">
                       <AttendanceDayDetails item={item} />
                     </td>
@@ -384,5 +368,7 @@ export const AttendanceTable: React.FC<AttendanceTableProps> = ({
         )}
       </TableBody>
     </TableContainer>
+    {pagination}
+    </>
   );
 };

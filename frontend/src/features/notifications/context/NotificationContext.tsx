@@ -9,7 +9,7 @@ import {
 
 const NOTIFICATIONS_STORAGE_KEY = 'smartface_notifications_cache';
 const MAX_STORED_NOTIFICATIONS = 30;
-const activeSession = () => sessionStorage.getItem('userSession') || localStorage.getItem('userSession');
+const activeSession = () => sessionStorage.getItem('userSession');
 
 const NotificationContext = createContext<NotificationContextType | undefined>(undefined);
 
@@ -18,9 +18,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
     if (typeof window === 'undefined') return [];
     try {
       // Chỉ phục hồi thông báo nếu phiên đăng nhập còn hoạt động
-      const hasActiveSession = Boolean(
-        sessionStorage.getItem('userSession') || localStorage.getItem('userSession')
-      );
+      const hasActiveSession = Boolean(activeSession());
       if (!hasActiveSession) {
         sessionStorage.removeItem(NOTIFICATIONS_STORAGE_KEY);
         localStorage.removeItem(NOTIFICATIONS_STORAGE_KEY);
@@ -47,7 +45,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
     let disposed = false;
     let lastSession: string | null = null;
     const poll = async () => {
-      const session = sessionStorage.getItem('userSession') || localStorage.getItem('userSession');
+      const session = activeSession();
       if (session !== lastSession) {
         lastSession = session;
         setNotifications(prev => prev.filter(item => !item.id.startsWith('server_')));
@@ -55,7 +53,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
       if (!session) return;
       try {
         const response = await api.get<NotificationItem[]>('/api/notifications');
-        if (disposed || session !== (sessionStorage.getItem('userSession') || localStorage.getItem('userSession'))) return;
+        if (disposed || session !== activeSession()) return;
         if (Array.isArray(response.data)) {
           setNotifications(prev => [...response.data!.map(restoreNotification), ...prev.filter(item => !item.id.startsWith('server_'))].sort((a, b) => b.timestamp.localeCompare(a.timestamp)).slice(0, MAX_STORED_NOTIFICATIONS));
         }
@@ -69,9 +67,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
   // Sync to sessionStorage (chỉ lưu trong phiên hiện tại)
   useEffect(() => {
     try {
-      const hasActiveSession = Boolean(
-        sessionStorage.getItem('userSession') || localStorage.getItem('userSession')
-      );
+      const hasActiveSession = Boolean(activeSession());
       if (hasActiveSession && notifications.length > 0) {
         sessionStorage.setItem(NOTIFICATIONS_STORAGE_KEY, JSON.stringify(notifications));
       } else {
@@ -100,9 +96,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
       title?: string;
     }) => {
       // Chỉ nhận thông báo khi đang trong phiên đăng nhập và bỏ qua thông báo đăng xuất
-      const hasActiveSession = Boolean(
-        sessionStorage.getItem('userSession') || localStorage.getItem('userSession')
-      );
+      const hasActiveSession = Boolean(activeSession());
       if (!hasActiveSession || message.toLowerCase().includes('đã đăng xuất')) {
         return;
       }

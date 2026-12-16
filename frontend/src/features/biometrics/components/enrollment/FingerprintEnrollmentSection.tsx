@@ -148,7 +148,7 @@ const FingerprintEnrollmentContent: React.FC<Props> = props => {
         <p className="font-semibold">{labels[props.fingerprintStep]}</p>
         {props.fingerQualityScore !== null && <p>Điểm so khớp hai mẫu: <strong>{props.fingerQualityScore}</strong></p>}
         {device && !device.wak_verified && !device.polling_fallback && <p className="text-sm">Cần kiểm tra WAK/Vt: chạm rồi nhấc tay để Pi xác nhận tín hiệu.</p>}
-        {props.error && props.fingerprintStep === 'FAILED' && <p role="alert" className="text-red-600 text-sm">{props.error}</p>}
+        {props.error && props.fingerprintStep === 'FAILED' && <p role="alert" className="text-red-600 dark:text-red-400 text-sm">{props.error}</p>}
         {busy && <ActionButton busyLabel="Đang hủy…" className="underline text-sm" onClick={props.onCancel} disabled={props.disabled || props.fingerprintStep === 'SENDING'}>Hủy phiên</ActionButton>}
       </div>
     </div>

@@ -41,6 +41,10 @@ function bumpGlobalSession(user: UserSession | null): number {
 }
 
 type FaceCompleteResult = { success: boolean; message?: string; role?: Role };
+export type LogoutResult = { ok: boolean; status?: number; message?: string };
+
+const LOGOUT_RETRY_MESSAGE =
+  'Chưa thể thu hồi phiên đăng nhập trên máy chủ (503). Phiên hiện tại được giữ lại để bạn thử đăng xuất lại.';
 
 interface AuthContextType {
   currentUser: UserSession | null;
@@ -49,9 +53,11 @@ interface AuthContextType {
   isInitializing: boolean;
   isLoading: boolean;
   isLoggingOut: boolean;
+  logoutRetryError: string | null;
+  dismissLogoutRetryError: () => void;
   login: (identifier: string, password?: string) => Promise<{ success: boolean; message?: string; role?: Role }>;
   completeFaceLogin: (attemptId: string) => Promise<FaceCompleteResult>;
-  logout: () => Promise<void>;
+  logout: () => Promise<LogoutResult>;
   switchRole: (role: Role, employeesFallback?: DevSwitchRoleEmployee[]) => void;
   setCurrentUserSession: (session: UserSession | null) => void;
 }
@@ -78,13 +84,14 @@ function abortableDelay(ms: number, signal: AbortSignal): Promise<void> {
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
-  const notifications = useOptionalNotifications();
+  const clearNotifications = useOptionalNotifications()?.clearAll;
 
   const [currentUser, setCurrentUser] = useState<UserSession | null>(() => {
     try {
-      // Never retain raw JWT tokens in localStorage; authentication uses HttpOnly cookies.
+      // Never retain raw JWT tokens or user PII in localStorage; authentication uses HttpOnly cookies.
       localStorage.removeItem('token');
-      const saved = sessionStorage.getItem('userSession') || localStorage.getItem('userSession');
+      localStorage.removeItem('userSession');
+      const saved = sessionStorage.getItem('userSession');
       const parsed = saved ? JSON.parse(saved) : null;
       globalCurrentUsername = parsed?.username || '';
       return parsed;
@@ -97,8 +104,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const [isInitializing, setIsInitializing] = useState<boolean>(true);
   const [isLoggingOut, setIsLoggingOut] = useState<boolean>(false);
+  const [logoutRetryError, setLogoutRetryError] = useState<string | null>(null);
   const isLoggingOutRef = useRef<boolean>(false);
-  const activeLogoutPromiseRef = useRef<Promise<void> | null>(null);
+  const activeLogoutPromiseRef = useRef<Promise<LogoutResult> | null>(null);
   const authEpochRef = useRef<number>(0);
   const activeCompleteRef = useRef<{
     attemptId: string;
@@ -119,8 +127,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           bumpGlobalSession(session);
           setCurrentUser(session);
           setSessionId(globalSessionId);
-          const targetStorage = localStorage.getItem('userSession') ? localStorage : sessionStorage;
-          targetStorage.setItem('userSession', JSON.stringify(session));
+          localStorage.removeItem('userSession');
+          sessionStorage.setItem('userSession', JSON.stringify(session));
         } else {
           // If cookie verification fails or expires, clear stale session
           bumpGlobalSession(null);
@@ -152,16 +160,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, []);
 
+  const dismissLogoutRetryError = useCallback(() => {
+    setLogoutRetryError(null);
+  }, []);
+
   const acceptSession = useCallback((session: UserSession) => {
     queryClient.clear();
-    notifications?.clearAll(true);
+    void clearNotifications?.(true);
+    setLogoutRetryError(null);
     bumpGlobalSession(session);
     setCurrentUser(session);
     setSessionId(globalSessionId);
     sessionStorage.removeItem('userSession');
     localStorage.removeItem('userSession');
     sessionStorage.setItem('userSession', JSON.stringify(session));
-  }, [queryClient, notifications]);
+  }, [queryClient, clearNotifications]);
 
   /**
    * Explicit face-login completion (the only request that receives an auth cookie).
@@ -327,7 +340,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [acceptSession, showToast]);
 
-  const logout = useCallback(async () => {
+  const clearLocalSession = useCallback(() => {
+    bumpGlobalSession(null);
+    setCurrentUser(null);
+    setSessionId(globalSessionId);
+    setLogoutRetryError(null);
+    sessionStorage.removeItem('userSession');
+    localStorage.removeItem('userSession');
+    localStorage.removeItem('token');
+
+    queryClient.clear();
+    void clearNotifications?.(true);
+    try {
+      sessionStorage.removeItem('smartface_notifications_cache');
+      localStorage.removeItem('smartface_notifications_cache');
+    } catch {
+      // Ignore
+    }
+  }, [queryClient, clearNotifications]);
+
+  const logout = useCallback(async (): Promise<LogoutResult> => {
     if (activeLogoutPromiseRef.current) {
       return activeLogoutPromiseRef.current;
     }
@@ -343,24 +375,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       activeComplete.controller.abort(new DOMException('Cancelled by logout.', 'AbortError'));
     }
 
-    const logoutPromise = (async () => {
-      // Invalidate old local session immediately at start of logout
-      bumpGlobalSession(null);
-      setCurrentUser(null);
-      setSessionId(globalSessionId);
-      sessionStorage.removeItem('userSession');
-      localStorage.removeItem('userSession');
-      localStorage.removeItem('token');
-
-      queryClient.clear();
-      notifications?.clearAll(true);
-      try {
-        sessionStorage.removeItem('smartface_notifications_cache');
-        localStorage.removeItem('smartface_notifications_cache');
-      } catch {
-        // Ignore
-      }
-
+    const logoutPromise = (async (): Promise<LogoutResult> => {
       // 3. Wait at most 1 second for the snapshotted complete promise to settle
       if (activeComplete) {
         let settleTimer: ReturnType<typeof setTimeout> | null = null;
@@ -376,31 +391,45 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
       }
 
-      // 4. Send POST logout after complete settles (or 1s cap) with a 4s transport timeout
+      // 4. Send POST logout with a 4s transport timeout BEFORE clearing local session.
+      // When the server returns 503, it intentionally preserves the auth cookie so the user can retry
+      // server-side JWT revocation; keep local session intact and surface a retry banner instead of wiping state.
       let logoutDelivered = false;
+      let failureStatus: number | undefined;
       try {
         await withBoundedSignal(FACE_LOGIN_TIMEOUTS.LOGOUT_MS, undefined, (sig) => logoutApi(sig));
         logoutDelivered = true;
-      } catch {
-        // Network/timeout failure on logout: do not claim server session cookie was definitely cleared
+      } catch (error: unknown) {
+        if (error instanceof ApiError && error.statusCode === 503) {
+          setLogoutRetryError(LOGOUT_RETRY_MESSAGE);
+          showToast(LOGOUT_RETRY_MESSAGE, 'error', 'Đăng xuất chưa hoàn tất');
+          return { ok: false, status: 503, message: LOGOUT_RETRY_MESSAGE };
+        }
+        if (error instanceof ApiError) {
+          failureStatus = error.statusCode;
+        }
       }
+
+      clearLocalSession();
 
       if (logoutDelivered) {
         showToast('Đã đăng xuất khỏi hệ thống', 'info', "Đăng xuất");
-      } else {
-        showToast('Đã xóa phiên cục bộ, nhưng chưa xác nhận được với máy chủ. Vui lòng kiểm tra kết nối.', 'warning', 'Đăng xuất');
+        return { ok: true, status: 200 };
       }
+
+      showToast('Đã xóa phiên cục bộ, nhưng chưa xác nhận được với máy chủ. Vui lòng kiểm tra kết nối.', 'warning', 'Đăng xuất');
+      return { ok: true, status: failureStatus };
     })();
 
     activeLogoutPromiseRef.current = logoutPromise;
     try {
-      await logoutPromise;
+      return await logoutPromise;
     } finally {
       isLoggingOutRef.current = false;
       setIsLoggingOut(false);
       activeLogoutPromiseRef.current = null;
     }
-  }, [queryClient, showToast, notifications]);
+  }, [clearLocalSession, showToast]);
 
   const switchRole = useCallback((newRole: Role, employeesFallback: DevSwitchRoleEmployee[] = []) => {
     if (!import.meta.env.DEV) {
@@ -408,7 +437,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return;
     }
 
-    notifications?.clearAll(true);
+    void clearNotifications?.(true);
 
     if (newRole === 'admin') {
       setCurrentUser(DEFAULT_USERS.admin);
@@ -441,7 +470,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       sessionStorage.setItem('userSession', JSON.stringify(DEFAULT_USERS[newRole]));
     }
     showToast(`[DEV ONLY] Đã chuyển đổi sang giao diện: ${newRole === 'manager' ? 'Quản lý (Manager)' : 'Nhân viên (Employee)'}`, 'info', "Chuyển vai trò");
-  }, [showToast]);
+  }, [clearNotifications, showToast]);
 
   const setCurrentUserSession = useCallback((session: UserSession | null) => {
     if (!session || session.username !== globalCurrentUsername) {
@@ -460,6 +489,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isInitializing,
         isLoading: isInitializing,
         isLoggingOut,
+        logoutRetryError,
+        dismissLogoutRetryError,
         login,
         completeFaceLogin,
         logout,

@@ -178,7 +178,43 @@ export function useAssistantChat(onIdentityReset?: () => void) {
     [],
   );
 
+  function stop() {
+    const controller = activeAbortRef.current;
+    if (!controller) return;
+    activeAbortRef.current = null;
+    controller.abort();
+    setMessages(previous => {
+      const messages = previous.map((message, index) =>
+        index === previous.length - 1 && message.role === 'user' ? { ...message, excludeFromHistory: true } : message,
+      );
+      if (streamingText) messages.push({
+        id: createMessageId('a'),
+        role: 'assistant',
+        text: streamingText,
+        excludeFromHistory: true,
+        stopped: true,
+      });
+      return messages;
+    });
+    setIsLoading(false);
+    setStreamingText('');
+    setStatusLabel('Đã dừng phản hồi');
+  }
+
+  function reset() {
+    activeAbortRef.current?.abort();
+    activeAbortRef.current = null;
+    messagesRef.current = [];
+    setMessages([]);
+    setDraft('');
+    setIsLoading(false);
+    setStreamingText('');
+    setStatusLabel('');
+  }
+
   return {
+    stop,
+    reset,
     role,
     suggestions,
     messages,

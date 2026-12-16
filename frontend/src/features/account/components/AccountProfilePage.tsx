@@ -1,5 +1,6 @@
+import { handleTabListKey, tabButtonProps, tabPanelProps } from '@/components/common/navigation/tabAccessibility';
 import { ActionError, ActionButton } from '@/components/common/feedback/ActionFeedback';
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useId } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { User, Camera, Check } from 'lucide-react';
 import { profileApi, meApi, PasswordReauthentication, type AccountProfile, type ProfileInput } from '@/features/auth';
@@ -43,8 +44,8 @@ function ProfileEditor({ profile, username }: { profile: AccountProfile; usernam
       const session = await meApi();
       if (session && getActiveSessionId() === capturedSessionId && getActiveUsername() === username) {
         setCurrentUserSession(session);
-        const store = localStorage.getItem('userSession') ? localStorage : sessionStorage;
-        store.setItem('userSession', JSON.stringify(session));
+        localStorage.removeItem('userSession');
+        sessionStorage.setItem('userSession', JSON.stringify(session));
       }
     },
   });
@@ -78,12 +79,14 @@ function ProfileEditor({ profile, username }: { profile: AccountProfile; usernam
     } catch (error) { setImageError(error instanceof Error ? error.message : 'Không đọc được ảnh.'); }
     finally { setImageBusy(false); if (file.current) file.current.value = ''; }
   };
+  const tabId = useId();
   const tabs = [{ id: 'personal', label: 'Thông tin cá nhân' }, { id: 'security', label: 'Bảo mật tài khoản' }, { id: 'work', label: 'Thông tin công tác' }] as const;
   return <section className="sf-panel p-5 sm:p-6">
-    <div className="flex flex-wrap gap-2 border-b border-slate-200 dark:border-[#272d5a] pb-5" role="tablist" aria-label="Mục hồ sơ">
-      {tabs.map(item => <button key={item.id} type="button" role="tab" aria-selected={tab === item.id} onClick={() => setTab(item.id)} className={`px-4 py-2 rounded-xl text-sm font-semibold transition-colors ${tab === item.id ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-[#181c38] dark:text-slate-300 dark:hover:bg-[#20254b]'}`}>{item.label}</button>)}
+    <div className="flex flex-wrap gap-2 border-b border-slate-200 dark:border-[var(--border-card)] pb-5" role="tablist" onKeyDown={handleTabListKey} aria-label="Mục hồ sơ">
+      {tabs.map(item => <button key={item.id} type="button" {...tabButtonProps(tabId, item.id, tab)} onClick={() => setTab(item.id)} className={`px-4 py-2 rounded-xl text-sm font-semibold transition-colors ${tab === item.id ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-[var(--bg-hover)] dark:text-slate-300 dark:hover:bg-[var(--bg-hover-strong)]'}`}>{item.label}</button>)}
     </div>
-    {tab === 'personal' && <div role="tabpanel" className="space-y-5 pt-6">
+    <div {...tabPanelProps(tabId, tab)}>
+    {tab === 'personal' && <div className="space-y-5 pt-6">
       <div className="flex flex-wrap gap-5 items-center">
         <div className="sf-profile-avatar">{avatar ? <img src={avatar} alt="Ảnh đại diện tài khoản"/> : <User size={36}/>}</div>
         <div className="space-y-2"><h2 className="font-semibold">Ảnh đại diện</h2>
@@ -91,7 +94,7 @@ function ProfileEditor({ profile, username }: { profile: AccountProfile; usernam
           <div className="flex flex-wrap gap-2"><button type="button" className="sf-button" onClick={() => file.current?.click()} disabled={update.isPending || imageBusy}><Camera size={16}/>Đổi ảnh</button></div>
         </div>
       </div>
-      {imageError && <p role="alert" className="text-rose-700 text-sm">{imageError}</p>}
+      {imageError && <p role="alert" className="text-rose-700 dark:text-rose-400 text-sm">{imageError}</p>}
       <div className="grid sm:grid-cols-2 gap-4">
         <label className="sf-field">Họ và tên<input className="sf-input" value={draft.display_name} required minLength={2} maxLength={100} autoComplete="name" disabled={update.isPending} onChange={e => { setDraft({ ...draft, display_name: e.target.value }); setSaved(false); }}/></label>
         <label className="sf-field">Email<input className="sf-input" type="email" value={draft.contact_email} maxLength={100} autoComplete="email" disabled={update.isPending} onChange={e => { setDraft({ ...draft, contact_email: e.target.value }); setSaved(false); }}/></label>
@@ -103,8 +106,8 @@ function ProfileEditor({ profile, username }: { profile: AccountProfile; usernam
       {saved && <div className="sf-feedback" role="status"><Check size={17}/>Đã lưu thông tin.</div>}
       <div className="sf-footer"><ActionButton busyLabel="Đang lưu…" type="button" className="sf-button primary" disabled={update.isPending || imageBusy} onClick={() => save(draft)}>{update.isPending ? 'Đang lưu…' : 'Lưu'}</ActionButton></div>
     </div>}
-    {tab === 'security' && <div role="tabpanel" className="pt-6"><PasswordForm/></div>}
-    {tab === 'work' && <div role="tabpanel" className="pt-6"><dl className="space-y-3">{[
+    {tab === 'security' && <div className="pt-6"><PasswordForm/></div>}
+    {tab === 'work' && <div className="pt-6"><dl className="space-y-3">{[
       ['Mã nhân viên', profile.account.employee_code || 'Chưa liên kết hồ sơ nhân viên'],
       ['Phòng ban', profile.account.department || 'Chưa phân phòng ban'],
       ['Chức vụ', profile.account.position || 'Chưa khai báo'],
@@ -120,6 +123,7 @@ function ProfileEditor({ profile, username }: { profile: AccountProfile; usernam
           : value}
       </dd>
     </div>)}</dl></div>}
+    </div>
   </section>;
 }
 

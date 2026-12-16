@@ -26,13 +26,13 @@ export function EmployeeMonthlyAverages({ employee }: { employee: Employee }) {
     { label: 'Lương', value: averages.salary, unit: 'đ', loading: isLoadingPayroll, error: Boolean(payrollError) },
   ];
   return (
-    <section className="bg-white dark:bg-[#13162b] border border-slate-200/80 dark:border-[#21264b] rounded-xl overflow-hidden shadow-xs">
-      <div className="p-4 sm:p-5 bg-slate-50/70 dark:bg-[#0f1224]/70 border-b border-slate-100 dark:border-[#21264b]">
+    <section className="bg-white dark:bg-[var(--bg-card)] border border-slate-200/80 dark:border-[var(--border-card)] rounded-xl overflow-hidden shadow-xs">
+      <div className="p-4 sm:p-5 bg-slate-50/70 dark:bg-[var(--bg-page)]/70 border-b border-slate-100 dark:border-[var(--border-card)]">
         <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">Đánh giá chung (trung bình trên một tháng)</h3>
       </div>
-      <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 divide-slate-100 dark:divide-[#21264b]">
+      <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 divide-slate-100 dark:divide-[var(--border-card)]">
         {items.map(item => (
-          <div key={item.label} className="p-4 border-b border-r border-slate-100 dark:border-[#21264b]">
+          <div key={item.label} className="p-4 border-b border-r border-slate-100 dark:border-[var(--border-card)]">
             <div className="text-xs font-medium text-slate-500 dark:text-slate-400">{item.label}</div>
             <div className="mt-3 font-mono font-bold text-lg text-slate-900 dark:text-white">
               {item.loading ? (

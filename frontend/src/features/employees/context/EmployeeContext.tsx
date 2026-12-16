@@ -68,9 +68,10 @@ export const useEmployeeContext = (options?: { loadData?: boolean }): EmployeeCo
     throw new Error('useEmployeeContext must be used within an EmployeeProvider');
   }
   const loadData = options?.loadData ?? true;
+  const { _retainData: retainData } = context;
   useEffect(() => {
     if (!loadData) return;
-    return context._retainData();
-  }, [context._retainData, loadData]);
+    return retainData();
+  }, [retainData, loadData]);
   return context;
 };

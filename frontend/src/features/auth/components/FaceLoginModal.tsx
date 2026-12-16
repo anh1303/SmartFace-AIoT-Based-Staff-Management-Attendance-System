@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Camera, ScanFace } from 'lucide-react';
 import { Modal } from '../../../components/common/overlays/Modal';
 import { useAuth } from '../context/AuthContext';
@@ -25,7 +25,9 @@ function isAbortOrTimeoutError(failure: unknown): boolean {
  * in flight, at least 200 ms between frame starts. Uses monotonic performance.now()
  * with server remainingMs (subtracting request RTT) and an independent deadline timer.
  */
-export function FaceLoginModal({ onClose, onSuccess }: { onClose: () => void; onSuccess: () => void }) {
+import type { Role } from '../types';
+
+export function FaceLoginModal({ onClose, onSuccess }: { onClose: () => void; onSuccess: (role?: Role) => void }) {
   const { completeFaceLogin, isLoggingOut } = useAuth();
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
@@ -41,18 +43,28 @@ export function FaceLoginModal({ onClose, onSuccess }: { onClose: () => void; on
   const activeAttempt = useRef<string | null>(null);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [scanDeadline, setScanDeadline] = useState<number | null>(null);
+  const [secondsLeft, setSecondsLeft] = useState(0);
+
+  useEffect(() => {
+    if (!busy || scanDeadline === null) return;
+    const tick = () => setSecondsLeft(Math.max(0, Math.ceil((scanDeadline - performance.now()) / 1000)));
+    tick();
+    const timer = window.setInterval(tick, 250);
+    return () => window.clearInterval(timer);
+  }, [busy, scanDeadline]);
   const [isCompleting, setIsCompleting] = useState(false);
   const [message, setMessage] = useState('Đang chuẩn bị camera…');
   const [error, setError] = useState('');
 
-  function clearDeadlineTimer() {
+  const clearDeadlineTimer = useCallback(() => {
     if (deadlineTimer.current !== null) {
       clearTimeout(deadlineTimer.current);
       deadlineTimer.current = null;
     }
-  }
+  }, []);
 
-  function cancelActive() {
+  const cancelActive = useCallback(() => {
     generation.current += 1; // fence stale responses before the async cancel
     clearDeadlineTimer();
     scanController.current?.abort();
@@ -60,7 +72,7 @@ export function FaceLoginModal({ onClose, onSuccess }: { onClose: () => void; on
     const id = activeAttempt.current;
     activeAttempt.current = null;
     if (id && !completing.current) void faceLoginApi.cancel(id);
-  }
+  }, [clearDeadlineTimer]);
 
   useEffect(() => {
     mounted.current = true;
@@ -93,12 +105,12 @@ export function FaceLoginModal({ onClose, onSuccess }: { onClose: () => void; on
     }
     void open();
     return () => { mounted.current = false; cancelActive(); abort.abort(); stopCamera(stream.current); stream.current = null; };
-  }, []);
+  }, [cancelActive]);
 
   async function scan() {
     const modalSignal = controller.current?.signal;
     if (locked.current || !ready || !video.current || !modalSignal || modalSignal.aborted) return;
-    locked.current = true; setBusy(true); setError('');
+    locked.current = true; setBusy(true); setScanDeadline(null); setError('');
     const myGeneration = ++generation.current;
     const scanAbort = new AbortController();
     scanController.current = scanAbort;
@@ -109,6 +121,7 @@ export function FaceLoginModal({ onClose, onSuccess }: { onClose: () => void; on
     let localDeadlineMono = Infinity;
     const scheduleDeadlineTimer = (newDeadlineMono: number) => {
       localDeadlineMono = Math.min(localDeadlineMono, newDeadlineMono);
+      setScanDeadline(localDeadlineMono);
       clearDeadlineTimer();
       const delayMs = Math.max(0, localDeadlineMono - performance.now());
       deadlineTimer.current = setTimeout(() => {
@@ -162,7 +175,7 @@ export function FaceLoginModal({ onClose, onSuccess }: { onClose: () => void; on
           seq = result.nextSeq;
         } catch (failure) {
           if (deadlineExpired || (signal.aborted && generation.current === myGeneration && mounted.current && !modalSignal.aborted)) {
-            throw new Error(TIMEOUT_MESSAGE);
+            throw new Error(TIMEOUT_MESSAGE, { cause: failure });
           }
           if (!current()) return;
           if (failure instanceof FaceLoginHttpError) {
@@ -182,7 +195,7 @@ export function FaceLoginModal({ onClose, onSuccess }: { onClose: () => void; on
           }
           // Ambiguous network failure: ask the server which sequence it expects within status timeout & remaining budget.
           const remBeforeStatus = localDeadlineMono - performance.now();
-          if (remBeforeStatus <= 0) throw new Error(TIMEOUT_MESSAGE);
+          if (remBeforeStatus <= 0) throw new Error(TIMEOUT_MESSAGE, { cause: failure });
           const tStatusReq = performance.now();
           const status = await withBoundedSignal(
             Math.min(FACE_LOGIN_TIMEOUTS.STATUS_MS, Math.max(1, remBeforeStatus)),
@@ -191,7 +204,7 @@ export function FaceLoginModal({ onClose, onSuccess }: { onClose: () => void; on
           );
           const tStatusRecv = performance.now();
           if (!current()) {
-            if (deadlineExpired) throw new Error(TIMEOUT_MESSAGE);
+            if (deadlineExpired) throw new Error(TIMEOUT_MESSAGE, { cause: failure });
             return;
           }
           if (typeof status.remainingMs === 'number') {
@@ -201,7 +214,7 @@ export function FaceLoginModal({ onClose, onSuccess }: { onClose: () => void; on
           }
           if (status.state === 'verified') verified = true;
           else if (status.state === 'ready') seq = status.nextSeq;
-          else throw new Error('Lượt nhận diện đã kết thúc. Vui lòng thử lại.');
+          else throw new Error('Lượt nhận diện đã kết thúc. Vui lòng thử lại.', { cause: failure });
         }
       }
       clearDeadlineTimer();
@@ -220,7 +233,7 @@ export function FaceLoginModal({ onClose, onSuccess }: { onClose: () => void; on
       }
       if (!result.success) throw new Error(result.message || 'Không thể xác thực. Vui lòng thử lại.');
       stopCamera(stream.current); stream.current = null;
-      onSuccess();
+      onSuccess(result.role);
     } catch (failure) {
       clearDeadlineTimer();
       const shouldReportError = (current() || completing.current || deadlineExpired) && mounted.current && !modalSignal.aborted && generation.current === myGeneration;
@@ -250,7 +263,7 @@ export function FaceLoginModal({ onClose, onSuccess }: { onClose: () => void; on
   return <Modal isOpen onClose={close} title="Đăng nhập bằng khuôn mặt" subtitle="Nhận diện để mở tài khoản SmartFace của bạn" maxWidth="lg">
     <div className="space-y-5">
       <div className="relative aspect-video overflow-hidden rounded-xl bg-slate-950">
-        <video ref={video} autoPlay muted playsInline aria-label="Hình ảnh camera đăng nhập" className="h-full w-full object-contain"/>
+        <video ref={video} autoPlay muted playsInline aria-label="Hình ảnh camera đăng nhập" className="h-full w-full -scale-x-100 object-contain"/>
         {!ready && <div className="absolute inset-0 flex items-center justify-center text-slate-300"><Camera size={40} aria-hidden="true"/></div>}
         {ready && <>
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-slate-950/25 backdrop-blur-sm" style={{ maskImage: 'radial-gradient(ellipse 20% 38% at center, transparent 98%, black 100%)', WebkitMaskImage: 'radial-gradient(ellipse 20% 38% at center, transparent 98%, black 100%)' }}/>
@@ -258,6 +271,7 @@ export function FaceLoginModal({ onClose, onSuccess }: { onClose: () => void; on
         </>}
       </div>
       <p role="status" aria-live="polite" className="text-sm leading-6">{message}</p>
+      {busy && !isCompleting && scanDeadline !== null && <p className="sf-secondary tabular-nums">Thời gian quét còn lại: {secondsLeft} giây</p>}
       {error && <div role="alert" className="sf-feedback error">{error}</div>}
       <p className="sf-secondary text-sm leading-6">Sử dụng khuôn mặt đã đăng ký Face ID trong hệ thống. Giữ khuôn mặt rõ và đủ sáng.</p>
       <div className="flex flex-wrap justify-end gap-3">

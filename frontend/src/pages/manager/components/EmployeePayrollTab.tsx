@@ -32,7 +32,7 @@ export const EmployeePayrollTab: React.FC<EmployeePayrollTabProps> = ({
       {/* Past Months Payroll Records Table */}
       <div className="space-y-4">
         {/* Thanh riêng cho tiêu đề Lịch Sử Phiếu Lương */}
-        <div className="bg-white dark:bg-[#13162b] border border-slate-200/80 dark:border-[#21264b] rounded-xl p-4 sm:px-5 sm:py-3.5 shadow-xs transition-colors flex items-center justify-between">
+        <div className="bg-white dark:bg-[var(--bg-card)] border border-slate-200/80 dark:border-[var(--border-card)] rounded-xl p-4 sm:px-5 sm:py-3.5 shadow-xs transition-colors flex items-center justify-between">
           <h3 className="text-sm font-bold text-slate-900 dark:text-white font-heading flex items-center gap-2">
             <History className="w-4 h-4 text-blue-600 dark:text-blue-400" />
             Lịch Sử Phiếu Lương
@@ -93,7 +93,7 @@ export const EmployeePayrollTab: React.FC<EmployeePayrollTabProps> = ({
                     <TableCell className="font-mono text-amber-600 dark:text-amber-400 truncate" title={lateEarly > 0 ? `${lateEarly}h` : '0h'}>
                       {lateEarly > 0 ? `${lateEarly}h` : '0h'}
                     </TableCell>
-                    <TableCell className="font-mono text-rose-600">{(p.total_absence_penalty || 0).toLocaleString('vi-VN')} ₫</TableCell>
+                    <TableCell className="font-mono text-rose-600 dark:text-rose-400">{(p.total_absence_penalty || 0).toLocaleString('vi-VN')} ₫</TableCell>
                     <TableCell className="font-mono text-blue-600 dark:text-blue-400 truncate" title={allw > 0 ? `+${allw.toLocaleString('vi-VN')} ₫` : '0 ₫'}>
                       {allw > 0 ? `+${allw.toLocaleString('vi-VN')} ₫` : '0 ₫'}
                     </TableCell>

@@ -1,3 +1,4 @@
+import { useTablePagination } from '@/components/common/data-display/TablePagination';
 import React from 'react';
 import { useTableSort, compareEmployeeNames } from '../../../../hooks/useTableSort';
 import { Lock, Pencil } from 'lucide-react';
@@ -36,10 +37,11 @@ export const PayrollTable: React.FC<PayrollTableProps> = ({ currentRecords, empl
     name: (a, b) => compareEmployeeNames(recordName(a), recordName(b)),
     rate: (a, b) => (a.hourly_rate || 0) - (b.hourly_rate || 0),
   });
+  const { visibleRows, pagination } = useTablePagination(sortedRows);
   return <div className="space-y-4">
     <FilterBar><SearchInput value={searchTerm} onChange={onSearchChange} onClear={() => onSearchChange('')} placeholder="Tìm kiếm nhân viên"/><div className="flex flex-wrap gap-3"><FilterSelect label="Phòng ban:" value={departmentFilter} onChange={onDepartmentFilterChange} allLabel={allDepartmentLabel} options={departmentOptions}/><FilterSelect label="Chức vụ:" value={positionFilter} onChange={onPositionFilterChange} allLabel="Tất cả chức vụ" options={positionOptions}/></div></FilterBar>
     <TableContainer minWidth="1200px"><TableHead><TableHeadRow><TableHeadCell width="200px" {...sortProps('name')}>Nhân viên</TableHeadCell><TableHeadCell {...sortProps('rate')}>Lương theo giờ</TableHeadCell><TableHeadCell>Tổng giờ làm</TableHeadCell><TableHeadCell>Tăng ca</TableHeadCell><TableHeadCell>Đi trễ / Về sớm</TableHeadCell><TableHeadCell>Nghỉ làm</TableHeadCell><TableHeadCell>Phụ cấp</TableHeadCell><TableHeadCell>Thực lĩnh</TableHeadCell><TableHeadCell width="180px" isLast>Thao tác</TableHeadCell></TableHeadRow></TableHead>
-      <TableBody>{!currentRecords.length && <TableEmpty colSpan={9} message="Không tìm thấy phiếu lương phù hợp với bộ lọc."/>}{sortedRows.map(record => {
+      <TableBody>{!currentRecords.length && <TableEmpty colSpan={9} message="Không tìm thấy phiếu lương phù hợp với bộ lọc."/>}{visibleRows.map(record => {
         const emp = employees.find(e => e.employee_id === record.employee_id);
         const name = emp?.full_name || record.employee_name || record.employee_id;
         const canEditRecord = Boolean(record.can_edit) && record.status === 'PENDING' && !isFinalized;
@@ -65,5 +67,6 @@ export const PayrollTable: React.FC<PayrollTableProps> = ({ currentRecords, empl
           <TableCell isLast><div className="flex flex-wrap justify-center gap-2"><button className="sf-button !min-h-8 !px-2 !text-xs" disabled={blocked} title={reason || 'Điều chỉnh phiếu lương và phụ cấp'} onClick={() => onOpenEdit(record)}>{blocked ? <Lock size={13}/> : <Pencil size={13}/>}Sửa</button>{onOpenEarlySettlement && <button className="sf-button !min-h-8 !px-2 !text-xs !border-amber-400 !text-amber-800 dark:!text-amber-300" disabled={blocked} title={reason || 'Quyết toán sớm cho nhân viên nghỉ việc trước hạn'} onClick={() => onOpenEarlySettlement(record)}>Chốt sớm</button>}</div></TableCell>
         </TableRow>;
       })}</TableBody></TableContainer>
+      {pagination}
   </div>;
 };

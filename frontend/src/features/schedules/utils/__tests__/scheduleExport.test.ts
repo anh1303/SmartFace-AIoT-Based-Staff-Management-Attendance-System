@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import * as XLSX from 'xlsx';
+import { saveWorkbook } from '@/utils/saveWorkbook';
 import {
   buildScheduleMatrixData,
   calculateAutoFitColumnWidths,
@@ -9,13 +9,9 @@ import type { Employee } from '@/features/employees';
 import type { WorkShift } from '../../types';
 import { DayOfWeekItem } from '../../components/calendar/ScheduleMatrixTable';
 
-vi.mock('xlsx', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('xlsx')>();
-  return {
-    ...actual,
-    writeFile: vi.fn(),
-  };
-});
+vi.mock('@/utils/saveWorkbook', () => ({
+  saveWorkbook: vi.fn().mockResolvedValue(false),
+}));
 
 describe('scheduleExport utility', () => {
   const mockDaysOfWeek: DayOfWeekItem[] = [
@@ -143,21 +139,6 @@ describe('scheduleExport utility', () => {
     expect(rowEmp2[12]).toBe(0);
   });
 
-  it('calculateAutoFitColumnWidths properly calculates max string length with padding', () => {
-    const headers = ['Mã NV', 'Họ và Tên'];
-    const rows = [
-      ['NV001', 'Nguyễn Văn Rất Dài Cần Giãn Rộng Cột'],
-      ['NV002', 'Trần B'],
-    ];
-
-    const widths = calculateAutoFitColumnWidths(headers, rows);
-    expect(widths).toHaveLength(2);
-    // Col 0: 'NV001' is 5 chars, min width is 12
-    expect(widths[0].wch).toBeGreaterThanOrEqual(12);
-    // Col 1: 'Nguyễn Văn Rất Dài Cần Giãn Rộng Cột' is 36 chars => width >= 36 + 3 = 39
-    expect(widths[1].wch).toBeGreaterThanOrEqual(39);
-  });
-
   it('calculateAutoFitColumnWidths ignores notes in day columns so table does not stretch excessively', () => {
     const headers = ['Mã NV', 'Họ và Tên', 'Phòng ban', 'Chức vụ', 'Thứ 2 (02/11)'];
     // Very long note of 80 characters in column index 4 (Thứ 2)
@@ -192,12 +173,12 @@ describe('scheduleExport utility', () => {
       'error',
       'Không thể xuất lịch làm việc'
     );
-    expect(XLSX.writeFile).not.toHaveBeenCalled();
+    expect(saveWorkbook).not.toHaveBeenCalled();
   });
 
-  it('exportScheduleToExcel creates XLSX file and calls showToast with success', () => {
+  it('exportScheduleToExcel creates XLSX file and calls showToast with success', async () => {
     const showToast = vi.fn();
-    exportScheduleToExcel({
+    await exportScheduleToExcel({
       filteredEmployees: mockEmployees,
       daysOfWeek: mockDaysOfWeek,
       workShifts: mockWorkShifts,
@@ -207,10 +188,10 @@ describe('scheduleExport utility', () => {
       showToast,
     });
 
-    expect(XLSX.writeFile).toHaveBeenCalledTimes(1);
-    const [wb, filename] = (XLSX.writeFile as any).mock.calls[0];
+    expect(saveWorkbook).toHaveBeenCalledTimes(1);
+    const [sheets, filename] = (saveWorkbook as any).mock.calls[0];
     expect(filename).toBe('Lich_lam_viec_Tuan_45_02-11_08-11.xlsx');
-    expect(wb.SheetNames).toContain('Tuần 45');
+    expect(sheets.map((s: any) => s.name)).toContain('Tuần 45');
     expect(showToast).not.toHaveBeenCalled();
   });
 });

@@ -37,7 +37,7 @@ export const ManageBiometricsModal: React.FC<ManageBiometricsModalProps> = ({
     >
       <div className="space-y-5">
         {/* Employee Profile Header Card */}
-        <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#0f1224] border border-slate-200/80 dark:border-[#21264b] flex items-center justify-between gap-4">
+        <div className="p-4 rounded-xl bg-slate-50 dark:bg-[var(--bg-page)] border border-slate-200/80 dark:border-[var(--border-card)] flex items-center justify-between gap-4">
           <div className="flex items-center gap-3.5 min-w-0 flex-1">
             <Avatar src={employee.avatar} name={employee.full_name} size={48} />
             <div className="min-w-0 flex-1">
@@ -55,7 +55,7 @@ export const ManageBiometricsModal: React.FC<ManageBiometricsModalProps> = ({
         </div>
 
         {/* Section 1: Face ID Management */}
-        <div className="p-5 rounded-xl bg-slate-50 dark:bg-[#0f1224] border border-slate-200/80 dark:border-[#21264b] space-y-4">
+        <div className="p-5 rounded-xl bg-slate-50 dark:bg-[var(--bg-page)] border border-slate-200/80 dark:border-[var(--border-card)] space-y-4">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-700/50 flex items-center justify-center text-blue-600 dark:text-blue-400">
@@ -69,7 +69,7 @@ export const ManageBiometricsModal: React.FC<ManageBiometricsModalProps> = ({
             <BiometricStatusBadge enrolled={employee.face_enrolled} uppercase size="sm" />
           </div>
 
-          <div className="flex items-center justify-between gap-2.5 pt-3 border-t border-slate-200/60 dark:border-[#21264b]">
+          <div className="flex items-center justify-between gap-2.5 pt-3 border-t border-slate-200/60 dark:border-[var(--border-card)]">
             <div className="flex items-center gap-2.5">
               <button
                 type="button"
@@ -85,7 +85,7 @@ export const ManageBiometricsModal: React.FC<ManageBiometricsModalProps> = ({
               <button
                 type="button"
                 onClick={() => onStartCameraEkyc(employee)}
-                className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#13162b] dark:hover:bg-[#1d2243] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-[#272d5a] text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[var(--bg-card)] dark:hover:bg-[var(--bg-hover)] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-[var(--border-card)] text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
               >
                 <Camera className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
                 <span>Chụp bằng Camera eKYC</span>
@@ -106,7 +106,7 @@ export const ManageBiometricsModal: React.FC<ManageBiometricsModalProps> = ({
         </div>
 
         {/* Section 2: Fingerprint Management */}
-        <div className="p-5 rounded-xl bg-slate-50 dark:bg-[#0f1224] border border-slate-200/80 dark:border-[#21264b] space-y-4">
+        <div className="p-5 rounded-xl bg-slate-50 dark:bg-[var(--bg-page)] border border-slate-200/80 dark:border-[var(--border-card)] space-y-4">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/50 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
@@ -120,7 +120,7 @@ export const ManageBiometricsModal: React.FC<ManageBiometricsModalProps> = ({
             <BiometricStatusBadge enrolled={employee.fingerprint_enrolled} uppercase size="sm" />
           </div>
 
-          <div className="flex items-center justify-between gap-2.5 pt-3 border-t border-slate-200/60 dark:border-[#21264b]">
+          <div className="flex items-center justify-between gap-2.5 pt-3 border-t border-slate-200/60 dark:border-[var(--border-card)]">
             <button
               type="button"
               onClick={() => onStartEditFingerprint(employee)}
@@ -148,11 +148,11 @@ export const ManageBiometricsModal: React.FC<ManageBiometricsModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="pt-3 border-t border-slate-100 dark:border-[#21264b] flex justify-end">
+        <div className="pt-3 border-t border-slate-100 dark:border-[var(--border-card)] flex justify-end">
           <button
             type="button"
             onClick={onClose}
-            className="px-5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#0f1224] dark:hover:bg-[#1d2243] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-[#272d5a] text-xs font-semibold transition-colors cursor-pointer"
+            className="px-5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[var(--bg-page)] dark:hover:bg-[var(--bg-hover)] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-[var(--border-card)] text-xs font-semibold transition-colors cursor-pointer"
           >
             Đóng
           </button>

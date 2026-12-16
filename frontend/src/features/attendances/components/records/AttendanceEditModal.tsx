@@ -1,7 +1,10 @@
+import { useUnsavedChanges } from '@/components/common/overlays/useUnsavedChanges';
+import { ConfirmAction } from '@/components/common/overlays/ConfirmAction';
 import { ActionButton } from '@/components/common/feedback/ActionFeedback';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useId } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Clock, AlertTriangle, Loader2 } from 'lucide-react';
+import { useDialogFocus } from '@/components/common/overlays/useDialogFocus';
 import { AttendancePairItem } from '../../hooks/records/useAttendancePairs';
 import { formatSecondsToHHMMSS, roundPayableHours } from '../../../../utils/timeUtils';
 
@@ -41,6 +44,7 @@ export const AttendanceEditModal: React.FC<AttendanceEditModalProps> = ({
   editingItem,
   onSave,
 }) => {
+  const fieldId = useId();
   const [inputLEHours, setInputLEHours] = useState<number | ''>(0);
   const [inputLEMinutes, setInputLEMinutes] = useState<number | ''>(0);
   const [inputLESeconds, setInputLESeconds] = useState<number | ''>(0);
@@ -52,6 +56,15 @@ export const AttendanceEditModal: React.FC<AttendanceEditModalProps> = ({
   const [reason, setReason] = useState<string>('');
   const [modalError, setModalError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  const lateSeconds = Number(inputLEHours) * 3600 + Number(inputLEMinutes) * 60 + Number(inputLESeconds);
+  const overtimeSeconds = Number(inputOTHours) * 3600 + Number(inputOTMinutes) * 60 + Number(inputOTSeconds);
+  const dirty = Boolean(isOpen && editingItem && (
+    reason.trim() || lateSeconds !== editingItem.currentLateEarlySec || overtimeSeconds !== editingItem.currentOTSec
+  ));
+  const { dialog, requestClose } = useUnsavedChanges(dirty, onClose, isSubmitting);
+  useDialogFocus(dialogRef, isOpen && Boolean(editingItem), requestClose);
 
   useEffect(() => {
     if (editingItem) {
@@ -150,10 +163,16 @@ export const AttendanceEditModal: React.FC<AttendanceEditModalProps> = ({
 
   const modalNode = (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-white dark:bg-[#13162b] border border-slate-200/80 dark:border-[#21264b] rounded-xl w-full max-w-lg overflow-hidden shadow-2xl animate-in fade-in zoom-in duration-200">
-        <div className="p-6 border-b border-slate-100 dark:border-[#21264b] flex items-center justify-between">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className="bg-white dark:bg-[var(--bg-card)] border border-slate-200/80 dark:border-[var(--border-card)] rounded-xl w-full max-w-lg overflow-hidden shadow-2xl animate-in fade-in zoom-in duration-200"
+      >
+        <div className="p-6 border-b border-slate-100 dark:border-[var(--border-card)] flex items-center justify-between">
           <div>
-            <h3 className="text-base font-bold text-slate-900 dark:text-white font-heading">
+            <h3 id={titleId} className="text-base font-bold text-slate-900 dark:text-white font-heading">
               Điều Chỉnh Thời Gian Chấm Công
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -162,11 +181,12 @@ export const AttendanceEditModal: React.FC<AttendanceEditModalProps> = ({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            aria-label="Đóng hộp thoại điều chỉnh chấm công"
+            onClick={requestClose}
             disabled={isSubmitting}
-            className="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#1d2243] transition-colors cursor-pointer disabled:opacity-50"
+            className="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[var(--bg-hover)] transition-colors cursor-pointer disabled:opacity-50"
           >
-            <X className="w-5 h-5" />
+            <X className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
 
@@ -194,7 +214,7 @@ export const AttendanceEditModal: React.FC<AttendanceEditModalProps> = ({
           {/* Input 1: Late / Early (Vô hiệu hóa nếu là ngày OFF / chưa xếp ca) */}
           <div className="space-y-2">
             <div className="flex justify-between items-center">
-              <label className="font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
+              <h4 className="font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
                 <Clock className="w-4 h-4 text-rose-500 dark:text-rose-400" />
                 Thời gian Đi trễ / Về sớm
                 {editingItem.isOffDay && (
@@ -202,7 +222,7 @@ export const AttendanceEditModal: React.FC<AttendanceEditModalProps> = ({
                     (Vô hiệu hóa cho ca OFF / Chưa xếp ca)
                   </span>
                 )}
-              </label>
+              </h4>
               <span className="text-[10px] text-slate-500 dark:text-slate-400">
                 Thực tế: <span className="font-mono text-rose-600 dark:text-rose-400 font-semibold">{editingItem.isOffDay ? '00:00:00' : (editingItem.initialLateEarlySec == null ? '—' : formatSecondsToHHMMSS(editingItem.initialLateEarlySec))}</span>
               </span>
@@ -211,37 +231,40 @@ export const AttendanceEditModal: React.FC<AttendanceEditModalProps> = ({
               <div>
                 <span className="text-[10px] text-slate-500 dark:text-slate-400 block mb-1">Giờ</span>
                 <input
+                  aria-label="Đi trễ / về sớm (giờ)"
                   type="number"
                   min={0}
                   max={23}
                   value={editingItem.isOffDay ? 0 : inputLEHours}
                   disabled={isSubmitting || Boolean(editingItem.isOffDay)}
                   onChange={(e) => handleLEChange(e.target.value === '' ? '' : Number(e.target.value), inputLEMinutes, inputLESeconds)}
-                  className="w-full bg-slate-50 dark:bg-[#0f1224] border border-slate-200 dark:border-[#272d5a] rounded-xl px-3 py-2 text-slate-900 dark:text-white text-center font-mono focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full bg-slate-50 dark:bg-[var(--bg-page)] border border-slate-200 dark:border-[var(--border-card)] rounded-xl px-3 py-2 text-slate-900 dark:text-white text-center font-mono focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 disabled:opacity-50 disabled:cursor-not-allowed"
                 />
               </div>
               <div>
                 <span className="text-[10px] text-slate-500 dark:text-slate-400 block mb-1">Phút</span>
                 <input
+                  aria-label="Đi trễ / về sớm (phút)"
                   type="number"
                   min={0}
                   max={59}
                   value={editingItem.isOffDay ? 0 : inputLEMinutes}
                   disabled={isSubmitting || Boolean(editingItem.isOffDay)}
                   onChange={(e) => handleLEChange(inputLEHours, e.target.value === '' ? '' : Number(e.target.value), inputLESeconds)}
-                  className="w-full bg-slate-50 dark:bg-[#0f1224] border border-slate-200 dark:border-[#272d5a] rounded-xl px-3 py-2 text-slate-900 dark:text-white text-center font-mono focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full bg-slate-50 dark:bg-[var(--bg-page)] border border-slate-200 dark:border-[var(--border-card)] rounded-xl px-3 py-2 text-slate-900 dark:text-white text-center font-mono focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 disabled:opacity-50 disabled:cursor-not-allowed"
                 />
               </div>
               <div>
                 <span className="text-[10px] text-slate-500 dark:text-slate-400 block mb-1">Giây</span>
                 <input
+                  aria-label="Đi trễ / về sớm (giây)"
                   type="number"
                   min={0}
                   max={59}
                   value={editingItem.isOffDay ? 0 : inputLESeconds}
                   disabled={isSubmitting || Boolean(editingItem.isOffDay)}
                   onChange={(e) => handleLEChange(inputLEHours, inputLEMinutes, e.target.value === '' ? '' : Number(e.target.value))}
-                  className="w-full bg-slate-50 dark:bg-[#0f1224] border border-slate-200 dark:border-[#272d5a] rounded-xl px-3 py-2 text-slate-900 dark:text-white text-center font-mono focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full bg-slate-50 dark:bg-[var(--bg-page)] border border-slate-200 dark:border-[var(--border-card)] rounded-xl px-3 py-2 text-slate-900 dark:text-white text-center font-mono focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 disabled:opacity-50 disabled:cursor-not-allowed"
                 />
               </div>
             </div>
@@ -250,10 +273,10 @@ export const AttendanceEditModal: React.FC<AttendanceEditModalProps> = ({
           {/* Input 2: Overtime */}
           <div className="space-y-2">
             <div className="flex justify-between items-center">
-              <label className="font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
+              <h4 className="font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
                 <Clock className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />
                 Thời gian Tăng ca (OT)
-              </label>
+              </h4>
               <span className="text-[10px] text-slate-500 dark:text-slate-400">
                 Thực tế: <span className="font-mono text-emerald-600 dark:text-emerald-400 font-semibold">{editingItem.isOffDay ? (editingItem.rawWorkSeconds ? formatSecondsToHHMMSS(editingItem.rawWorkSeconds) : (editingItem.initialOTSec != null ? formatSecondsToHHMMSS(editingItem.initialOTSec) : '—')) : (editingItem.initialOTSec == null ? '—' : formatSecondsToHHMMSS(editingItem.initialOTSec))}</span>
               </span>
@@ -262,36 +285,39 @@ export const AttendanceEditModal: React.FC<AttendanceEditModalProps> = ({
               <div>
                 <span className="text-[10px] text-slate-500 dark:text-slate-400 block mb-1">Giờ</span>
                 <input
+                  aria-label="Tăng ca (giờ)"
                   type="number"
                   min={0}
                   value={inputOTHours}
                   disabled={isSubmitting}
                   onChange={(e) => handleOTChange(e.target.value === '' ? '' : Number(e.target.value), inputOTMinutes, inputOTSeconds)}
-                  className="w-full bg-slate-50 dark:bg-[#0f1224] border border-slate-200 dark:border-[#272d5a] rounded-xl px-3 py-2 text-slate-900 dark:text-white text-center font-mono focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30"
+                  className="w-full bg-slate-50 dark:bg-[var(--bg-page)] border border-slate-200 dark:border-[var(--border-card)] rounded-xl px-3 py-2 text-slate-900 dark:text-white text-center font-mono focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30"
                 />
               </div>
               <div>
                 <span className="text-[10px] text-slate-500 dark:text-slate-400 block mb-1">Phút</span>
                 <input
+                  aria-label="Tăng ca (phút)"
                   type="number"
                   min={0}
                   max={59}
                   value={inputOTMinutes}
                   disabled={isSubmitting}
                   onChange={(e) => handleOTChange(inputOTHours, e.target.value === '' ? '' : Number(e.target.value), inputOTSeconds)}
-                  className="w-full bg-slate-50 dark:bg-[#0f1224] border border-slate-200 dark:border-[#272d5a] rounded-xl px-3 py-2 text-slate-900 dark:text-white text-center font-mono focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30"
+                  className="w-full bg-slate-50 dark:bg-[var(--bg-page)] border border-slate-200 dark:border-[var(--border-card)] rounded-xl px-3 py-2 text-slate-900 dark:text-white text-center font-mono focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30"
                 />
               </div>
               <div>
                 <span className="text-[10px] text-slate-500 dark:text-slate-400 block mb-1">Giây</span>
                 <input
+                  aria-label="Tăng ca (giây)"
                   type="number"
                   min={0}
                   max={59}
                   value={inputOTSeconds}
                   disabled={isSubmitting}
                   onChange={(e) => handleOTChange(inputOTHours, inputOTMinutes, e.target.value === '' ? '' : Number(e.target.value))}
-                  className="w-full bg-slate-50 dark:bg-[#0f1224] border border-slate-200 dark:border-[#272d5a] rounded-xl px-3 py-2 text-slate-900 dark:text-white text-center font-mono focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30"
+                  className="w-full bg-slate-50 dark:bg-[var(--bg-page)] border border-slate-200 dark:border-[var(--border-card)] rounded-xl px-3 py-2 text-slate-900 dark:text-white text-center font-mono focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30"
                 />
               </div>
             </div>
@@ -299,11 +325,11 @@ export const AttendanceEditModal: React.FC<AttendanceEditModalProps> = ({
 
           {/* Input 3: Lý do điều chỉnh (Bắt buộc) */}
           <div className="space-y-1.5">
-            <label className="font-semibold text-slate-900 dark:text-white flex items-center justify-between">
+            <label htmlFor={fieldId + '-1'} className="font-semibold text-slate-900 dark:text-white flex items-center justify-between">
               <span>Lý do điều chỉnh <span className="text-rose-500 font-bold">*</span></span>
-              <span className="text-[10px] text-slate-500 dark:text-slate-400">Bắt buộc giải trình</span>
+              <span className="text-[10px] text-slate-500 dark:text-slate-400" id={fieldId + "-reason-hint"}>Bắt buộc giải trình</span>
             </label>
-            <textarea
+            <textarea id={fieldId + '-1'} required aria-describedby={fieldId + "-reason-hint"}
               value={reason}
               disabled={isSubmitting}
               onChange={(e) => {
@@ -312,18 +338,18 @@ export const AttendanceEditModal: React.FC<AttendanceEditModalProps> = ({
               }}
               rows={2}
               placeholder="Nhập lý do điều chỉnh (ví dụ: Phê duyệt OT ngày nghỉ, điều chỉnh giờ công theo đề xuất quản lý...)"
-              className="w-full bg-slate-50 dark:bg-[#0f1224] border border-slate-200 dark:border-[#272d5a] rounded-xl px-3 py-2 text-slate-900 dark:text-white text-xs focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 resize-none placeholder:text-slate-400"
+              className="w-full bg-slate-50 dark:bg-[var(--bg-page)] border border-slate-200 dark:border-[var(--border-card)] rounded-xl px-3 py-2 text-slate-900 dark:text-white text-xs focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 resize-none placeholder:text-slate-400"
             />
           </div>
 
         </div>
 
-        <div className="p-6 border-t border-slate-100 dark:border-[#21264b] flex justify-end gap-3">
+        <div className="p-6 border-t border-slate-100 dark:border-[var(--border-card)] flex justify-end gap-3">
           <button
             type="button"
-            onClick={onClose}
+            onClick={requestClose}
             disabled={isSubmitting}
-            className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-[#0f1224] hover:bg-slate-200 dark:hover:bg-[#1d2243] transition-colors cursor-pointer disabled:opacity-50"
+            className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-[var(--bg-page)] hover:bg-slate-200 dark:hover:bg-[var(--bg-hover)] transition-colors cursor-pointer disabled:opacity-50"
           >
             Hủy
           </button>
@@ -341,5 +367,5 @@ export const AttendanceEditModal: React.FC<AttendanceEditModalProps> = ({
     </div>
   );
 
-  return createPortal(modalNode, document.body);
+  return <>{createPortal(modalNode, document.body)}<ConfirmAction {...dialog} /></>;
 };

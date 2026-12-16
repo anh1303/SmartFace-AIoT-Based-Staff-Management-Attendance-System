@@ -1,25 +1,100 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { ChevronDown, Download, FileSpreadsheet, FileText } from 'lucide-react';
 import { ActionButton } from './feedback/ActionFeedback';
 
 export type ReportFormat = 'excel' | 'pdf';
 
-export function ReportExportButton({ onExport, disabled = false }: { onExport: (format: ReportFormat) => unknown; disabled?: boolean }) {
+const formats = [
+  { format: 'excel', label: 'Xuất Excel', detail: 'Định dạng .xlsx', Icon: FileSpreadsheet },
+  { format: 'pdf', label: 'Xuất PDF', detail: 'Định dạng .pdf', Icon: FileText },
+] as const;
+
+export function ReportExportButton({ onExport, disabled = false }: {
+  onExport: (format: ReportFormat) => unknown;
+  disabled?: boolean;
+}) {
   const [open, setOpen] = useState(false);
-  const root = useRef<HTMLDivElement>(null);
   const [exporting, setExporting] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+  const initialIndex = useRef(0);
+  const menuId = useId();
+
+  const menuItems = () => Array.from(menu.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? []);
+
   useEffect(() => {
-    const dismiss = (event: MouseEvent) => { if (!root.current?.contains(event.target as Node)) setOpen(false); };
-    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false); };
-    document.addEventListener('mousedown', dismiss); document.addEventListener('keydown', escape);
-    return () => { document.removeEventListener('mousedown', dismiss); document.removeEventListener('keydown', escape); };
-  }, []);
-  return <div className="relative w-fit" ref={root}>
-    <button type="button" disabled={disabled || exporting} aria-busy={exporting || undefined} aria-expanded={open} aria-haspopup="true" onClick={() => setOpen(!open)} className="sf-button h-10 px-4 rounded-xl text-xs whitespace-nowrap">
-      <Download className="w-4 h-4 text-blue-600" /> {exporting ? 'Đang xuất…' : 'Xuất báo cáo'} <ChevronDown className="w-4 h-4" />
-    </button>
-    {open && <div className="absolute right-0 top-full mt-2 z-50 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-lg overflow-hidden">
-      {([['excel', 'Xuất Excel', 'Định dạng .xlsx', FileSpreadsheet], ['pdf', 'Xuất PDF', 'Định dạng .pdf', FileText]] as const).map(([format, label, detail, Icon]) => <ActionButton key={format} type="button" busyLabel="Đang xuất…" disabled={exporting} onClick={async () => { setExporting(true); try { await onExport(format); setOpen(false); } finally { setExporting(false); } }} className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800 focus-visible:bg-slate-100 dark:focus-visible:bg-slate-800 border-b last:border-0 border-slate-100 dark:border-slate-700"><Icon className={`w-4 h-4 ${format === 'excel' ? 'text-green-600' : 'text-red-500'}`} /><span><span className="block text-sm font-semibold text-slate-900 dark:text-white">{label}</span><span className="block text-xs text-slate-500 dark:text-slate-400 mt-1">{detail}</span></span></ActionButton>)}
-    </div>}
-  </div>;
+    if (!open) return;
+    menuItems()[initialIndex.current]?.focus();
+    const dismiss = (event: PointerEvent) => {
+      if (!root.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', dismiss);
+    return () => document.removeEventListener('pointerdown', dismiss);
+  }, [open]);
+
+  function showMenu(index = 0) {
+    initialIndex.current = index;
+    setOpen(true);
+  }
+
+  function onMenuKey(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      if (!exporting) { setOpen(false); trigger.current?.focus(); }
+      return;
+    }
+    const items = menuItems();
+    const index = items.indexOf(event.target as HTMLButtonElement);
+    const last = items.length - 1;
+    if (event.key === 'ArrowDown') items[(index + 1) % items.length]?.focus();
+    else if (event.key === 'ArrowUp') items[(index - 1 + items.length) % items.length]?.focus();
+    else if (event.key === 'Home') items[0]?.focus();
+    else if (event.key === 'End') items[last]?.focus();
+    else return;
+    event.preventDefault();
+  }
+
+  return (
+    <div className="relative w-fit" ref={root} onBlur={event => {
+      if (!exporting && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+    }}>
+      <button ref={trigger} type="button" disabled={disabled} aria-busy={exporting || undefined}
+        aria-expanded={open} aria-haspopup="menu" aria-controls={open ? menuId : undefined}
+        onClick={() => { if (exporting) return; if (open) setOpen(false); else showMenu(); }}
+        onKeyDown={event => {
+          if (exporting || (event.key !== 'ArrowDown' && event.key !== 'ArrowUp')) return;
+          event.preventDefault();
+          showMenu(event.key === 'ArrowUp' ? formats.length - 1 : 0);
+        }}
+        className="sf-button whitespace-nowrap">
+        <Download size={16} aria-hidden="true" />
+        {exporting ? 'Đang xuất…' : 'Xuất báo cáo'}
+        <ChevronDown size={16} aria-hidden="true" />
+      </button>
+      {open && (
+        <div ref={menu} id={menuId} role="menu" aria-label="Định dạng xuất báo cáo" onKeyDown={onMenuKey}
+          className="sf-panel absolute right-0 top-full z-50 mt-2 min-w-44 shadow-lg">
+          {formats.map(({ format, label, detail, Icon }) => (
+            <ActionButton key={format} role="menuitem" tabIndex={-1} busyLabel="Đang xuất…" disabled={exporting}
+              className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-[var(--bg-hover)]"
+              onClick={async () => {
+                setExporting(true);
+                try {
+                  await onExport(format);
+                  setOpen(false);
+                  trigger.current?.focus();
+                } finally {
+                  setExporting(false);
+                }
+              }}>
+              <Icon size={16} aria-hidden="true" />
+              <span><span className="block font-semibold">{label}</span><span className="sf-secondary block">{detail}</span></span>
+            </ActionButton>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }

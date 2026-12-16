@@ -55,9 +55,10 @@ export const useShiftContext = (options?: { loadData?: boolean }): ShiftContextT
     throw new Error('useShiftContext must be used within a ShiftProvider');
   }
   const loadData = options?.loadData ?? true;
+  const { _retainData: retainData } = context;
   useEffect(() => {
     if (!loadData) return;
-    return context._retainData();
-  }, [context._retainData, loadData]);
+    return retainData();
+  }, [retainData, loadData]);
   return context;
 };

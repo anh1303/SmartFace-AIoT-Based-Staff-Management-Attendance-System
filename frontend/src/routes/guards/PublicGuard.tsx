@@ -1,22 +1,18 @@
 import React from 'react';
 import { Navigate, Outlet } from 'react-router-dom';
 import { useAuth } from '@/features/auth';
-import { LoadingScreen } from '../../components/common/feedback/LoadingScreen';
 
 interface PublicGuardProps {
   children?: React.ReactNode;
 }
 
 /**
- * PublicGuard ensures that authenticated users visiting public-only routes (such as /login)
- * are seamlessly redirected to their respective dashboards instead of seeing the login form again.
+ * PublicGuard redirects authenticated users visiting public-only routes (such as /login)
+ * to their respective dashboards. Guests are rendered immediately without a blocking
+ * loading screen while background session verification runs, keeping /login LCP fast.
  */
 export const PublicGuard: React.FC<PublicGuardProps> = ({ children }) => {
-  const { currentUser, isInitializing } = useAuth();
-
-  if (isInitializing) {
-    return <LoadingScreen message="Đang kiểm tra trạng thái đăng nhập..." />;
-  }
+  const { currentUser } = useAuth();
 
   if (currentUser) {
     const isManagerOrAdmin =

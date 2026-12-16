@@ -30,7 +30,11 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    errorBoundaryLogger.error('Uncaught error caught by ErrorBoundary:', error, errorInfo);
+    if (import.meta.env.DEV) {
+      errorBoundaryLogger.error('Uncaught error caught by ErrorBoundary:', error, errorInfo);
+    } else {
+      errorBoundaryLogger.error(`Uncaught UI error (${error.name || 'Error'})`);
+    }
     this.setState({ errorInfo });
   }
 
@@ -59,8 +63,8 @@ export class ErrorBoundary extends Component<Props, State> {
       }
 
       return (
-        <div className="min-h-screen bg-[#f5f7fc] dark:bg-[#0b0d19] text-slate-900 dark:text-slate-200 flex items-center justify-center p-4 sm:p-6 font-sans">
-          <div className="max-w-xl w-full bg-white dark:bg-[#13162b] border border-slate-200/80 dark:border-[#21264b] rounded-2xl p-6 sm:p-8 shadow-xl relative overflow-hidden">
+        <div className="min-h-screen bg-[#f5f7fc] dark:bg-[var(--bg-page)] text-slate-900 dark:text-slate-200 flex items-center justify-center p-4 sm:p-6 font-sans">
+          <div className="max-w-xl w-full bg-white dark:bg-[var(--bg-card)] border border-slate-200/80 dark:border-[var(--border-card)] rounded-2xl p-6 sm:p-8 shadow-xl relative overflow-hidden">
             {/* Ambient Background Glow */}
             <div className="absolute top-0 right-0 w-64 h-64 bg-rose-500/10 rounded-full blur-[90px] pointer-events-none" />
 
@@ -80,18 +84,20 @@ export class ErrorBoundary extends Component<Props, State> {
             </div>
 
             {/* Error Message Card */}
-            <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#0f1224] border border-slate-200 dark:border-[#272d5a] text-xs space-y-2 mb-6">
+            <div className="p-4 rounded-xl bg-slate-50 dark:bg-[var(--bg-page)] border border-slate-200 dark:border-[var(--border-card)] text-xs space-y-2 mb-6">
               <div className="flex items-center gap-2 text-rose-600 dark:text-rose-400 font-semibold">
                 <ShieldAlert className="w-4 h-4 shrink-0" />
-                <span>Chi tiết lỗi:</span>
+                <span>Chi tiết sự cố:</span>
               </div>
               <p className="text-slate-700 dark:text-slate-300 font-mono text-[11px] break-words">
-                {this.state.error?.message || 'Không thể xác định nguyên nhân sự cố'}
+                {import.meta.env.DEV
+                  ? (this.state.error?.message || 'Không thể xác định nguyên nhân sự cố')
+                  : 'Đã xảy ra lỗi không mong muốn. Vui lòng thử lại hoặc tải lại trang.'}
               </p>
             </div>
 
-            {/* Collapsible Stack Trace */}
-            {this.state.errorInfo && (
+            {/* Collapsible Stack Trace (Dev Only) */}
+            {import.meta.env.DEV && this.state.errorInfo && (
               <div className="mb-6">
                 <button
                   type="button"
@@ -102,7 +108,7 @@ export class ErrorBoundary extends Component<Props, State> {
                   {this.state.showDetails ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                 </button>
                 {this.state.showDetails && (
-                  <pre className="mt-2 p-3 bg-slate-50 dark:bg-[#0f1224] rounded-xl border border-slate-200 dark:border-[#272d5a] text-[10px] font-mono text-slate-600 dark:text-slate-400 overflow-x-auto max-h-48 whitespace-pre-wrap leading-relaxed">
+                  <pre className="mt-2 p-3 bg-slate-50 dark:bg-[var(--bg-page)] rounded-xl border border-slate-200 dark:border-[var(--border-card)] text-[10px] font-mono text-slate-600 dark:text-slate-400 overflow-x-auto max-h-48 whitespace-pre-wrap leading-relaxed">
                     {this.state.errorInfo.componentStack}
                   </pre>
                 )}
@@ -110,7 +116,7 @@ export class ErrorBoundary extends Component<Props, State> {
             )}
 
             {/* Action Buttons */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-200 dark:border-[#21264b]">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-200 dark:border-[var(--border-card)]">
               <button
                 type="button"
                 onClick={this.handleReset}
@@ -122,7 +128,7 @@ export class ErrorBoundary extends Component<Props, State> {
               <button
                 type="button"
                 onClick={this.handleHardReload}
-                className="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#0f1224] dark:hover:bg-[#1a1e3a] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-[#272d5a] font-semibold text-xs transition-colors flex items-center justify-center gap-2"
+                className="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[var(--bg-page)] dark:hover:bg-[var(--bg-hover)] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-[var(--border-card)] font-semibold text-xs transition-colors flex items-center justify-center gap-2"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>Làm mới trang</span>
@@ -130,7 +136,7 @@ export class ErrorBoundary extends Component<Props, State> {
               <button
                 type="button"
                 onClick={this.handleGoHome}
-                className="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#0f1224] dark:hover:bg-[#1a1e3a] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-[#272d5a] font-semibold text-xs transition-colors flex items-center justify-center gap-2"
+                className="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[var(--bg-page)] dark:hover:bg-[var(--bg-hover)] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-[var(--border-card)] font-semibold text-xs transition-colors flex items-center justify-center gap-2"
               >
                 <Home className="w-3.5 h-3.5" />
                 <span>Về trang chủ</span>

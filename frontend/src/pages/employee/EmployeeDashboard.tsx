@@ -1,3 +1,4 @@
+import { KpiCard } from '@/components/common/data-display/KpiCard';
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Bell, CalendarClock, CalendarCheck, Clock, LayoutDashboard, ScanFace, Timer, UserX, Wallet } from 'lucide-react';
@@ -49,7 +50,8 @@ export const EmployeeDashboard: React.FC = () => {
   return <div className="sf-employee-page space-y-7">
     <PageHeaderBanner icon={<span className="sf-employee-title-icon"><LayoutDashboard size={22}/></span>} title={`Xin chào, ${currentUser?.full_name || 'bạn'} 👋`}/>
     {(overview.isError || shifts.isError || payrollError) && <p role="alert" className="sf-feedback error">Không tải đủ dữ liệu tổng quan. <button className="underline" onClick={() => { void overview.refetch(); shifts.refetchShifts(); }}>Thử tải lại công và lịch</button>{payrollError && <span> · Không tải được bảng lương.</span>}</p>}
-    <div className="sf-employee-overview">{metrics.map(({ title, icon: Icon, value, detail }) => <section className="sf-employee-metric" key={title}><h2><Icon size={19} aria-hidden="true"/>{title}</h2><p className="sf-employee-value">{value}</p><p className="sf-secondary">{detail}</p></section>)}
+    <div className="sf-employee-overview">
+      <div className="contents">{metrics.map(({ title, icon: Icon, value, detail }) => <KpiCard key={title} label={title} icon={<Icon size={16} />} value={value} detail={detail} />)}</div>
       <section className="sf-employee-metric sf-employee-notification-panel"><h2><Bell size={19} aria-hidden="true"/>Thông báo</h2>{notifications.isPending && employeeId ? <p role="status" className="mt-4">Đang tải…</p> : notifications.isError ? <p role="alert" className="mt-4">Không tải được thông báo. <button className="underline" onClick={() => void notifications.refetch()}>Thử lại</button></p> : notifications.data?.length ? <ul className="sf-employee-notifications" tabIndex={0} aria-label="Danh sách thông báo">{notifications.data.map(item => <li key={item.id}><strong>{item.title}</strong><p className="sf-secondary">{item.message}</p><time className="sf-secondary" dateTime={item.timestamp}>{new Date(item.timestamp).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}</time></li>)}</ul> : <p className="sf-secondary mt-4">Không có thông báo.</p>}</section>
     </div>
   </div>;

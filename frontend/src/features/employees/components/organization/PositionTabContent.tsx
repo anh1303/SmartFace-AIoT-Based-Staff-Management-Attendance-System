@@ -1,3 +1,4 @@
+import { useId as useFieldId } from 'react';
 import { ActionButton } from '@/components/common/feedback/ActionFeedback';
 import React from 'react';
 import {
@@ -89,11 +90,12 @@ export const PositionTabContent: React.FC<PositionTabContentProps> = ({
   deletingPosId,
   handleExecuteDeletePos,
 }) => {
+  const fieldId = useFieldId();
   return (
     <div className="space-y-3">
       {/* Draft Add Form */}
       {isAddingPos && (
-        <div className="p-4 rounded-2xl bg-blue-50/70 dark:bg-[#18152e] border-2 border-blue-400/80 dark:border-blue-500/70 shadow-md animate-in fade-in slide-in-from-top-2 duration-200 space-y-3">
+        <div className="p-4 rounded-2xl bg-blue-50/70 dark:bg-[var(--info-surface)] border-2 border-blue-400/80 dark:border-blue-500/70 shadow-md animate-in fade-in slide-in-from-top-2 duration-200 space-y-3">
           <div className="flex items-center justify-between pb-2 border-b border-blue-200 dark:border-blue-500/30">
             <div className="flex items-center gap-2">
               <div className="p-1.5 rounded-lg bg-blue-600 text-white">
@@ -114,10 +116,10 @@ export const PositionTabContent: React.FC<PositionTabContentProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="space-y-1 sm:col-span-1">
-              <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+              <label htmlFor={fieldId + '-1'} className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
                 Tên chức vụ <span className="text-rose-500">*</span>
               </label>
-              <input
+              <input id={fieldId + '-1'}
                 ref={addPosInputRef}
                 type="text"
                 placeholder="Ví dụ: Kỹ sư AIoT Cấp Cao"
@@ -127,18 +129,18 @@ export const PositionTabContent: React.FC<PositionTabContentProps> = ({
                   if (e.key === 'Enter') handleSaveNewPos();
                   if (e.key === 'Escape') setIsAddingPos(false);
                 }}
-                className="w-full bg-white dark:bg-[#0f1224] border border-blue-300 dark:border-blue-500/60 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-400"
+                className="w-full bg-white dark:bg-[var(--bg-page)] border border-blue-300 dark:border-blue-500/60 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-400"
               />
             </div>
 
             <div className="space-y-1 sm:col-span-1">
-              <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+              <label htmlFor={fieldId + '-2'} className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
                 Phòng ban
               </label>
-              <select
+              <select id={fieldId + '-2'}
                 value={newPosDeptId || ''}
                 onChange={(e) => setNewPosDeptId(Number(e.target.value))}
-                className="w-full bg-white dark:bg-[#0f1224] border border-blue-300 dark:border-blue-500/60 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-400 cursor-pointer"
+                className="w-full bg-white dark:bg-[var(--bg-page)] border border-blue-300 dark:border-blue-500/60 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-400 cursor-pointer"
               >
                 {departments.map((d) => (
                   <option key={d.id} value={d.id}>
@@ -149,15 +151,15 @@ export const PositionTabContent: React.FC<PositionTabContentProps> = ({
             </div>
 
             <div className="space-y-1 sm:col-span-1">
-              <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+              <label htmlFor={fieldId + '-3'} className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
                 Cấp bậc
               </label>
-              <select
+              <select id={fieldId + '-3'}
                 value={newPosLevel}
                 onChange={(e) =>
                   setNewPosLevel(e.target.value as 'EMPLOYEE' | 'MANAGER')
                 }
-                className="w-full bg-white dark:bg-[#0f1224] border border-blue-300 dark:border-blue-500/60 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-400 cursor-pointer"
+                className="w-full bg-white dark:bg-[var(--bg-page)] border border-blue-300 dark:border-blue-500/60 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-400 cursor-pointer"
               >
                 <option value="EMPLOYEE">Nhân viên</option>
                 <option value="MANAGER">Quản lý</option>
@@ -170,7 +172,7 @@ export const PositionTabContent: React.FC<PositionTabContentProps> = ({
               type="button"
               disabled={savingAddPos}
               onClick={() => setIsAddingPos(false)}
-              className="px-3.5 py-1.5 rounded-xl bg-slate-200 dark:bg-[#181c38] hover:bg-slate-300 dark:hover:bg-[#20254b] text-slate-700 dark:text-slate-300 font-medium text-xs transition-colors cursor-pointer"
+              className="px-3.5 py-1.5 rounded-xl bg-slate-200 dark:bg-[var(--bg-hover)] hover:bg-slate-300 dark:hover:bg-[var(--bg-hover-strong)] text-slate-700 dark:text-slate-300 font-medium text-xs transition-colors cursor-pointer"
             >
               Hủy
             </button>
@@ -198,7 +200,7 @@ export const PositionTabContent: React.FC<PositionTabContentProps> = ({
           <span className="text-xs">Đang tải danh sách chức vụ từ CSDL...</span>
         </div>
       ) : filteredPositions.length === 0 ? (
-        <div className="py-12 text-center rounded-2xl bg-slate-50 dark:bg-[#0f1224]/40 border border-dashed border-slate-200 dark:border-[#21264b]">
+        <div className="py-12 text-center rounded-2xl bg-slate-50 dark:bg-[var(--bg-page)]/40 border border-dashed border-slate-200 dark:border-[var(--border-card)]">
           <Briefcase className="w-9 h-9 text-slate-400 dark:text-slate-600 mx-auto mb-2" />
           <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
             {searchQuery || deptFilterForPos !== 'ALL'
@@ -230,10 +232,10 @@ export const PositionTabContent: React.FC<PositionTabContentProps> = ({
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div className="space-y-1">
-                      <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                      <label htmlFor={fieldId + '-4'} className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
                         Tên chức vụ
                       </label>
-                      <input
+                      <input id={fieldId + '-4'}
                         type="text"
                         value={editPosName}
                         onChange={(e) => setEditPosName(e.target.value)}
@@ -241,18 +243,18 @@ export const PositionTabContent: React.FC<PositionTabContentProps> = ({
                           if (e.key === 'Enter') handleSaveEditPos(pos.id);
                           if (e.key === 'Escape') setEditingPosId(null);
                         }}
-                        className="w-full bg-white dark:bg-[#0f1224] border border-amber-300 dark:border-amber-500/60 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-amber-400"
+                        className="w-full bg-white dark:bg-[var(--bg-page)] border border-amber-300 dark:border-amber-500/60 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-amber-400"
                       />
                     </div>
 
                     <div className="space-y-1">
-                      <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                      <label htmlFor={fieldId + '-5'} className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
                         Phòng ban
                       </label>
-                      <select
+                      <select id={fieldId + '-5'}
                         value={editPosDeptId || ''}
                         onChange={(e) => setEditPosDeptId(Number(e.target.value))}
-                        className="w-full bg-white dark:bg-[#0f1224] border border-amber-300 dark:border-amber-500/60 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-amber-400 cursor-pointer"
+                        className="w-full bg-white dark:bg-[var(--bg-page)] border border-amber-300 dark:border-amber-500/60 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-amber-400 cursor-pointer"
                       >
                         {departments.map((d) => (
                           <option key={d.id} value={d.id}>
@@ -263,15 +265,15 @@ export const PositionTabContent: React.FC<PositionTabContentProps> = ({
                     </div>
 
                     <div className="space-y-1">
-                      <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                      <label htmlFor={fieldId + '-6'} className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
                         Cấp bậc
                       </label>
-                      <select
+                      <select id={fieldId + '-6'}
                         value={editPosLevel}
                         onChange={(e) =>
                           setEditPosLevel(e.target.value as 'EMPLOYEE' | 'MANAGER')
                         }
-                        className="w-full bg-white dark:bg-[#0f1224] border border-amber-300 dark:border-amber-500/60 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-amber-400 cursor-pointer"
+                        className="w-full bg-white dark:bg-[var(--bg-page)] border border-amber-300 dark:border-amber-500/60 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-amber-400 cursor-pointer"
                       >
                         <option value="EMPLOYEE">Nhân viên</option>
                         <option value="MANAGER">Quản lý</option>
@@ -284,7 +286,7 @@ export const PositionTabContent: React.FC<PositionTabContentProps> = ({
                       type="button"
                       disabled={savingEditPos}
                       onClick={() => setEditingPosId(null)}
-                      className="px-3 py-1.5 rounded-xl bg-slate-200 dark:bg-[#181c38] hover:bg-slate-300 dark:hover:bg-[#20254b] text-slate-700 dark:text-slate-300 font-medium text-xs transition-colors cursor-pointer"
+                      className="px-3 py-1.5 rounded-xl bg-slate-200 dark:bg-[var(--bg-hover)] hover:bg-slate-300 dark:hover:bg-[var(--bg-hover-strong)] text-slate-700 dark:text-slate-300 font-medium text-xs transition-colors cursor-pointer"
                     >
                       Hủy
                     </button>
@@ -311,7 +313,7 @@ export const PositionTabContent: React.FC<PositionTabContentProps> = ({
             return (
               <div
                 key={pos.id}
-                className="p-3.5 rounded-2xl bg-white dark:bg-[#0f1224]/70 border border-slate-200/90 dark:border-[#21264b] hover:border-blue-300 dark:hover:border-[#2e3566] transition-all group shadow-xs space-y-2.5"
+                className="p-3.5 rounded-2xl bg-white dark:bg-[var(--bg-page)]/70 border border-slate-200/90 dark:border-[var(--border-card)] hover:border-blue-300 dark:hover:border-[var(--info-border)] transition-all group shadow-xs space-y-2.5"
               >
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5">
                   <div className="flex items-start sm:items-center gap-3">
@@ -344,8 +346,8 @@ export const PositionTabContent: React.FC<PositionTabContentProps> = ({
                     <button
                       type="button"
                       onClick={() => handleStartEditPos(pos)}
-                      className="p-1.5 rounded-xl text-slate-500 hover:text-blue-600 dark:text-slate-400 dark:hover:text-blue-300 hover:bg-blue-50 dark:hover:bg-[#1f244d] transition-all cursor-pointer"
-                      title="Sửa chức vụ"
+                      className="p-1.5 rounded-xl text-slate-500 hover:text-blue-600 dark:text-slate-400 dark:hover:text-blue-300 hover:bg-blue-50 dark:hover:bg-[var(--bg-hover)] transition-all cursor-pointer"
+                      aria-label="Sửa chức vụ" title="Sửa chức vụ"
                     >
                       <Edit2 className="w-4 h-4" />
                     </button>
@@ -353,7 +355,7 @@ export const PositionTabContent: React.FC<PositionTabContentProps> = ({
                       type="button"
                       onClick={() => setDeleteConfirmPos(pos)}
                       className="p-1.5 rounded-xl text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-all cursor-pointer"
-                      title="Xóa chức vụ"
+                      aria-label="Xóa chức vụ" title="Xóa chức vụ"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -361,7 +363,7 @@ export const PositionTabContent: React.FC<PositionTabContentProps> = ({
                 </div>
 
                 {/* Stats footer in card */}
-                <div className="flex items-center gap-4 pt-2 border-t border-slate-100 dark:border-[#1a1f3f] text-[11px] text-slate-500 dark:text-slate-400">
+                <div className="flex items-center gap-4 pt-2 border-t border-slate-100 dark:border-[var(--border-card)] text-[11px] text-slate-500 dark:text-slate-400">
                   <div className="flex items-center gap-1.5">
                     <Users className="w-3.5 h-3.5 text-indigo-500" />
                     <span>
@@ -392,7 +394,7 @@ export const PositionTabContent: React.FC<PositionTabContentProps> = ({
                         type="button"
                         disabled={isDeleting}
                         onClick={() => setDeleteConfirmPos(null)}
-                        className="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-[#181c38] text-slate-700 dark:text-slate-300 text-xs font-medium cursor-pointer"
+                        className="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-[var(--bg-hover)] text-slate-700 dark:text-slate-300 text-xs font-medium cursor-pointer"
                       >
                         Hủy
                       </button>

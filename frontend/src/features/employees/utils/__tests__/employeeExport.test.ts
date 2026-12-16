@@ -1,18 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import * as XLSX from 'xlsx';
+import { saveWorkbook } from '@/utils/saveWorkbook';
 import {
   buildEmployeeExportRows,
   exportEmployeesToExcel,
 } from '../employeeExport';
 import type { Employee } from '../../types';
 
-vi.mock('xlsx', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('xlsx')>();
-  return {
-    ...actual,
-    writeFile: vi.fn(),
-  };
-});
+vi.mock('@/utils/saveWorkbook', () => ({
+  saveWorkbook: vi.fn().mockResolvedValue(false),
+}));
 
 describe('employeeExport utility', () => {
   const mockEmployees: Employee[] = [
@@ -100,21 +96,21 @@ describe('employeeExport utility', () => {
       'error',
       'Không thể xuất danh sách nhân viên'
     );
-    expect(XLSX.writeFile).not.toHaveBeenCalled();
+    expect(saveWorkbook).not.toHaveBeenCalled();
   });
 
-  it('exportEmployeesToExcel successfully exports workbook to .xlsx', () => {
+  it('exportEmployeesToExcel successfully exports workbook to .xlsx', async () => {
     const showToast = vi.fn();
-    exportEmployeesToExcel({
+    await exportEmployeesToExcel({
       employees: mockEmployees,
       showToast,
       fileName: 'Danh_sach_nhan_su_test.xlsx',
     });
 
-    expect(XLSX.writeFile).toHaveBeenCalledTimes(1);
-    const [wb, fileName] = (XLSX.writeFile as any).mock.calls[0];
+    expect(saveWorkbook).toHaveBeenCalledTimes(1);
+    const [sheets, fileName] = (saveWorkbook as any).mock.calls[0];
     expect(fileName).toBe('Danh_sach_nhan_su_test.xlsx');
-    expect(wb.SheetNames).toContain('Danh sách nhân viên');
+    expect(sheets.map((s: any) => s.name)).toContain('Danh sách nhân viên');
     expect(showToast).not.toHaveBeenCalled();
   });
 });

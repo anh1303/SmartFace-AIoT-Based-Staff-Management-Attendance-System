@@ -42,7 +42,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     active.current = [...active.current, { id, title, message, type }];
     generations.current.set(id, generation);
     setToasts(active.current);
-    timers.current.set(id, setTimeout(() => removeToast(id), 5000));
+    timers.current.set(id, setTimeout(() => removeToast(id), type === 'error' || type === 'warning' ? 12000 : 6000));
 
     // Đồng thời đưa thông báo vào Floating Notification Bubble
     addNotification?.({ title, message, type });

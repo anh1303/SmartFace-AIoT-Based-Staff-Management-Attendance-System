@@ -13,6 +13,7 @@ export interface Operation {
 const active = (job: Operation) => job.status === 'queued' || job.status === 'running';
 const statusText = (job: Operation) => active(job) ? 'Đang thực hiện' : job.status === 'succeeded' ? 'Đã thành công' : 'Lỗi';
 const counts = (job: Operation) => `${job.progress.completed}/${job.progress.total} · ${job.progress.succeeded} thành công · ${job.progress.failed} lỗi · ${job.progress.skipped} bỏ qua`;
+const EMPTY_JOBS: Operation[] = [];
 const Context = createContext<{ jobs: Operation[] } | null>(null);
 export const useOperations = () => { const context = useContext(Context); if (!context) throw new Error('OperationsProvider is required'); return context; };
 
@@ -29,7 +30,7 @@ export function OperationsProvider({ children }: { children: React.ReactNode }) 
     const response = await apiFetch<Operation[]>('/api/operations', { signal });
     return response.data || [];
   }, refetchInterval: (q) => (q.state.data?.some(active) ? 4000 : false), staleTime: 30000, retry: 1 });
-  const jobs = userId ? query.data || [] : [];
+  const jobs = (userId ? query.data : undefined) ?? EMPTY_JOBS;
 
   useEffect(() => {
     shown.current.clear(); completed.current.clear();

@@ -55,9 +55,9 @@ export const ReportsDepartmentTable: React.FC<ReportsDepartmentTableProps> = ({
   };
 
   return (
-    <div className="bg-white dark:bg-[#13162b] border border-slate-200/80 dark:border-[#21264b] rounded-2xl p-5 shadow-xs transition-colors">
+    <div className="bg-white dark:bg-[var(--bg-card)] border border-slate-200/80 dark:border-[var(--border-card)] rounded-2xl p-5 shadow-xs transition-colors">
       {/* Header: Đã xóa phụ đề và badge góc phải theo yêu cầu */}
-      <div className="flex items-center gap-2.5 mb-4 pb-3 border-b border-slate-100 dark:border-[#1d2243]">
+      <div className="flex items-center gap-2.5 mb-4 pb-3 border-b border-slate-100 dark:border-[var(--border-card)]">
         <div className="w-8 h-8 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
           <Building2 className="w-4 h-4" />
         </div>
@@ -135,32 +135,32 @@ export const ReportsDepartmentTable: React.FC<ReportsDepartmentTableProps> = ({
         </TableBody>
 
         {departmentsData.length > 0 && (
-          <tfoot className="sticky bottom-0 z-10 bg-slate-50 dark:bg-[#0c0f1f] font-bold text-slate-900 dark:text-white border-t border-slate-200 dark:border-[#28305c] shadow-xs">
+          <tfoot className="sticky bottom-0 z-10 bg-slate-50 dark:bg-[var(--bg-page)] font-bold text-slate-900 dark:text-white border-t border-slate-200 dark:border-[var(--border-card)] shadow-xs">
             <tr>
-              <td className="py-3 px-4 uppercase text-[11px] tracking-wider text-left border-r border-slate-200 dark:border-[#202752] bg-slate-50 dark:bg-[#0c0f1f]">
+              <td className="py-3 px-4 uppercase text-[11px] tracking-wider text-left border-r border-slate-200 dark:border-[var(--border-card)] bg-slate-50 dark:bg-[var(--bg-page)]">
                 Tổng cộng
               </td>
-              <td className="py-3 px-4 text-center font-mono border-r border-slate-200 dark:border-[#202752] bg-slate-50 dark:bg-[#0c0f1f]">
+              <td className="py-3 px-4 text-center font-mono border-r border-slate-200 dark:border-[var(--border-card)] bg-slate-50 dark:bg-[var(--bg-page)]">
                 {totalEmployees}
               </td>
-              <td className="py-3 px-4 text-center font-mono border-r border-slate-200 dark:border-[#202752] bg-slate-50 dark:bg-[#0c0f1f]">
+              <td className="py-3 px-4 text-center font-mono border-r border-slate-200 dark:border-[var(--border-card)] bg-slate-50 dark:bg-[var(--bg-page)]">
                 {totalPunches.toLocaleString('vi-VN')}
               </td>
-              <td className="py-3 px-4 text-center font-mono text-emerald-600 dark:text-emerald-400 border-r border-slate-200 dark:border-[#202752] bg-slate-50 dark:bg-[#0c0f1f]">
+              <td className="py-3 px-4 text-center font-mono text-emerald-600 dark:text-emerald-400 border-r border-slate-200 dark:border-[var(--border-card)] bg-slate-50 dark:bg-[var(--bg-page)]">
                 {totalOvertime > 0 ? `${totalOvertime.toFixed(1)} giờ` : '0 giờ'}
               </td>
-              <td className="py-3 px-4 text-center font-mono text-rose-600 dark:text-rose-400 border-r border-slate-200 dark:border-[#202752] bg-slate-50 dark:bg-[#0c0f1f]">
+              <td className="py-3 px-4 text-center font-mono text-rose-600 dark:text-rose-400 border-r border-slate-200 dark:border-[var(--border-card)] bg-slate-50 dark:bg-[var(--bg-page)]">
                 {totalLateEarly > 0 ? `${totalLateEarly.toFixed(1)} giờ` : '0 giờ'}
               </td>
-              <td className="py-3 px-4 text-center font-mono text-rose-600 dark:text-rose-400 border-r border-slate-200 dark:border-[#202752] bg-slate-50 dark:bg-[#0c0f1f]">
+              <td className="py-3 px-4 text-center font-mono text-rose-600 dark:text-rose-400 border-r border-slate-200 dark:border-[var(--border-card)] bg-slate-50 dark:bg-[var(--bg-page)]">
                 {totalAbsences} ca
               </td>
-              <td className="py-3 px-4 text-center border-r border-slate-200 dark:border-[#202752] bg-slate-50 dark:bg-[#0c0f1f]">
+              <td className="py-3 px-4 text-center border-r border-slate-200 dark:border-[var(--border-card)] bg-slate-50 dark:bg-[var(--bg-page)]">
                 <span className={`font-mono font-bold px-2 py-0.5 rounded-md text-[11px] ${getRateBadgeClass(overallOnTimeRate)}`}>
                   {totalPunches > 0 ? `${overallOnTimeRate}%` : '—'}
                 </span>
               </td>
-              <td className="py-3 px-4 text-right font-mono text-emerald-600 dark:text-emerald-400 bg-slate-50 dark:bg-[#0c0f1f]">
+              <td className="py-3 px-4 text-right font-mono text-emerald-600 dark:text-emerald-400 bg-slate-50 dark:bg-[var(--bg-page)]">
                 {totalSalary.toLocaleString('vi-VN')} ₫
               </td>
             </tr>

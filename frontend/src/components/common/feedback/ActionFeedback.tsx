@@ -6,11 +6,11 @@ import { useToast } from '../../../context/ToastContext';
 export const DialogActionContext = createContext<(() => () => void) | null>(null);
 const FormPendingContext = createContext(false);
 
-export function ActionError({ message, title }: { message?: string; title?: string }) {
+export function ActionError({ message, title, id }: { message?: string; title?: string; id?: string }) {
   const toast = useToast(true);
   const reportError = toast?.reportError;
   useEffect(() => { if (message) reportError?.(message, title); }, [message, title, reportError]);
-  return message && !reportError ? <p role="alert" className="sf-feedback error text-sm">{message}</p> : null;
+  return message ? <p id={id} role={reportError ? undefined : "alert"} className="sf-feedback error text-sm">{message}</p> : null;
 }
 
 function useAction() {
@@ -29,11 +29,11 @@ function useAction() {
     catch (cause) {
       const message = cause instanceof Error ? cause.message : 'Không thực hiện được thao tác. Vui lòng thử lại.';
       if (toast?.reportError) toast.reportError(message, undefined, checkpoint);
-      else setError(message);
+      setError(message);
     }
     finally { running.current = false; setPending(false); release?.(); }
   }
-  return { pending, error, run };
+  return { pending, error, run, announcesErrors: Boolean(toast?.reportError) };
 }
 
 type ActionButtonProps = Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'onClick'> & {
@@ -49,7 +49,7 @@ export function ActionButton({ busyLabel = 'Đang lưu…', onClick, children, d
       onClick={onClick ? event => { if (!disabled && !pending) void action.run(() => onClick(event)); } : undefined}>
       {pending ? <><Loader2 aria-hidden="true" size={15} className="inline-block animate-spin motion-reduce:animate-none mr-1.5"/>{busyLabel}</> : children}
     </button>
-    {action.error && <p role="alert" className="sf-feedback error text-sm">{action.error}</p>}
+    {action.error && <p role={action.announcesErrors ? undefined : "alert"} className="sf-feedback error text-sm">{action.error}</p>}
   </>;
 }
 
@@ -64,6 +64,6 @@ export function ActionForm({ onSubmit, children, ...props }: ActionFormProps) {
     <FormPendingContext.Provider value={action.pending}>
       <fieldset disabled={action.pending} className="min-w-0 border-0 p-0 m-0 space-y-4">{children}</fieldset>
     </FormPendingContext.Provider>
-    {action.error && <p role="alert" className="sf-feedback error text-sm">{action.error}</p>}
+    {action.error && <p role={action.announcesErrors ? undefined : "alert"} className="sf-feedback error text-sm">{action.error}</p>}
   </form>;
 }

@@ -36,7 +36,7 @@ export function resolveDefaultWhepUrl(params?: {
     return '/camera/pi4_cam/whep';
   }
 
-  const hostname = params?.hostname ?? (typeof window !== 'undefined' && window.location.hostname ? window.location.hostname : '192.168.1.170');
+  const hostname = params?.hostname ?? (typeof window !== 'undefined' && window.location.hostname ? window.location.hostname : 'localhost');
   return `http://${hostname}:8889/pi4_cam/whep`;
 }
 
@@ -376,7 +376,7 @@ const AdminWebRTCPlayer: React.FC<WebRTCPlayerProps> = ({
           <span className="text-xs font-semibold tracking-wide text-white uppercase flex items-center gap-1.5">
             <Radio
               className={`w-3.5 h-3.5 ${
-                !settings.streamEnabled ? 'text-purple-400' : isLive ? 'text-emerald-400' : 'text-slate-400'
+                !settings.streamEnabled ? 'text-purple-400' : isLive ? 'text-emerald-400' : 'text-slate-300'
               }`}
             />
             {!settings.streamEnabled
@@ -404,10 +404,11 @@ const AdminWebRTCPlayer: React.FC<WebRTCPlayerProps> = ({
               type="button"
               disabled={isSwitchingMode}
               onClick={() => handleSwitchMode('CHECK_IN')}
+              aria-pressed={activeMode === 'CHECK_IN'}
               className={`px-3 py-1 text-[11px] font-bold rounded-md transition-all ${
                 activeMode === 'CHECK_IN'
                   ? 'bg-blue-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-white'
+                  : 'text-slate-300 hover:text-white'
               }`}
             >
               VÀO CA
@@ -416,10 +417,11 @@ const AdminWebRTCPlayer: React.FC<WebRTCPlayerProps> = ({
               type="button"
               disabled={isSwitchingMode}
               onClick={() => handleSwitchMode('CHECK_OUT')}
+              aria-pressed={activeMode === 'CHECK_OUT'}
               className={`px-3 py-1 text-[11px] font-bold rounded-md transition-all ${
                 activeMode === 'CHECK_OUT'
                   ? 'bg-amber-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-white'
+                  : 'text-slate-300 hover:text-white'
               }`}
             >
               TAN CA
@@ -430,17 +432,19 @@ const AdminWebRTCPlayer: React.FC<WebRTCPlayerProps> = ({
             type="button"
             onClick={startConnection}
             title="Làm mới kết nối"
+            aria-label="Làm mới kết nối"
             className="p-1.5 rounded-lg bg-slate-800/80 text-slate-300 hover:text-white hover:bg-slate-700/80 transition-all border border-slate-700"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${isConnecting ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${isConnecting ? 'animate-spin' : ''}`} aria-hidden="true" />
           </button>
           <button
             type="button"
             onClick={handleToggleFullscreen}
             title="Xem toàn màn hình"
+            aria-label="Xem toàn màn hình"
             className="p-1.5 rounded-lg bg-slate-800/80 text-slate-300 hover:text-white hover:bg-slate-700/80 transition-all border border-slate-700"
           >
-            <Maximize2 className="w-3.5 h-3.5" />
+            <Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -464,7 +468,7 @@ const AdminWebRTCPlayer: React.FC<WebRTCPlayerProps> = ({
               <VideoOff className="w-7 h-7 text-purple-400" />
             </div>
             <h4 className="text-sm sm:text-base font-bold text-white mb-1">Camera Kiosk Đã Tắt</h4>
-            <p className="text-xs text-slate-400 max-w-sm mb-4 leading-relaxed">
+            <p className="text-xs text-slate-300 max-w-sm mb-4 leading-relaxed">
               Camera phần cứng trên Kiosk đã được tắt hoàn toàn (không lấy hình, không phát luồng video). Nhận diện khuôn mặt và điểm danh tạm ngừng cho đến khi bạn bật lại camera.
             </p>
             <button
@@ -481,7 +485,7 @@ const AdminWebRTCPlayer: React.FC<WebRTCPlayerProps> = ({
               <>
                 <div className="w-12 h-12 rounded-full border-4 border-emerald-500/20 border-t-emerald-500 animate-spin mb-4" />
                 <p className="text-sm font-medium text-slate-200">Đang thiết lập kênh WebRTC tới MediaMTX...</p>
-                <p className="text-xs text-slate-500 font-mono mt-1">{streamUrl}</p>
+                <p className="text-xs text-slate-300 font-mono mt-1">{streamUrl}</p>
               </>
             ) : (
               <>
@@ -489,7 +493,7 @@ const AdminWebRTCPlayer: React.FC<WebRTCPlayerProps> = ({
                   <VideoOff className="w-6 h-6 text-red-400" />
                 </div>
                 <h4 className="text-sm font-semibold text-slate-200 mb-1">Chưa thể kết nối tới Camera Edge</h4>
-                <p className="text-xs text-slate-400 max-w-sm mb-4">
+                <p className="text-xs text-slate-300 max-w-sm mb-4">
                   {errorMsg || 'Vui lòng kiểm tra Raspberry Pi đã chạy lệnh "python edge_client.py" và MediaMTX Server đang mở.'}
                 </p>
                 <button
@@ -506,7 +510,7 @@ const AdminWebRTCPlayer: React.FC<WebRTCPlayerProps> = ({
       </div>
 
       {/* Bottom Info Footer */}
-      <div className="grid grid-cols-3 h-14 shrink-0 gap-3 items-center whitespace-nowrap overflow-hidden px-4 bg-slate-900 border-t border-slate-800 text-xs text-slate-400">
+      <div className="grid grid-cols-3 h-14 shrink-0 gap-3 items-center whitespace-nowrap overflow-hidden px-4 bg-slate-900 border-t border-slate-800 text-xs text-slate-300">
         <div className="flex min-w-0 items-center gap-1.5 font-medium text-slate-300">
           <Video className="w-3.5 h-3.5 shrink-0 text-blue-400" />
           <span className="shrink-0">Kênh:</span>
@@ -519,7 +523,7 @@ const AdminWebRTCPlayer: React.FC<WebRTCPlayerProps> = ({
         </div>
 
         <div className="flex min-w-0 items-center gap-2" title={`Chế độ hiện tại: ${activeMode === 'CHECK_IN' ? 'CHECK-IN' : activeMode === 'CHECK_OUT' ? 'CHECK-OUT' : activeMode === 'AUTO' ? 'TỰ ĐỘNG (AUTO)' : 'TẮT / CHỜ CẢM BIẾN'}`}>
-          <span className="shrink-0 text-[11px] text-slate-400">Chế độ hiện tại:</span>
+          <span className="shrink-0 text-[11px] text-slate-300">Chế độ hiện tại:</span>
           <span
             className={`truncate min-w-0 px-2 py-0.5 rounded font-mono font-bold text-[10px] ${
               activeMode === 'CHECK_IN'
@@ -528,7 +532,7 @@ const AdminWebRTCPlayer: React.FC<WebRTCPlayerProps> = ({
                 ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
                 : activeMode === 'AUTO'
                 ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                : 'bg-slate-700/40 text-slate-400 border border-slate-600/50'
+                : 'bg-slate-700/60 text-slate-200 border border-slate-500/60'
             }`}
           >
             {activeMode === 'CHECK_IN' ? 'CHECK-IN' : activeMode === 'CHECK_OUT' ? 'CHECK-OUT' : activeMode === 'AUTO' ? 'TỰ ĐỘNG (AUTO)' : 'TẮT / CHỜ CẢM BIẾN'}

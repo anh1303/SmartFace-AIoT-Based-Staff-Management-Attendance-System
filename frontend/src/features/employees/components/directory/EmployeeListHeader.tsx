@@ -38,7 +38,7 @@ export const EmployeeListHeader: React.FC<EmployeeListHeaderProps> = ({
             <button
               type="button"
               onClick={handleOpenDrawer}
-              className="h-10 px-4 rounded-xl bg-white/80 hover:bg-white text-slate-700 dark:bg-[#181c38]/90 dark:hover:bg-[#20254b] dark:text-slate-200 border border-blue-200/80 dark:border-[#272d5a] hover:border-blue-300 dark:hover:border-blue-500/50 backdrop-blur-sm text-xs font-semibold flex items-center gap-2 shadow-xs transition-all cursor-pointer group whitespace-nowrap"
+              className="h-10 px-4 rounded-xl bg-white/80 hover:bg-white text-slate-700 dark:bg-[var(--bg-hover)]/90 dark:hover:bg-[var(--bg-hover)] dark:text-slate-200 border border-blue-200/80 dark:border-[var(--border-card)] hover:border-blue-300 dark:hover:border-blue-500/50 backdrop-blur-sm text-xs font-semibold flex items-center gap-2 shadow-xs transition-all cursor-pointer group whitespace-nowrap"
               title="Quản lý danh mục phòng ban và chức vụ trên cơ sở dữ liệu"
             >
               <Settings className="w-4 h-4 text-blue-600 dark:text-blue-400 group-hover:rotate-45 transition-transform duration-300" />

@@ -31,11 +31,11 @@ export const FaceConfirmModal: React.FC<FaceConfirmModalProps> = ({
       maxWidth="md"
     >
       <div className="space-y-4">
-        <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#0f1224] border border-slate-200/80 dark:border-[#21264b] text-xs text-slate-700 dark:text-slate-300 space-y-2">
+        <div className="p-4 rounded-xl bg-slate-50 dark:bg-[var(--bg-page)] border border-slate-200/80 dark:border-[var(--border-card)] text-xs text-slate-700 dark:text-slate-300 space-y-2">
           <p className="font-semibold text-slate-900 dark:text-white">
             Xác nhận ghi nhận {photoCount} ảnh mẫu sinh trắc học?
           </p>
-          <div className="pt-2 border-t border-slate-200/60 dark:border-[#21264b] flex items-center justify-between text-[11px] text-emerald-600 dark:text-emerald-400 font-mono">
+          <div className="pt-2 border-t border-slate-200/60 dark:border-[var(--border-card)] flex items-center justify-between text-[11px] text-emerald-600 dark:text-emerald-400 font-mono">
             <span>ĐIỀU KIỆN: TỐI THIỂU 3 ẢNH (HIỆN CÓ {photoCount} ẢNH)</span>
           </div>
         </div>
@@ -45,7 +45,7 @@ export const FaceConfirmModal: React.FC<FaceConfirmModalProps> = ({
             type="button"
             disabled={analyzingFace}
             onClick={onClose}
-            className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#0f1224] dark:hover:bg-[#1d2243] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-[#272d5a] text-xs font-semibold cursor-pointer"
+            className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[var(--bg-page)] dark:hover:bg-[var(--bg-hover)] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-[var(--border-card)] text-xs font-semibold cursor-pointer"
           >
             Hủy bỏ
           </button>
@@ -98,7 +98,7 @@ export const FaceResultModal: React.FC<FaceResultModalProps> = ({
       maxWidth="md"
     >
       <div className="space-y-4">
-        <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#0f1224] border border-slate-200/80 dark:border-[#21264b] space-y-3">
+        <div className="p-4 rounded-xl bg-slate-50 dark:bg-[var(--bg-page)] border border-slate-200/80 dark:border-[var(--border-card)] space-y-3">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
               Trạng thái xử lý:
@@ -110,7 +110,7 @@ export const FaceResultModal: React.FC<FaceResultModalProps> = ({
           </div>
 
           <div className="grid grid-cols-2 gap-3 pt-2">
-            <div className="p-3 rounded-xl bg-white dark:bg-[#13162b] border border-slate-200/80 dark:border-[#21264b]">
+            <div className="p-3 rounded-xl bg-white dark:bg-[var(--bg-card)] border border-slate-200/80 dark:border-[var(--border-card)]">
               <span className="text-[11px] text-slate-500 dark:text-slate-400 block mb-1">
                 Khung hình trích xuất:
               </span>
@@ -126,7 +126,7 @@ export const FaceResultModal: React.FC<FaceResultModalProps> = ({
               </span>
             </div>
 
-            <div className="p-3 rounded-xl bg-white dark:bg-[#13162b] border border-slate-200/80 dark:border-[#21264b]">
+            <div className="p-3 rounded-xl bg-white dark:bg-[var(--bg-card)] border border-slate-200/80 dark:border-[var(--border-card)]">
               <span className="text-[11px] text-slate-500 dark:text-slate-400 block mb-1">
                 Vector 512-D hợp lệ:
               </span>
@@ -211,7 +211,7 @@ export const FingerprintConfirmModal: React.FC<FingerprintConfirmModalProps> = (
       maxWidth="md"
     >
       <div className="space-y-4">
-        <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#0f1224] border border-slate-200/80 dark:border-[#21264b] text-xs text-slate-700 dark:text-slate-300 space-y-2">
+        <div className="p-4 rounded-xl bg-slate-50 dark:bg-[var(--bg-page)] border border-slate-200/80 dark:border-[var(--border-card)] text-xs text-slate-700 dark:text-slate-300 space-y-2">
           <p className="font-semibold text-slate-900 dark:text-white">
             Xác nhận lưu và đồng bộ mẫu vân tay
           </p>
@@ -231,7 +231,7 @@ export const FingerprintConfirmModal: React.FC<FingerprintConfirmModalProps> = (
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#0f1224] dark:hover:bg-[#1d2243] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-[#272d5a] text-xs font-semibold cursor-pointer"
+            className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[var(--bg-page)] dark:hover:bg-[var(--bg-hover)] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-[var(--border-card)] text-xs font-semibold cursor-pointer"
           >
             Hủy bỏ
           </button>

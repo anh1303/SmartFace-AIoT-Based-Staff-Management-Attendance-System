@@ -57,9 +57,9 @@ export const ReportsBiometricAndPunctualityCharts: React.FC<ReportsBiometricAndP
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
       {/* CỘT TRÁI: Phương thức chấm công (chỉ 2 phương thức: Khuôn mặt và Vân tay) */}
-      <div className="lg:col-span-6 bg-white dark:bg-[#13162b] border border-slate-200/80 dark:border-[#21264b] rounded-2xl p-5 shadow-xs flex flex-col justify-between">
+      <div className="lg:col-span-6 bg-white dark:bg-[var(--bg-card)] border border-slate-200/80 dark:border-[var(--border-card)] rounded-2xl p-5 shadow-xs flex flex-col justify-between">
         <div>
-          <div className="flex items-center gap-2.5 mb-4 pb-3 border-b border-slate-100 dark:border-[#1d2243]">
+          <div className="flex items-center gap-2.5 mb-4 pb-3 border-b border-slate-100 dark:border-[var(--border-card)]">
             <div className="w-8 h-8 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
               <ScanFace className="w-4 h-4" />
             </div>
@@ -70,7 +70,7 @@ export const ReportsBiometricAndPunctualityCharts: React.FC<ReportsBiometricAndP
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* Donut 1: Khuôn mặt */}
-            <div className="p-3.5 rounded-xl bg-slate-50/70 dark:bg-[#161a35]/60 border border-slate-200/60 dark:border-[#242b58] flex flex-col items-center">
+            <div className="p-3.5 rounded-xl bg-slate-50/70 dark:bg-[var(--bg-card)]/60 border border-slate-200/60 dark:border-[var(--border-card)] flex flex-col items-center">
               <div className="flex items-center gap-2 self-start mb-2">
                 <div className="w-6 h-6 rounded-lg bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center">
                   <ScanFace className="w-3.5 h-3.5" />
@@ -111,7 +111,7 @@ export const ReportsBiometricAndPunctualityCharts: React.FC<ReportsBiometricAndP
               />
 
               {/* 3 Categories Legend */}
-              <div className="w-full space-y-1.5 pt-2 border-t border-slate-200/50 dark:border-[#242b58] text-[11px]">
+              <div className="w-full space-y-1.5 pt-2 border-t border-slate-200/50 dark:border-[var(--border-card)] text-[11px]">
                 <div className="flex items-center justify-between">
                   <span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-400">
                     <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
@@ -152,7 +152,7 @@ export const ReportsBiometricAndPunctualityCharts: React.FC<ReportsBiometricAndP
             </div>
 
             {/* Donut 2: Vân tay */}
-            <div className="p-3.5 rounded-xl bg-slate-50/70 dark:bg-[#161a35]/60 border border-slate-200/60 dark:border-[#242b58] flex flex-col items-center">
+            <div className="p-3.5 rounded-xl bg-slate-50/70 dark:bg-[var(--bg-card)]/60 border border-slate-200/60 dark:border-[var(--border-card)] flex flex-col items-center">
               <div className="flex items-center gap-2 self-start mb-2">
                 <div className="w-6 h-6 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
                   <Fingerprint className="w-3.5 h-3.5" />
@@ -193,7 +193,7 @@ export const ReportsBiometricAndPunctualityCharts: React.FC<ReportsBiometricAndP
               />
 
               {/* 3 Categories Legend */}
-              <div className="w-full space-y-1.5 pt-2 border-t border-slate-200/50 dark:border-[#242b58] text-[11px]">
+              <div className="w-full space-y-1.5 pt-2 border-t border-slate-200/50 dark:border-[var(--border-card)] text-[11px]">
                 <div className="flex items-center justify-between">
                   <span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-400">
                     <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
@@ -237,8 +237,8 @@ export const ReportsBiometricAndPunctualityCharts: React.FC<ReportsBiometricAndP
       </div>
 
       {/* CỘT PHẢI: Biểu đồ tỉ lệ đúng giờ theo ngày */}
-      <div className="lg:col-span-6 bg-white dark:bg-[#13162b] border border-slate-200/80 dark:border-[#21264b] rounded-2xl p-5 shadow-xs flex flex-col justify-between">
-        <div className="flex items-center gap-2.5 mb-4 pb-3 border-b border-slate-100 dark:border-[#1d2243]">
+      <div className="lg:col-span-6 bg-white dark:bg-[var(--bg-card)] border border-slate-200/80 dark:border-[var(--border-card)] rounded-2xl p-5 shadow-xs flex flex-col justify-between">
+        <div className="flex items-center gap-2.5 mb-4 pb-3 border-b border-slate-100 dark:border-[var(--border-card)]">
           <div className="w-8 h-8 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
             <TrendingUp className="w-4 h-4" />
           </div>
@@ -256,7 +256,7 @@ export const ReportsBiometricAndPunctualityCharts: React.FC<ReportsBiometricAndP
                   <stop offset="95%" stopColor="#38bdf8" stopOpacity={0.0} />
                 </linearGradient>
               </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="#21264b" opacity={0.4} vertical={false} />
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--border-divider)" opacity={0.4} vertical={false} />
               <XAxis
                 dataKey="day"
                 stroke="#64748b"
@@ -273,8 +273,8 @@ export const ReportsBiometricAndPunctualityCharts: React.FC<ReportsBiometricAndP
               />
               <Tooltip
                 contentStyle={{
-                  backgroundColor: '#0f1224',
-                  borderColor: '#272d5a',
+                  backgroundColor: 'var(--bg-card)',
+                  borderColor: 'var(--border-card)',
                   borderRadius: '12px',
                   fontSize: '11px',
                   color: '#fff',
@@ -292,7 +292,7 @@ export const ReportsBiometricAndPunctualityCharts: React.FC<ReportsBiometricAndP
                 strokeWidth={2.5}
                 fillOpacity={1}
                 fill="url(#colorRate)"
-                dot={{ r: 3, fill: '#38bdf8', strokeWidth: 1.5, stroke: '#0f1224' }}
+                dot={{ r: 3, fill: '#38bdf8', strokeWidth: 1.5, stroke: 'var(--bg-card)' }}
                 activeDot={{ r: 5, fill: '#38bdf8', stroke: '#fff', strokeWidth: 2 }}
               />
             </AreaChart>

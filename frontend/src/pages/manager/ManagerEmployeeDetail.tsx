@@ -1,4 +1,6 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import { tabPanelProps } from '@/components/common/navigation/tabAccessibility';
+import { ContentSkeleton } from '@/components/common/feedback/ContentSkeleton';
+import React, { useId, useState, useEffect, useMemo } from 'react';
 import { useSearchParams, useNavigate, useParams } from 'react-router-dom';
 import { useEmployeeContext } from '@/features/employees';
 import { useToast } from '../../context/ToastContext';
@@ -27,6 +29,9 @@ export const ManagerEmployeeDetail: React.FC = () => {
   const {
     employees,
     updateEmployee,
+    isLoading: employeesLoading,
+    isError: employeesError,
+    refetchEmployees,
   } = useEmployeeContext();
   const { showToast } = useToast();
 
@@ -54,6 +59,7 @@ export const ManagerEmployeeDetail: React.FC = () => {
   }, [employees, isManager, managerDept, currentUser]);
 
   // Get selected employee ID from route params, query string, or default to first allowed employee
+  const tabId = useId();
   const urlEmployeeId = params.id || searchParams.get('id') || searchParams.get('employee_id');
 
   const [selectedEmpCode, setSelectedEmpCode] = useState<string>(() => {
@@ -223,9 +229,11 @@ export const ManagerEmployeeDetail: React.FC = () => {
     }
   };
 
+  if (!currentEmp && employeesLoading) return <ContentSkeleton label="Đang tải hồ sơ nhân viên…" />;
+  if (!currentEmp && employeesError) return <div role="alert" className="sf-feedback error items-center justify-between flex-wrap">Không thể tải hồ sơ nhân viên.<button type="button" className="sf-button" onClick={() => void refetchEmployees()}>Thử lại</button></div>;
   if (!currentEmp) {
     return (
-      <div className="p-8 text-center bg-white dark:bg-[#13162b] border border-slate-200/80 dark:border-[#21264b] rounded-xl shadow-xs">
+      <div className="p-8 text-center bg-white dark:bg-[var(--bg-card)] border border-slate-200/80 dark:border-[var(--border-card)] rounded-xl shadow-xs">
         <Users className="w-12 h-12 text-slate-400 dark:text-slate-500 mx-auto mb-3" />
         <h2 className="text-lg font-bold text-slate-900 dark:text-white">Chưa có dữ liệu nhân viên</h2>
         <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Vui lòng thêm nhân viên mới vào hệ thống.</p>
@@ -243,7 +251,7 @@ export const ManagerEmployeeDetail: React.FC = () => {
   if (isDifferentDepartment(currentEmp, currentUser)) {
     return (
       <div className="space-y-6 pb-12">
-        <div className="p-10 text-center bg-white dark:bg-[#13162b] border border-rose-300/70 dark:border-rose-900/40 rounded-2xl shadow-sm max-w-2xl mx-auto my-6">
+        <div className="p-10 text-center bg-white dark:bg-[var(--bg-card)] border border-rose-300/70 dark:border-rose-900/40 rounded-2xl shadow-sm max-w-2xl mx-auto my-6">
           <div className="w-16 h-16 rounded-2xl bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto mb-4 border border-rose-200 dark:border-rose-800/60 shadow-xs">
             <ShieldAlert className="w-8 h-8" />
           </div>
@@ -269,7 +277,7 @@ export const ManagerEmployeeDetail: React.FC = () => {
                   const fallback = scopedEmployees.find(e => !isAnotherManager(e, currentUser));
                   if (fallback) handleSelectEmployee(fallback);
                 }}
-                className="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-[#181c38] dark:hover:bg-[#20254b] dark:text-slate-200 rounded-xl text-xs font-semibold border border-slate-200 dark:border-[#272d5a] transition-all cursor-pointer"
+                className="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-[var(--bg-hover)] dark:hover:bg-[var(--bg-hover-strong)] dark:text-slate-200 rounded-xl text-xs font-semibold border border-slate-200 dark:border-[var(--border-card)] transition-all cursor-pointer"
               >
                 Xem nhân viên phòng mình
               </button>
@@ -294,7 +302,7 @@ export const ManagerEmployeeDetail: React.FC = () => {
           onNextEmployee={handleNextEmployee}
           onOpenEditModal={handleOpenEditModal}
         />
-        <div className="p-10 text-center bg-white dark:bg-[#13162b] border border-amber-300/70 dark:border-amber-900/40 rounded-2xl shadow-sm max-w-2xl mx-auto my-6">
+        <div className="p-10 text-center bg-white dark:bg-[var(--bg-card)] border border-amber-300/70 dark:border-amber-900/40 rounded-2xl shadow-sm max-w-2xl mx-auto my-6">
           <div className="w-16 h-16 rounded-2xl bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center mx-auto mb-4 border border-amber-200 dark:border-amber-800/60 shadow-xs">
             <ShieldAlert className="w-8 h-8" />
           </div>
@@ -324,7 +332,7 @@ export const ManagerEmployeeDetail: React.FC = () => {
                   const fallback = scopedEmployees.find(e => !isAnotherManager(e, currentUser));
                   if (fallback) handleSelectEmployee(fallback);
                 }}
-                className="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-[#181c38] dark:hover:bg-[#20254b] dark:text-slate-200 rounded-xl text-xs font-semibold border border-slate-200 dark:border-[#272d5a] transition-all cursor-pointer"
+                className="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-[var(--bg-hover)] dark:hover:bg-[var(--bg-hover-strong)] dark:text-slate-200 rounded-xl text-xs font-semibold border border-slate-200 dark:border-[var(--border-card)] transition-all cursor-pointer"
               >
                 Xem nhân viên khác
               </button>
@@ -341,6 +349,7 @@ export const ManagerEmployeeDetail: React.FC = () => {
       <EmployeeDetailHeader
         currentEmp={currentEmp}
         employees={scopedEmployees}
+        tabId={tabId}
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         onSelectEmployee={handleSelectEmployee}
@@ -349,6 +358,7 @@ export const ManagerEmployeeDetail: React.FC = () => {
         onOpenEditModal={handleOpenEditModal}
       />
 
+      <div {...tabPanelProps(tabId, activeTab)}>
       {/* 2. TAB 1: OVERVIEW & BIOMETRICS */}
       {activeTab === 'overview' && (
         <EmployeeOverviewTab
@@ -408,6 +418,8 @@ export const ManagerEmployeeDetail: React.FC = () => {
           showToast={showToast}
         />
       )}
+
+      </div>
 
       {/* 6. MODAL EDIT EMPLOYEE (Tái sử dụng EditEmployeeModal) */}
       <EditEmployeeModal

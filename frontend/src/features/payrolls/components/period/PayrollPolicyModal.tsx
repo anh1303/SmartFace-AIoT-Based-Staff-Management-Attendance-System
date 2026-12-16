@@ -1,3 +1,4 @@
+import { useId as useFieldId } from 'react';
 import { ActionButton, ActionForm } from '@/components/common/feedback/ActionFeedback';
 import React, { useEffect, useRef, useState } from 'react';
 import { Modal } from '../../../../components/common/overlays/Modal';
@@ -27,6 +28,7 @@ export const PayrollPolicyModal: React.FC<PayrollPolicyModalProps> = ({
   onChangePolicyData,
   onSavePolicy,
 }) => {
+  const fieldId = useFieldId();
   const baseline = useRef<PolicyFormData>(policyData);
   const requestId = useRef(0);
   const [loading, setLoading] = useState(false);
@@ -127,10 +129,10 @@ export const PayrollPolicyModal: React.FC<PayrollPolicyModalProps> = ({
         </div>}
         <fieldset disabled={blocked} className="space-y-4 disabled:opacity-60">
         <div>
-          <label className="block text-xs text-slate-700 dark:text-slate-400 font-medium mb-1">
+          <label htmlFor={fieldId + '-1'} className="block text-xs text-slate-700 dark:text-slate-400 font-medium mb-1">
             Hệ số thưởng làm thêm giờ
           </label>
-          <input
+          <input id={fieldId + '-1'}
             type="number"
             min={0}
             max={50}
@@ -142,7 +144,7 @@ export const PayrollPolicyModal: React.FC<PayrollPolicyModalProps> = ({
                 overtime_rate: parseFloat(e.target.value) || 0,
               }))
             }
-            className="w-full bg-slate-50 dark:bg-[#0f1224] border border-slate-200 dark:border-[#272d5a] rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-blue-500 font-mono"
+            className="w-full bg-slate-50 dark:bg-[var(--bg-page)] border border-slate-200 dark:border-[var(--border-card)] rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-blue-500 font-mono"
             placeholder="Ví dụ: 2.0 (200% lương giờ)"
             required
           />
@@ -150,10 +152,10 @@ export const PayrollPolicyModal: React.FC<PayrollPolicyModalProps> = ({
         </div>
 
         <div>
-          <label className="block text-xs text-slate-700 dark:text-slate-400 font-medium mb-1">
+          <label htmlFor={fieldId + '-2'} className="block text-xs text-slate-700 dark:text-slate-400 font-medium mb-1">
             Hệ số phạt đi trễ / về sớm
           </label>
-          <input
+          <input id={fieldId + '-2'}
             type="number"
             min={0}
             max={50}
@@ -165,7 +167,7 @@ export const PayrollPolicyModal: React.FC<PayrollPolicyModalProps> = ({
                 late_early_penalty: parseFloat(e.target.value) || 0,
               }))
             }
-            className="w-full bg-slate-50 dark:bg-[#0f1224] border border-slate-200 dark:border-[#272d5a] rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-blue-500 font-mono"
+            className="w-full bg-slate-50 dark:bg-[var(--bg-page)] border border-slate-200 dark:border-[var(--border-card)] rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-blue-500 font-mono"
             placeholder="Ví dụ: 1.5 (150% lương giờ)"
             required
           />
@@ -173,10 +175,10 @@ export const PayrollPolicyModal: React.FC<PayrollPolicyModalProps> = ({
         </div>
 
         <div>
-          <label className="block text-xs text-slate-700 dark:text-slate-400 font-medium mb-1">
+          <label htmlFor={fieldId + '-3'} className="block text-xs text-slate-700 dark:text-slate-400 font-medium mb-1">
             Hệ số phạt nghỉ làm không lý do
           </label>
-          <input
+          <input id={fieldId + '-3'}
             type="number"
             min={0}
             max={50}
@@ -188,7 +190,7 @@ export const PayrollPolicyModal: React.FC<PayrollPolicyModalProps> = ({
                 absence_penalty_rate: parseFloat(e.target.value) || 0,
               }))
             }
-            className="w-full bg-slate-50 dark:bg-[#0f1224] border border-slate-200 dark:border-[#272d5a] rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-blue-500 font-mono"
+            className="w-full bg-slate-50 dark:bg-[var(--bg-page)] border border-slate-200 dark:border-[var(--border-card)] rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-blue-500 font-mono"
             placeholder="Ví dụ: 2.0 (200% lương giờ ca vắng)"
             required
           />
@@ -196,10 +198,10 @@ export const PayrollPolicyModal: React.FC<PayrollPolicyModalProps> = ({
         </div>
 
         <div>
-          <label className="block text-xs text-slate-700 dark:text-slate-400 font-medium mb-1">
+          <label htmlFor={fieldId + '-4'} className="block text-xs text-slate-700 dark:text-slate-400 font-medium mb-1">
             Ghi chú / Mô tả quy định
           </label>
-          <textarea
+          <textarea id={fieldId + '-4'}
             rows={2}
             value={policyData.description}
             onChange={(e) =>
@@ -208,7 +210,7 @@ export const PayrollPolicyModal: React.FC<PayrollPolicyModalProps> = ({
                 description: e.target.value,
               }))
             }
-            className="w-full bg-slate-50 dark:bg-[#0f1224] border border-slate-200 dark:border-[#272d5a] rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
+            className="w-full bg-slate-50 dark:bg-[var(--bg-page)] border border-slate-200 dark:border-[var(--border-card)] rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
             placeholder="Mô tả chính sách áp dụng..."
           />
         </div>
@@ -218,7 +220,7 @@ export const PayrollPolicyModal: React.FC<PayrollPolicyModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl text-xs text-slate-700 dark:text-slate-300 bg-slate-100 hover:bg-slate-200 dark:bg-[#0f1224] dark:hover:bg-[#1a1e3a] border border-slate-200 dark:border-[#272d5a] cursor-pointer"
+            className="px-4 py-2 rounded-xl text-xs text-slate-700 dark:text-slate-300 bg-slate-100 hover:bg-slate-200 dark:bg-[var(--bg-page)] dark:hover:bg-[var(--bg-hover)] border border-slate-200 dark:border-[var(--border-card)] cursor-pointer"
           >
             Hủy
           </button>

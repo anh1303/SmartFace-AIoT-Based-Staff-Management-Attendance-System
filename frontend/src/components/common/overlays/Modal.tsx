@@ -9,6 +9,7 @@ interface ModalProps {
   onClose: () => void;
   title: string;
   subtitle?: string;
+  describedBy?: string;
   children: React.ReactNode;
   maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | '2xl';
 }
@@ -18,6 +19,7 @@ export const Modal: React.FC<ModalProps> = ({
   onClose,
   title,
   subtitle,
+  describedBy,
   children,
   maxWidth = 'md'
 }) => {
@@ -49,11 +51,13 @@ export const Modal: React.FC<ModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`w-full ${maxWidthClass} bg-white dark:bg-[#13162b] text-slate-800 dark:text-slate-100 border border-slate-200/80 dark:border-[#21264b] rounded-xl shadow-xl overflow-hidden flex flex-col max-h-[90dvh] transition-colors`}
+        aria-describedby={describedBy}
+        tabIndex={-1}
+        className={`w-full ${maxWidthClass} bg-white dark:bg-[var(--bg-card)] text-slate-800 dark:text-slate-100 border border-slate-200/80 dark:border-[var(--border-card)] rounded-xl shadow-xl overflow-hidden flex flex-col max-h-[90dvh] transition-colors`}
         onClick={e => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-4 sm:px-6 py-4 border-b border-slate-200/80 dark:border-[#21264b] bg-slate-50/50 dark:bg-[#0f1224]/50 gap-4">
+        <div className="flex items-center justify-between px-4 sm:px-6 py-4 border-b border-slate-200/80 dark:border-[var(--border-card)] bg-slate-50/50 dark:bg-[var(--bg-page)]/50 gap-4">
           <div className="min-w-0 flex-1">
             <h3 id={titleId} className="text-lg font-bold text-slate-900 dark:text-white font-heading leading-snug break-words" title={title}>
               {title}
@@ -69,7 +73,7 @@ export const Modal: React.FC<ModalProps> = ({
             onClick={close}
             disabled={busy}
             aria-label="Đóng hộp thoại"
-            className="min-w-10 min-h-10 inline-flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#181c38] transition-colors cursor-pointer shrink-0"
+            className="min-w-10 min-h-10 inline-flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[var(--bg-hover)] transition-colors cursor-pointer shrink-0"
           >
             <X className="w-5 h-5" />
           </button>

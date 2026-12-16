@@ -19,7 +19,7 @@ export const DashboardDepartmentProgress: React.FC<DashboardDepartmentProgressPr
   const scheduledCount = employeeList.filter((e) => e.hasShift).length;
 
   return (
-    <div className="bg-white dark:bg-[#13162b] border border-slate-200/80 dark:border-[#21264b] rounded-2xl p-5 flex flex-col justify-between shadow-xs transition-colors h-full">
+    <div className="bg-white dark:bg-[var(--bg-card)] border border-slate-200/80 dark:border-[var(--border-card)] rounded-2xl p-5 flex flex-col justify-between shadow-xs transition-colors h-full">
       <div>
         <div className="flex items-center gap-2 mb-4">
           <Users className="w-4 h-4 text-purple-500" />
@@ -54,7 +54,7 @@ export const DashboardDepartmentProgress: React.FC<DashboardDepartmentProgressPr
                       {dept.scheduled}/{dept.total}
                     </span>
                   </div>
-                  <div className="w-full h-1.5 rounded-full bg-slate-100 dark:bg-[#1f244a] overflow-hidden">
+                  <div className="w-full h-1.5 rounded-full bg-slate-100 dark:bg-[var(--bg-hover)] overflow-hidden">
                     <div
                       className="h-full rounded-full transition-all duration-500"
                       style={{
@@ -86,7 +86,7 @@ export const DashboardDepartmentProgress: React.FC<DashboardDepartmentProgressPr
                     key={emp.employeeId}
                     className={`flex items-center justify-between p-2 rounded-xl transition-colors ${
                       emp.hasShift
-                        ? 'bg-slate-50/80 dark:bg-[#181c38]/60 border border-slate-200/50 dark:border-[#22274d]'
+                        ? 'bg-slate-50/80 dark:bg-[var(--bg-hover)]/60 border border-slate-200/50 dark:border-[var(--border-card)]'
                         : 'bg-transparent border border-transparent opacity-60'
                     }`}
                   >
@@ -94,8 +94,8 @@ export const DashboardDepartmentProgress: React.FC<DashboardDepartmentProgressPr
                       <div
                         className={`w-8 h-8 rounded-full ${
                           emp.hasShift
-                            ? 'bg-blue-100 dark:bg-[#1f254b] text-blue-700 dark:text-blue-300'
-                            : 'bg-slate-100 dark:bg-[#161a33] text-slate-400 dark:text-slate-500'
+                            ? 'bg-blue-100 dark:bg-[var(--info-surface)] text-blue-700 dark:text-blue-300'
+                            : 'bg-slate-100 dark:bg-[var(--bg-hover)] text-slate-400 dark:text-slate-500'
                         } font-bold flex items-center justify-center text-xs shrink-0 overflow-hidden`}
                       >
                         {emp.avatar ? (
@@ -129,7 +129,7 @@ export const DashboardDepartmentProgress: React.FC<DashboardDepartmentProgressPr
                           {emp.shiftName}
                         </span>
                       ) : (
-                        <span className="text-[10px] px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#1a1f3d] text-slate-400 dark:text-slate-500">
+                        <span className="text-[10px] px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[var(--bg-hover)] text-slate-400 dark:text-slate-500">
                           Nghỉ ca
                         </span>
                       )}

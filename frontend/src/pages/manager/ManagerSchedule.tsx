@@ -1,7 +1,10 @@
+import { parseDateFilter, useUrlFilters } from '@/hooks/useUrlFilters';
+import { ContentSkeleton } from '@/components/common/feedback/ContentSkeleton';
+import { ConfirmAction, useConfirmation } from '@/components/common/overlays/ConfirmAction';
 import { useOperations, OperationFailedError, UncertainWriteError, submitAndWait, type Operation } from '../../features/operations';
 import { ActionButton } from '../../components/common/feedback/ActionFeedback';
 import { submitScheduleBatch, submitScheduleCopy } from '../../features/schedules';
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useToast } from '../../context/ToastContext';
 import { useEmployeeContext } from '@/features/employees';
 import { useShifts } from '@/features/schedules';
@@ -35,7 +38,10 @@ export const ManagerSchedule: React.FC = () => {
   const managerDept = currentUser?.department;
 
   // Solar Calendar Week State (Default Monday of current week)
-  const [currentMonday, setCurrentMonday] = useState<Date>(() => getMonday(new Date()));
+  const { params: searchParams, update } = useUrlFilters();
+  const selectedWeek = parseDateFilter(searchParams.get('week'));
+  const currentMonday = getMonday(selectedWeek ? new Date(selectedWeek + 'T00:00:00') : new Date());
+  const setCurrentMonday = (monday: Date) => update({ week: formatDateToYYYYMMDD(monday) }, false);
   const startDateObj = currentMonday;
   const endDateObj = new Date(currentMonday);
   endDateObj.setDate(currentMonday.getDate() + 6);
@@ -47,23 +53,17 @@ export const ManagerSchedule: React.FC = () => {
   });
   const { workShifts, assignOrUpdateShift } = shiftState;
 
-  const [departmentFilter, setDepartmentFilter] = useState(() => {
-    if (role === 'manager' && currentUser?.department) {
-      return currentUser.department;
-    }
-    return 'ALL';
-  });
-  const [positionFilter, setPositionFilter] = useState('ALL');
-  const [searchTerm, setSearchTerm] = useState('');
+  const departmentFilter = (isManager && managerDept) || searchParams.get('department') || 'ALL';
+  const positionFilter = searchParams.get('position') || 'ALL';
+  const setDepartmentFilter = (department: string) => update({ department: department === 'ALL' ? null : department, position: null });
+  const setPositionFilter = (position: string) => update({ position: position === 'ALL' ? null : position });
+  const searchTerm = searchParams.get('search') || '';
+  const setSearchTerm = (value: string) => update({ search: value || null });
   const [saving,setSaving]=useState(false);
   const [shiftError,setShiftError]=useState('');
   const [editingShift, setEditingShift] = useState<EditingShiftTarget | null>(null);
 
-  useEffect(() => {
-    if (isManager && managerDept) {
-      setDepartmentFilter(managerDept);
-    }
-  }, [isManager, managerDept]);
+
 
   const { departmentOptions, positionOptions, dbDepartments } = useDepartmentPositions({
     employees,
@@ -297,9 +297,16 @@ export const ManagerSchedule: React.FC = () => {
     finally { setSaving(false); }
   };
 
-  const handleCopyPreviousWeek = async () => {
+  const { requestConfirmation, dialog } = useConfirmation();
+
+  const handleCopyPreviousWeek = () => {
     if (scheduleBusy || saving) { showToast('Lịch đang được cập nhật. Vui lòng chờ tác vụ hoàn tất.', 'error', "Không thể sao chép lịch làm việc"); return; }
-    const prevMonday = new Date(currentMonday); prevMonday.setDate(prevMonday.getDate() - 7);
+    if (employeeState.isLoading || employeeState.isError || shiftState.isLoading || shiftState.isError) {
+      showToast('Hãy tải lại danh sách và lịch tuần đích trước khi sao chép.', 'warning', 'Chưa đủ dữ liệu để sao chép lịch');
+      return;
+    }
+    const prevMonday = new Date(currentMonday);
+    prevMonday.setDate(prevMonday.getDate() - 7);
     const targets = employees.filter(emp => emp.status === 'ACTIVE' && (role === 'admin' || (emp.department === managerDept && emp.employee_id !== currentUser?.employee_id && !isAnotherManager(emp, currentUser))));
     if (!targets.length) { showToast('Không có nhân viên phù hợp để sao chép lịch.', 'error', "Không thể sao chép lịch làm việc"); return; }
     const expectedTargetVersions: Record<string, number | null> = {};
@@ -307,12 +314,33 @@ export const ManagerSchedule: React.FC = () => {
       const shift = workShifts.find(s => s.employee_id === emp.employee_id && s.date === day.date);
       expectedTargetVersions[`${emp.employee_id}:${day.date}`] = shift ? shift.version ?? 1 : null;
     }
-    setSaving(true); setShiftError('');
     const command = () => submitScheduleCopy({ sourceMonday: formatDateToYYYYMMDD(prevMonday), targetMonday: formatDateToYYYYMMDD(currentMonday), employeeIds: targets.map(e => e.employee_id), expectedTargetVersions });
-    setPendingCommand(() => command);
-    try { await command(); setPendingCommand(null); setFailedJob(null); await shiftState.refetchShifts(); showToast(`Đã sao chép lịch tuần trước cho ${targets.length} nhân viên, từ ${startLabel} đến ${endLabel}.`, 'success', 'Sao chép lịch làm việc thành công'); }
-    catch (error) { const message = error instanceof Error ? error.message : 'Chưa sao chép được lịch'; setShiftError(message); if (error instanceof OperationFailedError) setFailedJob(error.operation); if (!(error instanceof UncertainWriteError)) setPendingCommand(null); showToast(message, 'error', "Không thể sao chép lịch làm việc"); }
-    finally { setSaving(false); }
+    requestConfirmation({
+      title: 'Sao chép lịch tuần trước',
+      label: 'Sao chép và ghi đè',
+      danger: true,
+      description: `Sao chép lịch của ${targets.length} nhân viên từ tuần bắt đầu ${formatDateToYYYYMMDD(prevMonday)} sang tuần ${startLabel}–${endLabel}. Các ca đã có của những nhân viên này trong tuần đích sẽ bị ghi đè, kể cả khi đang ẩn bởi bộ lọc.`,
+      run: async () => {
+        setSaving(true);
+        setShiftError('');
+        setPendingCommand(() => command);
+        try {
+          await command();
+          setPendingCommand(null);
+          setFailedJob(null);
+          await shiftState.refetchShifts();
+          showToast(`Đã sao chép lịch tuần trước cho ${targets.length} nhân viên, từ ${startLabel} đến ${endLabel}.`, 'success', 'Sao chép lịch làm việc thành công');
+        } catch (error) {
+          const message = error instanceof Error ? error.message : 'Chưa sao chép được lịch';
+          setShiftError(message);
+          if (error instanceof OperationFailedError) setFailedJob(error.operation);
+          if (!(error instanceof UncertainWriteError)) setPendingCommand(null);
+          showToast(message, 'error', 'Không thể sao chép lịch làm việc');
+        } finally {
+          setSaving(false);
+        }
+      },
+    });
   };
 
   const handleExportExcel = (format: 'excel' | 'pdf') => {
@@ -362,6 +390,7 @@ export const ManagerSchedule: React.FC = () => {
         onGoCurrentWeek={handleGoCurrentWeek}
         onDateSelect={handleDateSelect}
         onCopyPreviousWeek={handleCopyPreviousWeek}
+        canCopy={!employeeState.isLoading && !employeeState.isError && !shiftState.isLoading && !shiftState.isError}
         onOpenBulkModal={() => {setShiftError('');setFailedJob(null);setBulkModalOpen(true);}}
         onExportExcel={handleExportExcel}
         canExport={canExport}
@@ -376,7 +405,6 @@ export const ManagerSchedule: React.FC = () => {
         departmentFilter={departmentFilter}
         onDepartmentFilterChange={(val) => {
           setDepartmentFilter(val);
-          setPositionFilter('ALL');
         }}
         departmentOptions={departmentOptions}
         positionFilter={positionFilter}
@@ -385,12 +413,12 @@ export const ManagerSchedule: React.FC = () => {
       />
 
       {/* 3. Interactive Shift Matrix Grid */}
-      <ScheduleMatrixTable
+      {employeeState.isLoading || shiftState.isLoading ? <ContentSkeleton label="Đang tải lịch làm việc…" /> : employeeState.isError || shiftState.isError ? <div role="alert" className="sf-feedback error items-center justify-between flex-wrap">Không thể tải lịch làm việc.<button type="button" className="sf-button" onClick={() => { void employeeState.refetchEmployees(); void shiftState.refetchShifts(); }}>Thử lại</button></div> : <ScheduleMatrixTable
         filteredEmployees={filteredEmployees}
         daysOfWeek={daysOfWeek}
         workShifts={workShifts}
         onCellClick={handleCellClick}
-      />
+      />}
 
       {/* 4. Help legend */}
       <ScheduleLegend />
@@ -414,6 +442,7 @@ export const ManagerSchedule: React.FC = () => {
       />
 
       {/* 6. Bulk Shift Assignment Modal */}
+      <ConfirmAction {...dialog} />
       <BulkShiftModal
         failureActions={resumeAction || retryAction}
         isOpen={bulkModalOpen}

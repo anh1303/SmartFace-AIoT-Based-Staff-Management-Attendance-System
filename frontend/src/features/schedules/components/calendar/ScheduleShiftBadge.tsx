@@ -4,7 +4,7 @@ import type { WorkShift } from '../../types';
 export function ScheduleShiftBadge({ shift, isPast = false }: { shift?: WorkShift; isPast?: boolean }) {
   if (!shift || shift.shift_type === 'OFF') {
     return (
-      <span className={`schedule-shift-badge w-full py-2 px-1 rounded-lg bg-slate-100 dark:bg-[#0b0d19] text-slate-400 dark:text-slate-500 text-[11px] text-center border border-slate-200/80 dark:border-[#21264b] transition-colors truncate flex items-center justify-center gap-1 ${isPast ? 'opacity-70' : 'group-hover:border-slate-300 dark:group-hover:border-blue-900/50'}`}>
+      <span className={`schedule-shift-badge w-full py-2 px-1 rounded-lg bg-slate-100 dark:bg-[var(--bg-page)] text-slate-400 dark:text-slate-500 text-[11px] text-center border border-slate-200/80 dark:border-[var(--border-card)] transition-colors truncate flex items-center justify-center gap-1 ${isPast ? 'opacity-70' : 'group-hover:border-slate-300 dark:group-hover:border-blue-900/50'}`}>
         <span>Nghỉ ca</span>
         {isPast && <Lock size={11} aria-label="Ca đã qua" className="shrink-0 text-amber-600 dark:text-amber-400"/>}
       </span>

@@ -16,12 +16,15 @@ export function printReport(options: ExportToExcelOptions): void {
 }
 
 export function printHtml(html: string): void {
+  const safeHtml = html.replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '');
   const frame = document.createElement('iframe');
+  // Sandbox without allow-scripts blocks all JS execution (including inline event handlers) inside the print frame.
+  frame.setAttribute('sandbox', 'allow-modals allow-same-origin');
   frame.style.cssText = 'position:fixed;width:0;height:0;border:0';
   document.body.appendChild(frame);
   const doc = frame.contentDocument;
   if (!doc || !frame.contentWindow) { frame.remove(); throw new Error('Không thể mở bản in báo cáo'); }
-  doc.open(); doc.write(html); doc.close();
+  doc.open(); doc.write(safeHtml); doc.close();
   const previousTitle = document.title;
   document.title = doc.title;
   const restoreTitle = () => { document.title = previousTitle; };

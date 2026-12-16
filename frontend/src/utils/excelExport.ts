@@ -1,4 +1,3 @@
-import * as XLSX from 'xlsx';
 import { printReport } from './reportPrint';
 import { saveWorkbook } from './saveWorkbook';
 
@@ -52,17 +51,13 @@ export const exportToExcel = ({
   colWidths,
   measureText,
 }: ExportToExcelOptions): Promise<boolean> => {
-  if (format === 'pdf') { printReport({ sheetName, headers, rows, fileName }); return Promise.resolve(false); }
-  const workbook = XLSX.utils.book_new();
-  const worksheet = XLSX.utils.aoa_to_sheet([headers, ...rows]);
-
+  if (format === 'pdf') {
+    printReport({ sheetName, headers, rows, fileName });
+    return Promise.resolve(false);
+  }
   const widths = colWidths || calculateAutoFitWidths(headers, rows, measureText);
-  worksheet['!cols'] = widths;
-
   const validSheetName = (sheetName || 'Sheet1').slice(0, 31);
-  XLSX.utils.book_append_sheet(workbook, worksheet, validSheetName);
-
   const cleanFileName = fileName.endsWith('.xlsx') ? fileName : `${fileName}.xlsx`;
-  return saveWorkbook(workbook, cleanFileName);
+  return saveWorkbook([{ name: validSheetName, headers, rows, colWidths: widths }], cleanFileName);
 };
 

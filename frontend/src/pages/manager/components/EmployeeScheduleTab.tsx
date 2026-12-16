@@ -1,3 +1,4 @@
+import { useId as useFieldId } from 'react';
 import React, { useState, useMemo } from 'react';
 import { CalendarRange } from 'lucide-react';
 import type { WorkShift } from '@/features/schedules';
@@ -22,6 +23,7 @@ interface EmployeeScheduleTabProps {
 export const EmployeeScheduleTab: React.FC<EmployeeScheduleTabProps> = ({
   employeeShifts,
 }) => {
+  const fieldId = useFieldId();
   const [startDate, setStartDate] = useState<string>(() => {
     const today = getTodayVNString();
     const [y, m] = today.split('-');
@@ -88,7 +90,7 @@ export const EmployeeScheduleTab: React.FC<EmployeeScheduleTabProps> = ({
   return (
     <div className="space-y-6">
       {/* Bento Filter Header Bar */}
-      <div className="bg-white dark:bg-[#13162b] border border-slate-200/80 dark:border-[#21264b] rounded-xl p-6 shadow-xs space-y-4 transition-colors">
+      <div className="bg-white dark:bg-[var(--bg-card)] border border-slate-200/80 dark:border-[var(--border-card)] rounded-xl p-6 shadow-xs space-y-4 transition-colors">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <h2 className="text-lg font-bold text-slate-900 dark:text-white font-heading flex items-center gap-2">
@@ -104,7 +106,7 @@ export const EmployeeScheduleTab: React.FC<EmployeeScheduleTabProps> = ({
               onClick={() => setQuickRange('today')}
               className={`px-2.5 py-1 rounded-xl text-xs font-mono transition-colors cursor-pointer ${quickPreset === 'today'
                   ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-700/50 font-semibold'
-                  : 'bg-slate-100 dark:bg-[#0f1224] hover:bg-slate-200 dark:hover:bg-[#1d2243] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-[#272d5a]'
+                  : 'bg-slate-100 dark:bg-[var(--bg-page)] hover:bg-slate-200 dark:hover:bg-[var(--bg-hover)] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-[var(--border-card)]'
                 }`}
             >
               Hôm nay
@@ -114,7 +116,7 @@ export const EmployeeScheduleTab: React.FC<EmployeeScheduleTabProps> = ({
               onClick={() => setQuickRange('month')}
               className={`px-2.5 py-1 rounded-xl text-xs font-mono transition-colors cursor-pointer ${quickPreset === 'month'
                   ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-700/50 font-semibold'
-                  : 'bg-slate-100 dark:bg-[#0f1224] hover:bg-slate-200 dark:hover:bg-[#1d2243] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-[#272d5a]'
+                  : 'bg-slate-100 dark:bg-[var(--bg-page)] hover:bg-slate-200 dark:hover:bg-[var(--bg-hover)] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-[var(--border-card)]'
                 }`}
             >
               Tháng này
@@ -124,7 +126,7 @@ export const EmployeeScheduleTab: React.FC<EmployeeScheduleTabProps> = ({
               onClick={() => setQuickRange('all')}
               className={`px-2.5 py-1 rounded-xl text-xs font-mono transition-colors cursor-pointer ${quickPreset === 'all'
                   ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-700/50 font-semibold'
-                  : 'bg-slate-100 dark:bg-[#0f1224] hover:bg-slate-200 dark:hover:bg-[#1d2243] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-[#272d5a]'
+                  : 'bg-slate-100 dark:bg-[var(--bg-page)] hover:bg-slate-200 dark:hover:bg-[var(--bg-hover)] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-[var(--border-card)]'
                 }`}
             >
               Tất cả
@@ -133,52 +135,52 @@ export const EmployeeScheduleTab: React.FC<EmployeeScheduleTabProps> = ({
         </div>
 
         {/* Filter Inputs Grid */}
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-3 border-t border-slate-100 dark:border-[#21264b]">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-3 border-t border-slate-100 dark:border-[var(--border-card)]">
           {/* Start Date */}
           <div>
-            <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
+            <label htmlFor={fieldId + '-1'} className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
               Từ ngày
             </label>
             <div className="relative">
-              <input
+              <input id={fieldId + '-1'}
                 type="date"
                 value={startDate}
                 onChange={e => {
                   setStartDate(e.target.value);
                   setQuickPreset('custom');
                 }}
-                className="w-full px-3 py-2 bg-slate-50 dark:bg-[#0f1224] border border-slate-200 dark:border-[#272d5a] rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:border-blue-500 font-mono"
+                className="w-full px-3 py-2 bg-slate-50 dark:bg-[var(--bg-page)] border border-slate-200 dark:border-[var(--border-card)] rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:border-blue-500 font-mono"
               />
             </div>
           </div>
 
           {/* End Date */}
           <div>
-            <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
+            <label htmlFor={fieldId + '-2'} className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
               Đến ngày
             </label>
             <div className="relative">
-              <input
+              <input id={fieldId + '-2'}
                 type="date"
                 value={endDate}
                 onChange={e => {
                   setEndDate(e.target.value);
                   setQuickPreset('custom');
                 }}
-                className="w-full px-3 py-2 bg-slate-50 dark:bg-[#0f1224] border border-slate-200 dark:border-[#272d5a] rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:border-blue-500 font-mono"
+                className="w-full px-3 py-2 bg-slate-50 dark:bg-[var(--bg-page)] border border-slate-200 dark:border-[var(--border-card)] rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:border-blue-500 font-mono"
               />
             </div>
           </div>
 
           {/* Shift Filter */}
           <div>
-            <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
+            <label htmlFor={fieldId + '-3'} className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
               Ca làm
             </label>
-            <select
+            <select id={fieldId + '-3'}
               value={shiftFilter}
               onChange={e => setShiftFilter(e.target.value)}
-              className="w-full px-3 py-2 bg-slate-50 dark:bg-[#0f1224] border border-slate-200 dark:border-[#272d5a] rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:border-blue-500 cursor-pointer"
+              className="w-full px-3 py-2 bg-slate-50 dark:bg-[var(--bg-page)] border border-slate-200 dark:border-[var(--border-card)] rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:border-blue-500 cursor-pointer"
             >
               <option value="ALL">Tất cả ca làm</option>
               <option value="OFFICE_HOURS">Ca hành chính</option>

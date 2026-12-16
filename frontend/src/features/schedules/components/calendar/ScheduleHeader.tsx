@@ -27,6 +27,7 @@ export interface ScheduleHeaderProps {
   onOpenBulkModal: () => void;
   onExportExcel?: (format: ReportFormat) => unknown;
   canExport?: boolean;
+  canCopy?: boolean;
 }
 
 export const ScheduleHeader: React.FC<ScheduleHeaderProps> = ({
@@ -43,6 +44,7 @@ export const ScheduleHeader: React.FC<ScheduleHeaderProps> = ({
   onOpenBulkModal,
   onExportExcel,
   canExport = true,
+  canCopy = true,
 }) => {
   return (
     <PageHeaderBanner
@@ -56,12 +58,12 @@ export const ScheduleHeader: React.FC<ScheduleHeaderProps> = ({
       titleExtra={
         <div className="flex basis-full items-center gap-2 flex-wrap">
           {/* Week Selector */}
-          <div className="h-10 flex items-center gap-1.5 bg-white/80 dark:bg-[#0f1224] border border-blue-200/80 dark:border-[#272d5a] px-3 rounded-xl shadow-inner backdrop-blur-sm">
+          <div className="h-10 flex items-center gap-1.5 bg-white/80 dark:bg-[var(--bg-page)] border border-blue-200/80 dark:border-[var(--border-card)] px-3 rounded-xl shadow-inner backdrop-blur-sm">
             <button
               type="button"
               onClick={onPrevWeek}
-              title="Tuần trước"
-              className="p-1 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-[#1a1e3a] transition-colors cursor-pointer"
+              aria-label="Tuần trước" title="Tuần trước"
+              className="grid size-8 place-items-center rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -76,6 +78,7 @@ export const ScheduleHeader: React.FC<ScheduleHeaderProps> = ({
               </span>
               <input
                 type="date"
+                aria-label="Chọn tuần làm việc"
                 value={formatDateToYYYYMMDD(currentMonday)}
                 onChange={(e) => onDateSelect(e.target.value)}
                 className="absolute inset-0 opacity-0 cursor-pointer w-full h-full min-h-0"
@@ -85,8 +88,8 @@ export const ScheduleHeader: React.FC<ScheduleHeaderProps> = ({
             <button
               type="button"
               onClick={onNextWeek}
-              title="Tuần sau"
-              className="p-1 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-[#1a1e3a] transition-colors cursor-pointer"
+              aria-label="Tuần sau" title="Tuần sau"
+              className="grid size-8 place-items-center rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -96,7 +99,7 @@ export const ScheduleHeader: React.FC<ScheduleHeaderProps> = ({
           <button
             type="button"
             onClick={onGoCurrentWeek}
-            className="h-10 px-3 rounded-xl bg-white/80 dark:bg-[#0f1224] hover:bg-slate-100 dark:hover:bg-[#1a1e3a] text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-1.5 border border-blue-200/80 dark:border-[#272d5a] transition-colors shadow-inner backdrop-blur-sm cursor-pointer"
+            className="h-10 px-3 rounded-xl bg-white/80 dark:bg-[var(--bg-page)] hover:bg-slate-100 dark:hover:bg-[var(--bg-hover)] text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-1.5 border border-blue-200/80 dark:border-[var(--border-card)] transition-colors shadow-inner backdrop-blur-sm cursor-pointer"
             title="Nhảy nhanh về tuần hiện tại"
           >
             <Calendar className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
@@ -111,7 +114,8 @@ export const ScheduleHeader: React.FC<ScheduleHeaderProps> = ({
             <ActionButton busyLabel="Đang sao chép…"
               type="button"
               onClick={onCopyPreviousWeek}
-              className="h-10 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#0f1224] dark:hover:bg-[#1a1e3a] text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-1.5 border border-slate-200 dark:border-[#272d5a] transition-colors shadow-xs cursor-pointer whitespace-nowrap shrink-0"
+              disabled={!canCopy}
+              className="h-10 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[var(--bg-page)] dark:hover:bg-[var(--bg-hover)] text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-1.5 border border-slate-200 dark:border-[var(--border-card)] transition-colors shadow-xs cursor-pointer whitespace-nowrap shrink-0"
               title="Sao chép toàn bộ ca từ tuần trước sang tuần này"
             >
               <Copy className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" />

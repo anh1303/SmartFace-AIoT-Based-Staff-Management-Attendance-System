@@ -20,7 +20,7 @@ export const LiveEventFeed: React.FC<LiveEventFeedProps> = ({
 }) => {
   const attendanceEvents = events.filter(event => event.type === 'CHECK_IN' || event.type === 'CHECK_OUT');
   return (
-    <div className="flex flex-col h-[500px] lg:h-[560px] min-h-0 rounded-2xl bg-white dark:bg-[#13162b] border border-slate-200/80 dark:border-[#21264b] shadow-xs overflow-hidden">
+    <div className="flex flex-col h-[500px] lg:h-[560px] min-h-0 rounded-2xl bg-white dark:bg-[var(--bg-card)] border border-slate-200/80 dark:border-[var(--border-card)] shadow-xs overflow-hidden">
       {/* Header */}
       <div className="flex shrink-0 items-center justify-between px-4 py-3 border-b border-slate-100 dark:border-slate-800">
         <div className="flex items-center gap-2">

@@ -43,7 +43,7 @@ export const ConfirmDeleteEmployeeModal: React.FC<ConfirmDeleteEmployeeModalProp
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-[#181c38] dark:hover:bg-[#20254b] dark:text-slate-300 text-xs font-semibold transition-colors cursor-pointer"
+            className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-[var(--bg-hover)] dark:hover:bg-[var(--bg-hover-strong)] dark:text-slate-300 text-xs font-semibold transition-colors cursor-pointer"
           >
             Hủy bỏ
           </button>
@@ -82,7 +82,7 @@ export const ConfirmStatusEmployeeModal: React.FC<ConfirmStatusEmployeeModalProp
       maxWidth="md"
     >
       <div className="space-y-4">
-        <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#0f1224] border border-slate-200 dark:border-[#21264b] text-xs text-slate-700 dark:text-slate-300 space-y-2">
+        <div className="p-4 rounded-xl bg-slate-50 dark:bg-[var(--bg-page)] border border-slate-200 dark:border-[var(--border-card)] text-xs text-slate-700 dark:text-slate-300 space-y-2">
           <p className="font-semibold text-slate-900 dark:text-white">
             Bạn có chắc chắn muốn chuyển trạng thái nhân viên này?
           </p>
@@ -114,7 +114,7 @@ export const ConfirmStatusEmployeeModal: React.FC<ConfirmStatusEmployeeModalProp
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-[#181c38] dark:hover:bg-[#20254b] dark:text-slate-300 text-xs font-semibold cursor-pointer"
+            className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-[var(--bg-hover)] dark:hover:bg-[var(--bg-hover-strong)] dark:text-slate-300 text-xs font-semibold cursor-pointer"
           >
             Hủy bỏ
           </button>

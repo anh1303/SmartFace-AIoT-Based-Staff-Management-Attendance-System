@@ -14,7 +14,7 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({
 }) => {
   return (
     <div
-      className={`bg-[#f5f7fc] dark:bg-[#0b0d19] flex flex-col items-center justify-center text-slate-800 dark:text-slate-200 transition-colors ${
+      className={`bg-[#f5f7fc] dark:bg-[var(--bg-page)] flex flex-col items-center justify-center text-slate-800 dark:text-slate-200 transition-colors ${
         fullScreen ? 'min-h-screen w-full fixed inset-0 z-50' : 'py-20 w-full'
       }`}
     >

@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { useLocation, useSearchParams } from 'react-router-dom';
+import { useUrlFilters } from '@/hooks/useUrlFilters';
+import { ContentSkeleton } from '@/components/common/feedback/ContentSkeleton';
+import React, { useState, useMemo } from 'react';
 import { useAuth } from '@/features/auth';
 import { useToast } from '../../context/ToastContext';
 import { useEmployeeContext } from '@/features/employees';
@@ -34,27 +35,16 @@ export const ManagerEmployeeList: React.FC = () => {
   const isManager = role === 'manager';
   const managerDept = currentUser?.department;
 
-  const [searchParams, setSearchParams] = useSearchParams();
-  const { key: locationKey } = useLocation();
-  const querySearch = searchParams.get('search') || '';
-  const activeOnly = searchParams.get('status') === 'ACTIVE';
+  const { params: searchParams, update } = useUrlFilters();
   const managedOnly = isManager && searchParams.get('scope') === 'managed';
-
-  const [searchTerm, setSearchTerm] = useState(querySearch);
-  const [departmentFilter, setDepartmentFilter] = useState(() => {
-    if (role === 'manager' && currentUser?.department) {
-      return currentUser.department;
-    }
-    return 'ALL';
-  });
-  const [positionFilter, setPositionFilter] = useState('ALL');
-  const [statusFilter, setStatusFilter] = useState(activeOnly ? 'ACTIVE' : 'ALL');
-
-  useEffect(() => {
-    if (isManager && managerDept) {
-      setDepartmentFilter(managerDept);
-    }
-  }, [isManager, managerDept]);
+  const searchTerm = searchParams.get('search') || '';
+  const setSearchTerm = (value: string) => update({ search: value || null });
+  const departmentFilter = (isManager && managerDept) || searchParams.get('department') || 'ALL';
+  const positionFilter = searchParams.get('position') || 'ALL';
+  const setDepartmentFilter = (department: string) => update({ department: department === 'ALL' ? null : department, position: null });
+  const setPositionFilter = (position: string) => update({ position: position === 'ALL' ? null : position });
+  const statusFilter = searchParams.get('status') || 'ALL';
+  const setStatusFilter = (value: string) => update({ status: value === 'ALL' ? null : value });
 
   // Position & Department Management State via reusable hook
   const [deptPositionDrawerOpen, setDeptPositionDrawerOpen] = useState(false);
@@ -77,12 +67,7 @@ export const ManagerEmployeeList: React.FC = () => {
     loadDbDepartments();
   };
 
-  useEffect(() => {
-    if (querySearch || activeOnly) {
-      setSearchTerm(querySearch);
-      setStatusFilter(activeOnly ? 'ACTIVE' : 'ALL');
-    }
-  }, [querySearch, activeOnly, locationKey]);
+
 
   // Modal States
   const [addModalOpen, setAddModalOpen] = useState(false);
@@ -254,8 +239,7 @@ export const ManagerEmployeeList: React.FC = () => {
         searchTerm={searchTerm}
         onSearchChange={setSearchTerm}
         onClearSearch={() => {
-          setSearchTerm('');
-          setSearchParams({});
+          update({ search: null });
         }}
         filteredCount={filteredEmployees.length}
         totalCount={scopedEmployees.length}
@@ -277,11 +261,11 @@ export const ManagerEmployeeList: React.FC = () => {
       />
 
       {/* Bento Employees Table */}
-      <EmployeeTable
+      {employeeState.isLoading ? <ContentSkeleton label="Đang tải nhân viên…" /> : employeeState.isError ? <div role="alert" className="sf-feedback error items-center justify-between flex-wrap">Không thể tải danh sách nhân viên.<button type="button" className="sf-button" onClick={() => void employeeState.refetchEmployees()}>Thử lại</button></div> : <EmployeeTable
         filteredEmployees={filteredEmployees}
         onOpenEdit={(emp) => setEditEmployee(emp)}
         onOpenStatusToggle={(emp) => setConfirmStatusEmployee(emp)}
-      />
+      />}
 
       {/* Modal Add Employee */}
       <AddEmployeeModal

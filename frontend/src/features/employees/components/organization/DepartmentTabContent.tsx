@@ -1,3 +1,4 @@
+import { useId as useFieldId } from 'react';
 import { ActionButton } from '@/components/common/feedback/ActionFeedback';
 import React from 'react';
 import {
@@ -80,11 +81,12 @@ export const DepartmentTabContent: React.FC<DepartmentTabContentProps> = ({
   deletingDeptId,
   handleExecuteDeleteDept,
 }) => {
+  const fieldId = useFieldId();
   return (
     <div className="space-y-3">
       {/* Draft Add Form */}
       {isAddingDept && (
-        <div className="p-4 rounded-2xl bg-blue-50/70 dark:bg-[#18152e] border-2 border-blue-400/80 dark:border-blue-500/70 shadow-md animate-in fade-in slide-in-from-top-2 duration-200 space-y-3">
+        <div className="p-4 rounded-2xl bg-blue-50/70 dark:bg-[var(--info-surface)] border-2 border-blue-400/80 dark:border-blue-500/70 shadow-md animate-in fade-in slide-in-from-top-2 duration-200 space-y-3">
           <div className="flex items-center justify-between pb-2 border-b border-blue-200 dark:border-blue-500/30">
             <div className="flex items-center gap-2">
               <div className="p-1.5 rounded-lg bg-blue-600 text-white">
@@ -105,10 +107,10 @@ export const DepartmentTabContent: React.FC<DepartmentTabContentProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+              <label htmlFor={fieldId + '-1'} className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
                 Tên phòng ban <span className="text-rose-500">*</span>
               </label>
-              <input
+              <input id={fieldId + '-1'}
                 ref={addDeptInputRef}
                 type="text"
                 placeholder="Ví dụ: Nghiên cứu & Phát triển (R&D)"
@@ -128,34 +130,34 @@ export const DepartmentTabContent: React.FC<DepartmentTabContentProps> = ({
                   if (e.key === 'Enter') handleSaveNewDept();
                   if (e.key === 'Escape') setIsAddingDept(false);
                 }}
-                className="w-full bg-white dark:bg-[#0f1224] border border-blue-300 dark:border-blue-500/60 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-400"
+                className="w-full bg-white dark:bg-[var(--bg-page)] border border-blue-300 dark:border-blue-500/60 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-400"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+              <label htmlFor={fieldId + '-2'} className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
                 Mã phòng ban (Tùy chọn)
               </label>
-              <input
+              <input id={fieldId + '-2'}
                 type="text"
                 placeholder="Tự động sinh nếu để trống (Ví dụ: DEPT_RND)"
                 value={newDeptCode}
                 onChange={(e) => setNewDeptCode(e.target.value)}
-                className="w-full bg-white dark:bg-[#0f1224] border border-blue-300 dark:border-blue-500/60 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-400 font-mono"
+                className="w-full bg-white dark:bg-[var(--bg-page)] border border-blue-300 dark:border-blue-500/60 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-400 font-mono"
               />
             </div>
           </div>
 
           <div className="space-y-1">
-            <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+            <label htmlFor={fieldId + '-3'} className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
               Mô tả chức năng nhiệm vụ (Tùy chọn)
             </label>
-            <input
+            <input id={fieldId + '-3'}
               type="text"
               placeholder="Mô tả ngắn gọn về phạm vi công việc của phòng ban..."
               value={newDeptDesc}
               onChange={(e) => setNewDeptDesc(e.target.value)}
-              className="w-full bg-white dark:bg-[#0f1224] border border-blue-300 dark:border-blue-500/60 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-400"
+              className="w-full bg-white dark:bg-[var(--bg-page)] border border-blue-300 dark:border-blue-500/60 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-400"
             />
           </div>
 
@@ -164,7 +166,7 @@ export const DepartmentTabContent: React.FC<DepartmentTabContentProps> = ({
               type="button"
               disabled={savingAddDept}
               onClick={() => setIsAddingDept(false)}
-              className="px-3.5 py-1.5 rounded-xl bg-slate-200 dark:bg-[#181c38] hover:bg-slate-300 dark:hover:bg-[#20254b] text-slate-700 dark:text-slate-300 font-medium text-xs transition-colors cursor-pointer"
+              className="px-3.5 py-1.5 rounded-xl bg-slate-200 dark:bg-[var(--bg-hover)] hover:bg-slate-300 dark:hover:bg-[var(--bg-hover-strong)] text-slate-700 dark:text-slate-300 font-medium text-xs transition-colors cursor-pointer"
             >
               Hủy
             </button>
@@ -192,7 +194,7 @@ export const DepartmentTabContent: React.FC<DepartmentTabContentProps> = ({
           <span className="text-xs">Đang tải danh sách phòng ban từ CSDL...</span>
         </div>
       ) : filteredDepartments.length === 0 ? (
-        <div className="py-12 text-center rounded-2xl bg-slate-50 dark:bg-[#0f1224]/40 border border-dashed border-slate-200 dark:border-[#21264b]">
+        <div className="py-12 text-center rounded-2xl bg-slate-50 dark:bg-[var(--bg-page)]/40 border border-dashed border-slate-200 dark:border-[var(--border-card)]">
           <Building2 className="w-9 h-9 text-slate-400 dark:text-slate-600 mx-auto mb-2" />
           <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
             {searchQuery ? 'Không tìm thấy phòng ban phù hợp' : 'Chưa có phòng ban nào'}
@@ -222,10 +224,10 @@ export const DepartmentTabContent: React.FC<DepartmentTabContentProps> = ({
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="space-y-1">
-                      <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                      <label htmlFor={fieldId + '-4'} className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
                         Tên phòng ban
                       </label>
-                      <input
+                      <input id={fieldId + '-4'}
                         type="text"
                         value={editDeptName}
                         onChange={(e) => setEditDeptName(e.target.value)}
@@ -233,18 +235,18 @@ export const DepartmentTabContent: React.FC<DepartmentTabContentProps> = ({
                           if (e.key === 'Enter') handleSaveEditDept(dept.id);
                           if (e.key === 'Escape') setEditingDeptId(null);
                         }}
-                        className="w-full bg-white dark:bg-[#0f1224] border border-amber-300 dark:border-amber-500/60 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-amber-400"
+                        className="w-full bg-white dark:bg-[var(--bg-page)] border border-amber-300 dark:border-amber-500/60 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-amber-400"
                       />
                     </div>
                     <div className="space-y-1">
-                      <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                      <label htmlFor={fieldId + '-5'} className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
                         Mô tả
                       </label>
-                      <input
+                      <input id={fieldId + '-5'}
                         type="text"
                         value={editDeptDesc}
                         onChange={(e) => setEditDeptDesc(e.target.value)}
-                        className="w-full bg-white dark:bg-[#0f1224] border border-amber-300 dark:border-amber-500/60 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-amber-400"
+                        className="w-full bg-white dark:bg-[var(--bg-page)] border border-amber-300 dark:border-amber-500/60 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-amber-400"
                       />
                     </div>
                   </div>
@@ -254,7 +256,7 @@ export const DepartmentTabContent: React.FC<DepartmentTabContentProps> = ({
                       type="button"
                       disabled={savingEditDept}
                       onClick={() => setEditingDeptId(null)}
-                      className="px-3 py-1.5 rounded-xl bg-slate-200 dark:bg-[#181c38] hover:bg-slate-300 dark:hover:bg-[#20254b] text-slate-700 dark:text-slate-300 font-medium text-xs transition-colors cursor-pointer"
+                      className="px-3 py-1.5 rounded-xl bg-slate-200 dark:bg-[var(--bg-hover)] hover:bg-slate-300 dark:hover:bg-[var(--bg-hover-strong)] text-slate-700 dark:text-slate-300 font-medium text-xs transition-colors cursor-pointer"
                     >
                       Hủy
                     </button>
@@ -279,7 +281,7 @@ export const DepartmentTabContent: React.FC<DepartmentTabContentProps> = ({
             return (
               <div
                 key={dept.id}
-                className="p-3.5 rounded-2xl bg-white dark:bg-[#0f1224]/70 border border-slate-200/90 dark:border-[#21264b] hover:border-blue-300 dark:hover:border-[#2e3566] transition-all group shadow-xs space-y-2.5"
+                className="p-3.5 rounded-2xl bg-white dark:bg-[var(--bg-page)]/70 border border-slate-200/90 dark:border-[var(--border-card)] hover:border-blue-300 dark:hover:border-[var(--info-border)] transition-all group shadow-xs space-y-2.5"
               >
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5">
                   <div className="flex items-start sm:items-center gap-3">
@@ -306,8 +308,8 @@ export const DepartmentTabContent: React.FC<DepartmentTabContentProps> = ({
                     <button
                       type="button"
                       onClick={() => handleStartEditDept(dept)}
-                      className="p-1.5 rounded-xl text-slate-500 hover:text-blue-600 dark:text-slate-400 dark:hover:text-blue-300 hover:bg-blue-50 dark:hover:bg-[#1f244d] transition-all cursor-pointer"
-                      title="Sửa phòng ban"
+                      className="p-1.5 rounded-xl text-slate-500 hover:text-blue-600 dark:text-slate-400 dark:hover:text-blue-300 hover:bg-blue-50 dark:hover:bg-[var(--bg-hover)] transition-all cursor-pointer"
+                      aria-label="Sửa phòng ban" title="Sửa phòng ban"
                     >
                       <Edit2 className="w-4 h-4" />
                     </button>
@@ -315,7 +317,7 @@ export const DepartmentTabContent: React.FC<DepartmentTabContentProps> = ({
                       type="button"
                       onClick={() => setDeleteConfirmDept(dept)}
                       className="p-1.5 rounded-xl text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-all cursor-pointer"
-                      title="Xóa phòng ban"
+                      aria-label="Xóa phòng ban" title="Xóa phòng ban"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -323,7 +325,7 @@ export const DepartmentTabContent: React.FC<DepartmentTabContentProps> = ({
                 </div>
 
                 {/* Stats footer in card */}
-                <div className="flex items-center gap-4 pt-2 border-t border-slate-100 dark:border-[#1a1f3f] text-[11px] text-slate-500 dark:text-slate-400">
+                <div className="flex items-center gap-4 pt-2 border-t border-slate-100 dark:border-[var(--border-card)] text-[11px] text-slate-500 dark:text-slate-400">
                   <div className="flex items-center gap-1.5">
                     <Users className="w-3.5 h-3.5 text-blue-500" />
                     <span>
@@ -360,7 +362,7 @@ export const DepartmentTabContent: React.FC<DepartmentTabContentProps> = ({
                         type="button"
                         disabled={isDeleting}
                         onClick={() => setDeleteConfirmDept(null)}
-                        className="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-[#181c38] text-slate-700 dark:text-slate-300 text-xs font-medium cursor-pointer"
+                        className="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-[var(--bg-hover)] text-slate-700 dark:text-slate-300 text-xs font-medium cursor-pointer"
                       >
                         Hủy
                       </button>

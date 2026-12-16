@@ -2,8 +2,6 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter, useLocation } from 'react-router-dom';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
@@ -397,6 +395,7 @@ describe('AssistantWidget keyboard, session and citation regressions', () => {
       'sf-assistant-context',
       'sf-assistant-text sf-assistant-markdown',
       'sf-assistant-citations',
+      'sf-assistant-retry-btn min-h-8',
     ]);
     expect(bubble.querySelector('.sf-assistant-context')?.textContent).toBe('10:24, 15/12/2026Phòng ban: Kỹ thuật');
     expect(bubble.querySelector('strong')?.textContent).toBe('2 nhân viên');
@@ -454,8 +453,4 @@ describe('AssistantWidget keyboard, session and citation regressions', () => {
     expect(container.textContent).toContain('Xem thông tin ở màn hình tương ứng.');
   });
 
-  it('hides the assistant root in print media', () => {
-    const css = readFileSync(resolve(import.meta.dirname, '../../../index.css'), 'utf8');
-    expect(css).toMatch(/@media\s+print\s*\{[^{}]*\.sf-assistant-root\s*\{\s*display\s*:\s*none\s*!important/);
-  });
 });

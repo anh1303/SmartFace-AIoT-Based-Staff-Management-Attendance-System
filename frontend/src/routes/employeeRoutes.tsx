@@ -1,8 +1,11 @@
 import { lazy } from 'react';
 import { RouteObject, Navigate } from 'react-router-dom';
-import { AppLayout } from '../components/layout/AppLayout';
 import { AuthGuard } from './guards/AuthGuard';
 import '../pages/employee/employee.css';
+
+const AppLayout = lazy(() =>
+  import('../components/layout/AppLayout').then(module => ({ default: module.AppLayout }))
+);
 
 const EmployeeDashboard = lazy(() =>
   import('../pages/employee/EmployeeDashboard').then(module => ({ default: module.EmployeeDashboard }))

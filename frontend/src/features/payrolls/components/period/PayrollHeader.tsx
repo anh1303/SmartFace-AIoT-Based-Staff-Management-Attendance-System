@@ -38,7 +38,7 @@ export const PayrollHeader: React.FC<PayrollHeaderProps> = ({
       }
       title="Bảng lương"
       titleExtra={
-        <div className="h-10 flex items-center gap-2 bg-white/80 dark:bg-[#0f1224] px-3 rounded-xl border border-blue-200/80 dark:border-[#272d5a] shadow-inner backdrop-blur-sm">
+        <div className="h-10 flex items-center gap-2 bg-white/80 dark:bg-[var(--bg-page)] px-3 rounded-xl border border-blue-200/80 dark:border-[var(--border-card)] shadow-inner backdrop-blur-sm">
           <Calendar className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
           <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">Kỳ lương:</span>
           <input
@@ -74,7 +74,7 @@ export const PayrollHeader: React.FC<PayrollHeaderProps> = ({
                 <button
                   type="button"
                   onClick={onOpenUnlockModal}
-                  className="h-10 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#0f1224] dark:hover:bg-[#1a1e3a] text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-2 border border-slate-200 dark:border-[#272d5a] transition-colors cursor-pointer shadow-xs"
+                  className="h-10 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[var(--bg-page)] dark:hover:bg-[var(--bg-hover)] text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-2 border border-slate-200 dark:border-[var(--border-card)] transition-colors cursor-pointer shadow-xs"
                 >
                   <Unlock className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400" />
                   <span>Mở khóa sửa bảng lương</span>
@@ -82,7 +82,7 @@ export const PayrollHeader: React.FC<PayrollHeaderProps> = ({
               ) : (
                 <div
                   title="Kỳ lương đã khóa sổ, chỉ Admin mới có quyền mở khóa để chỉnh sửa"
-                  className="h-10 px-3.5 py-2 rounded-xl bg-slate-100/90 dark:bg-[#0f1224] text-slate-600 dark:text-slate-300 text-xs font-semibold flex items-center gap-2 border border-slate-200 dark:border-[#272d5a] shadow-xs"
+                  className="h-10 px-3.5 py-2 rounded-xl bg-slate-100/90 dark:bg-[var(--bg-page)] text-slate-600 dark:text-slate-300 text-xs font-semibold flex items-center gap-2 border border-slate-200 dark:border-[var(--border-card)] shadow-xs"
                 >
                   <Lock className="w-3.5 h-3.5 text-amber-500" />
                   <span>Đã khóa sổ (Chỉ Admin mở khóa)</span>

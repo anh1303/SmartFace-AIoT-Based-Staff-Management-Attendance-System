@@ -1,5 +1,6 @@
+import { useUrlFilters } from '@/hooks/useUrlFilters';
+import { ContentSkeleton } from '@/components/common/feedback/ContentSkeleton';
 import React, { useEffect, useRef } from 'react';
-import { useLocation, useSearchParams } from 'react-router-dom';
 import { usePayrollContext } from '@/features/payrolls';
 import { useToast } from '../../context/ToastContext';
 import { useAuth } from '@/features/auth';
@@ -15,12 +16,11 @@ import { exportMonthlyExcel, printMonthlyReport } from '@/features/reports';
 
 export const ManagerReports: React.FC = () => {
   const { selectedPeriod, setSelectedPeriod } = usePayrollContext({ loadData: false });
-  const [searchParams] = useSearchParams();
-  const { key: locationKey } = useLocation();
+  const { params: searchParams, update } = useUrlFilters();
   const linkedPeriod = searchParams.get('period');
   useEffect(() => {
     if (linkedPeriod && /^\d{4}-(0[1-9]|1[0-2])$/.test(linkedPeriod)) setSelectedPeriod(linkedPeriod);
-  }, [linkedPeriod, locationKey, setSelectedPeriod]);
+  }, [linkedPeriod, setSelectedPeriod]);
   const { showToast } = useToast();
   const { role } = useAuth();
   const isManager = role === 'manager';
@@ -30,7 +30,7 @@ export const ManagerReports: React.FC = () => {
   // Backend Reports Query Hook - Single Source of Truth
   const { reportData, isLoading, isError, error, refetch } = useMonthlyReport(selectedPeriod);
 
-  if (!reportData && isLoading) return <p role="status">Đang tải báo cáo…</p>;
+  if (!reportData && isLoading) return <ContentSkeleton label="Đang tải báo cáo…" />;
   if (!reportData && isError) return <div className="sf-feedback error" role="alert">{error?.message || 'Không thể tải báo cáo.'} <button className="underline" onClick={() => refetch()}>Thử lại</button></div>;
   if (!reportData) return <p role="status">Chưa có dữ liệu báo cáo.</p>;
 
@@ -87,7 +87,7 @@ export const ManagerReports: React.FC = () => {
       {/* Hàng 1: Header với icon, tiêu đề "Báo cáo & Thống kê", Tháng báo cáo, nút Xuất CSV */}
       <ReportsHeader
         selectedPeriod={selectedPeriod}
-        onSelectPeriod={setSelectedPeriod}
+        onSelectPeriod={period => { setSelectedPeriod(period); update({ period }, false); }}
         availablePeriods={availablePeriods}
         onOpenExportModal={handleExport}
       />

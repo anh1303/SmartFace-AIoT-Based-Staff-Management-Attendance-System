@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { ActionButton, ActionForm } from '@/components/common/feedback/ActionFeedback';
 import { useNavigate } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
@@ -7,6 +7,7 @@ import { profileApi } from '@/features/auth';
 import { useAuth, getActiveSessionId, getActiveUsername } from '@/features/auth';
 
 export function PasswordForm() {
+  const fieldId = useId();
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -57,14 +58,14 @@ export function PasswordForm() {
       if (next === current) { setValidation('Mật khẩu mới cần khác mật khẩu hiện tại.'); return; }
       return mutation.mutateAsync();
     }}>
-      {fields.map((field, index) => <label className="sf-field" key={field.label}>{field.label}
-        <div className="relative"><input className="sf-input w-full pr-12" required type={visible[index] ? 'text' : 'password'} autoComplete={field.autocomplete} placeholder={field.placeholder} value={field.value} disabled={mutation.isPending} aria-invalid={index === 0 && Boolean(currentError)} onBlur={index === 0 ? e => { void verifyCurrent(e.target.value); } : undefined} onChange={e => { if (index === 0) { checkSequence.current++; setCurrentError(''); } field.set(e.target.value); setValidation(''); mutation.reset(); }}/>
+      {fields.map((field, index) => <div className="sf-field" key={field.label}><label htmlFor={fieldId + index}>{field.label}</label>
+        <div className="relative"><input id={fieldId + index} className="sf-input w-full pr-12" required type={visible[index] ? 'text' : 'password'} autoComplete={field.autocomplete} placeholder={field.placeholder} value={field.value} disabled={mutation.isPending} aria-invalid={Boolean(index === 0 ? currentError : validation)} aria-describedby={index === 0 ? (currentError ? fieldId + "-current-error" : undefined) : fieldId + (validation ? "-validation" : "-hint")} onBlur={index === 0 ? e => { void verifyCurrent(e.target.value); } : undefined} onChange={e => { if (index === 0) { checkSequence.current++; setCurrentError(''); } field.set(e.target.value); setValidation(''); mutation.reset(); }}/>
           <button className="sf-icon-button absolute right-1 top-1/2 -translate-y-1/2" type="button" aria-label={`${visible[index] ? 'Ẩn' : 'Hiện'} ${field.label.toLowerCase()}`} onClick={() => setVisible(old => old.map((value, i) => i === index ? !value : value))}>{visible[index] ? <EyeOff size={18}/> : <Eye size={18}/>}</button>
         </div>
-        {index === 0 && currentError && <span role="alert" className="text-sm font-semibold text-rose-600 dark:text-rose-400">{currentError}</span>}
-      </label>)}
-      <p className="sf-secondary">Mật khẩu mới cần ít nhất 8 ký tự, gồm chữ hoa, chữ thường, chữ số và ký tự đặc biệt.</p>
-      {(validation || mutation.isError) && <div role="alert" className="text-sm font-semibold text-rose-600 dark:text-rose-400">{validation || mutation.error?.message}</div>}
+        {index === 0 && currentError && <span id={fieldId + "-current-error"} role="alert" className="text-sm font-semibold text-rose-600 dark:text-rose-400">{currentError}</span>}
+      </div>)}
+      <p id={fieldId + "-hint"} className="sf-secondary">Mật khẩu mới cần ít nhất 8 ký tự, gồm chữ hoa, chữ thường, chữ số và ký tự đặc biệt.</p>
+      {(validation || mutation.isError) && <div id={fieldId + "-validation"} role="alert" className="text-sm font-semibold text-rose-600 dark:text-rose-400">{validation || mutation.error?.message}</div>}
       <div className="sf-footer"><ActionButton type="submit" busyLabel="Đang đổi mật khẩu…" className="sf-button primary" disabled={mutation.isPending}>{mutation.isPending ? 'Đang đổi mật khẩu…' : 'Đổi mật khẩu'}</ActionButton></div>
     </ActionForm>
   </section>;

@@ -1,3 +1,4 @@
+import { useId as useFieldId } from 'react';
 import { ActionError, ActionButton, ActionForm } from '@/components/common/feedback/ActionFeedback';
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -58,6 +59,7 @@ export const ShiftEditModal: React.FC<ShiftEditModalProps> = ({
   isReadOnly=false,
   error,
 }) => {
+  const fieldId = useFieldId();
   const navigate = useSafeNavigate();
   const isTimeInvalid = !isReadOnly && shiftType === 'OTHER' && (!startTime || !endTime || startTime === endTime);
 
@@ -94,8 +96,8 @@ export const ShiftEditModal: React.FC<ShiftEditModalProps> = ({
           )}
           <fieldset disabled={isSubmitting || isReadOnly} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Ca làm việc</label>
-            <select
+            <label htmlFor={fieldId + '-1'} className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Ca làm việc</label>
+            <select id={fieldId + '-1'}
               aria-label="Ca làm việc"
               value={shiftType}
               onChange={e => {
@@ -118,13 +120,13 @@ export const ShiftEditModal: React.FC<ShiftEditModalProps> = ({
                   setEndTime('00:00');
                 }
               }}
-              className="w-full px-3 py-2 bg-slate-50 dark:bg-[#0f1224] border border-slate-200 dark:border-[#272d5a] rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
+              className="w-full px-3 py-2 bg-slate-50 dark:bg-[var(--bg-page)] border border-slate-200 dark:border-[var(--border-card)] rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
             >
-              <option value="OFFICE_HOURS" className="bg-white dark:bg-[#13162b]">Ca Hành Chính</option>
-              <option value="MORNING" className="bg-white dark:bg-[#13162b]">Ca Sáng</option>
-              <option value="AFTERNOON" className="bg-white dark:bg-[#13162b]">Ca Chiều</option>
-              <option value="OTHER" className="bg-white dark:bg-[#13162b]">Ca khác</option>
-              <option value="OFF" className="bg-white dark:bg-[#13162b]">Nghỉ ca</option>
+              <option value="OFFICE_HOURS" className="bg-white dark:bg-[var(--bg-card)]">Ca Hành Chính</option>
+              <option value="MORNING" className="bg-white dark:bg-[var(--bg-card)]">Ca Sáng</option>
+              <option value="AFTERNOON" className="bg-white dark:bg-[var(--bg-card)]">Ca Chiều</option>
+              <option value="OTHER" className="bg-white dark:bg-[var(--bg-card)]">Ca khác</option>
+              <option value="OFF" className="bg-white dark:bg-[var(--bg-card)]">Nghỉ ca</option>
             </select>
           </div>
 
@@ -166,20 +168,20 @@ export const ShiftEditModal: React.FC<ShiftEditModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Ghi chú</label>
-            <input
+            <label htmlFor={fieldId + '-2'} className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Ghi chú</label>
+            <input id={fieldId + '-2'}
               type="text"
               placeholder="Ví dụ: Phòng Lab 02, Hỗ trợ sự kiện, OT 2h..."
               value={note}
               onChange={e => setNote(e.target.value)}
-              className="w-full px-3 py-2 bg-slate-50 dark:bg-[#0f1224] border border-slate-200 dark:border-[#272d5a] rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
+              className="w-full px-3 py-2 bg-slate-50 dark:bg-[var(--bg-page)] border border-slate-200 dark:border-[var(--border-card)] rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
             />
           </div>
 
           <ActionError message={error}/>
           {shiftType === 'OTHER' && !isTimeInvalid && startTime > endTime && <p className="text-xs text-blue-700">Ca qua đêm: kết thúc lúc {endTime} ngày hôm sau, thời lượng {calculateShiftWorkingHours({ start_time: startTime, end_time: endTime })} giờ. Ngày công là ngày bắt đầu ca.</p>}
           </fieldset>
-          <div className="pt-4 flex justify-between items-center gap-2 border-t border-slate-200 dark:border-[#21264b]">
+          <div className="pt-4 flex justify-between items-center gap-2 border-t border-slate-200 dark:border-[var(--border-card)]">
             {isReadOnly ? (
               <>
                 <button
@@ -204,7 +206,7 @@ export const ShiftEditModal: React.FC<ShiftEditModalProps> = ({
                   <button
                     type="button"
                     onClick={onClose}
-                    className="px-4 py-2 rounded-xl text-xs text-slate-700 dark:text-slate-300 bg-slate-100 hover:bg-slate-200 dark:bg-[#0f1224] dark:hover:bg-[#1a1e3a] border border-slate-200 dark:border-[#272d5a] cursor-pointer"
+                    className="px-4 py-2 rounded-xl text-xs text-slate-700 dark:text-slate-300 bg-slate-100 hover:bg-slate-200 dark:bg-[var(--bg-page)] dark:hover:bg-[var(--bg-hover)] border border-slate-200 dark:border-[var(--border-card)] cursor-pointer"
                   >
                     Hủy
                   </button>

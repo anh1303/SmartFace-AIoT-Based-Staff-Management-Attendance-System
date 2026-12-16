@@ -218,13 +218,9 @@ export function useDeviceSettings(deviceId = 'PI4_FRONT_GATE') {
 
   // 8. Test âm thanh (Gửi lệnh xuống loa/tai nghe Bluetooth của Raspberry Pi)
   const testAudio = useCallback(async () => {
-    try {
-      await apiFetch(`/api/devices/${deviceId}/actions/test-audio`, {
-        method: 'POST',
-      });
-    } catch (err) {
-      throw err;
-    }
+    await apiFetch(`/api/devices/${deviceId}/actions/test-audio`, {
+      method: 'POST',
+    });
   }, [deviceId]);
 
   // 9. Kết nối lại loa Bluetooth

@@ -64,6 +64,7 @@ export interface AssistantMessage {
   context?: AssistantAnswerContext[];
   citations?: AssistantCitation[];
   isError?: boolean;
+  stopped?: boolean;
   failedTurn?: { userMessageId: string; prompt: string };
 }
 

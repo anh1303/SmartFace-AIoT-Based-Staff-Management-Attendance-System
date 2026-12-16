@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useId, useMemo } from 'react';
 import { ChevronDown, Lock } from 'lucide-react';
 
 export interface FilterSelectOption {
@@ -42,14 +42,16 @@ export const FilterSelect: React.FC<FilterSelectProps> = ({
     return text.slice(0, maxTruncateLen - 1) + '…';
   };
 
+  const allItems = useMemo(() => {
   const normalizedOptions: FilterSelectOption[] = options.map((opt) =>
     typeof opt === 'string' ? { value: opt, label: opt } : opt
   );
 
-  const allItems: FilterSelectOption[] = [
+  return [
     ...(allLabel ? [{ value: allValue, label: allLabel }] : []),
     ...normalizedOptions.filter((o) => !allLabel || o.value !== allValue),
   ];
+  }, [options, allLabel, allValue]);
 
   const currentOption = allItems.find((o) => o.value === value);
   const currentTitle = currentOption?.label || value;
@@ -69,11 +71,11 @@ export const FilterSelect: React.FC<FilterSelectProps> = ({
   useEffect(() => {
     if (isOpen) {
       const idx = allItems.findIndex((o) => o.value === value);
-      setFocusedIndex(idx >= 0 ? idx : 0);
+      setFocusedIndex(idx >= 0 && !allItems[idx].disabled ? idx : allItems.findIndex(option => !option.disabled));
     } else {
       setFocusedIndex(-1);
     }
-  }, [isOpen, value]);
+  }, [isOpen, value, allItems]);
 
   const selectOption = useCallback(
     (opt: FilterSelectOption) => {
@@ -98,11 +100,16 @@ export const FilterSelect: React.FC<FilterSelectProps> = ({
     }
 
     if (e.key === 'Escape' || e.key === 'Tab') {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); }
       setIsOpen(false);
       return;
     }
 
-    if (e.key === 'ArrowDown') {
+    if (e.key === 'Home' || e.key === 'End') {
+      e.preventDefault();
+      const index = e.key === 'Home' ? allItems.findIndex(item => !item.disabled) : allItems.map(item => !item.disabled).lastIndexOf(true);
+      setFocusedIndex(index);
+    } else if (e.key === 'ArrowDown') {
       e.preventDefault();
       setFocusedIndex((prev) => {
         let next = prev + 1;
@@ -129,7 +136,7 @@ export const FilterSelect: React.FC<FilterSelectProps> = ({
     }
   };
 
-  const listboxId = `filter-select-list-${label.replace(/\s+/g, '-').toLowerCase()}`;
+  const listboxId = useId();
 
   return (
     <div className={`flex items-center gap-2 ${className}`} ref={dropdownRef}>
@@ -146,13 +153,14 @@ export const FilterSelect: React.FC<FilterSelectProps> = ({
           aria-expanded={isOpen}
           aria-haspopup="listbox"
           aria-controls={isOpen ? listboxId : undefined}
+          aria-activedescendant={isOpen && allItems[focusedIndex] ? `${listboxId}-${focusedIndex}` : undefined}
           aria-label={label}
           onClick={() => {
             if (!disabled) setIsOpen(!isOpen);
           }}
           onKeyDown={handleKeyDown}
           title={currentTitle}
-          className={`w-full text-left truncate bg-slate-50 dark:bg-[#0f1224] border border-slate-200 dark:border-[#272d5a] rounded-xl pl-3 pr-8 py-1.5 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 ${
+          className={`w-full text-left truncate bg-slate-50 dark:bg-[var(--bg-page)] border border-slate-200 dark:border-[var(--border-card)] rounded-xl pl-3 pr-8 py-1.5 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 ${
             disabled ? 'opacity-70 cursor-not-allowed bg-slate-100 dark:bg-slate-800/40' : 'cursor-pointer'
           }`}
         >
@@ -171,7 +179,7 @@ export const FilterSelect: React.FC<FilterSelectProps> = ({
             role="listbox"
             tabIndex={-1}
             aria-label={label}
-            className="absolute z-50 mt-1 w-full bg-white dark:bg-[#0f1224] border border-slate-200 dark:border-[#272d5a] rounded-xl shadow-lg max-h-[150px] overflow-y-auto py-1 custom-scrollbar"
+            className="absolute z-50 mt-1 w-full bg-white dark:bg-[var(--bg-page)] border border-slate-200 dark:border-[var(--border-card)] rounded-xl shadow-lg max-h-[150px] overflow-y-auto py-1 custom-scrollbar"
           >
             {allItems.map((opt, idx) => {
               const isSelected = value === opt.value;
@@ -180,6 +188,7 @@ export const FilterSelect: React.FC<FilterSelectProps> = ({
               return (
                 <li
                   key={opt.value}
+                  id={`${listboxId}-${idx}`}
                   role="option"
                   aria-selected={isSelected}
                   aria-disabled={opt.disabled}
@@ -188,10 +197,10 @@ export const FilterSelect: React.FC<FilterSelectProps> = ({
                   onMouseEnter={() => !opt.disabled && setFocusedIndex(idx)}
                   className={`px-3 py-1.5 text-xs flex items-center justify-between gap-1.5 truncate ${
                     opt.disabled
-                      ? 'opacity-40 cursor-not-allowed bg-slate-50 dark:bg-[#121630] text-slate-400 dark:text-slate-600'
+                      ? 'opacity-40 cursor-not-allowed bg-slate-50 dark:bg-[var(--bg-page)] text-slate-400 dark:text-slate-600'
                       : isFocused || isSelected
                       ? 'bg-blue-500/10 text-blue-600 dark:text-blue-400 font-medium cursor-pointer'
-                      : 'text-slate-800 dark:text-slate-200 cursor-pointer hover:bg-blue-50 dark:hover:bg-[#1a1f3d]'
+                      : 'text-slate-800 dark:text-slate-200 cursor-pointer hover:bg-blue-50 dark:hover:bg-[var(--bg-hover)]'
                   }`}
                 >
                   <span className="truncate">{truncate(opt.label)}</span>

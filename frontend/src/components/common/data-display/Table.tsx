@@ -10,7 +10,7 @@ export const TableSortIndicator = ({ direction }: { direction?: React.AriaAttrib
 
 /**
  * Container bao bọc bảng theo chuẩn Bento Design System:
- * Nền card tối ưu dark/light mode, viền border-slate-300/dark:border-[#28305c], bo góc rounded-xl,
+ * Nền card tối ưu dark/light mode, viền border-slate-300/dark:border-[var(--border-card)], bo góc rounded-xl,
  * thanh cuộn ngang tự động (overflow-x-auto) và table table-fixed đồng bộ.
  */
 export interface TableContainerProps extends React.HTMLAttributes<HTMLDivElement> {
@@ -30,7 +30,7 @@ export const TableContainer: React.FC<TableContainerProps> = ({
 }) => {
   return (
     <div
-      className={`bg-white dark:bg-[#13162b] border border-slate-300 dark:border-[#28305c] rounded-xl overflow-hidden shadow-xs transition-colors ${className}`}
+      className={`bg-white dark:bg-[var(--bg-card)] border border-slate-300 dark:border-[var(--border-card)] rounded-xl overflow-hidden shadow-xs transition-colors ${className}`}
       {...props}
     >
       <div
@@ -52,7 +52,7 @@ export const TableContainer: React.FC<TableContainerProps> = ({
 };
 
 /**
- * Header thead chuẩn: nền slate-200/dark-[#0c0f1f], chữ uppercase font-mono đậm, viền đáy dày 2px
+ * Header thead chuẩn: nền theo chủ đề, chữ uppercase font-mono đậm, viền đáy dày 2px
  */
 export interface TableHeadProps extends React.HTMLAttributes<HTMLTableSectionElement> {
   children: React.ReactNode;
@@ -65,7 +65,7 @@ export const TableHead: React.FC<TableHeadProps> = ({
 }) => {
   return (
     <thead
-      className={`sticky top-0 z-10 border-b border-slate-200 dark:border-[#28305c] bg-slate-50 dark:bg-[#0c0f1f] text-[11px] font-bold text-slate-800 dark:text-slate-200 tracking-normal font-sans ${className}`}
+      className={`sticky top-0 z-10 border-b border-slate-200 dark:border-[var(--border-card)] bg-slate-50 dark:bg-[var(--bg-page)] text-[11px] font-bold text-slate-800 dark:text-slate-200 tracking-normal font-sans ${className}`}
       {...props}
     >
       {children}
@@ -111,12 +111,12 @@ export const TableHeadCell: React.FC<TableHeadCellProps> = ({
     finalAlign === 'left' ? 'text-left' : finalAlign === 'right' ? 'text-right' : 'text-center';
   const borderClass = isLast
     ? ''
-    : 'border-r border-slate-300 dark:border-[#222956]';
+    : 'border-r border-slate-300 dark:border-[var(--border-card)]';
 
   return (
-    <th
+    <th scope="col"
       style={{ width, ...style }}
-      className={`sticky top-0 z-10 bg-slate-50 dark:bg-[#0c0f1f] border-b border-slate-200 dark:border-[#28305c] py-4 px-4 font-bold ${alignClass} ${borderClass} ${className}`}
+      className={`sticky top-0 z-10 bg-slate-50 dark:bg-[var(--bg-page)] border-b border-slate-200 dark:border-[var(--border-card)] py-4 px-4 font-bold ${alignClass} ${borderClass} ${className}`}
       {...props}
     >
       {onSort ? <button type="button" onClick={onSort} className={`inline-flex w-full items-center px-2 cursor-pointer text-inherit [text-align:inherit] focus-visible:outline-blue-500 ${finalAlign === 'left' ? 'justify-start' : finalAlign === 'right' ? 'justify-end' : 'justify-center'}`}><span>{children}</span><TableSortIndicator direction={props['aria-sort']} /></button> : children}
@@ -152,7 +152,7 @@ export const TableRow: React.FC<React.HTMLAttributes<HTMLTableRowElement>> = ({
 }) => {
   return (
     <tr
-      className={`hover:bg-blue-50/40 dark:hover:bg-[#181c38]/50 transition-colors border-b border-slate-200 dark:border-[#202752] ${className}`}
+      className={`hover:bg-blue-50/40 dark:hover:bg-[var(--bg-hover)]/50 transition-colors border-b border-slate-200 dark:border-[var(--border-card)] ${className}`}
       {...props}
     >
       {children}
@@ -181,7 +181,7 @@ export const TableCell: React.FC<TableCellProps> = ({
     finalAlign === 'left' ? 'text-left' : finalAlign === 'right' ? 'text-right' : 'text-center';
   const borderClass = isLast
     ? ''
-    : 'border-r border-slate-200 dark:border-[#202752]';
+    : 'border-r border-slate-200 dark:border-[var(--border-card)]';
 
   return (
     <td
@@ -243,7 +243,7 @@ export const CodeBadge: React.FC<CodeBadgeProps> = ({
     purple:
       'bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-200/80 dark:border-blue-500/20',
     slate:
-      'bg-slate-100 dark:bg-[#181c38] text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700/60',
+      'bg-slate-100 dark:bg-[var(--bg-hover)] text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700/60',
     emerald:
       'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-200 dark:border-emerald-500/20',
     amber:
@@ -251,14 +251,28 @@ export const CodeBadge: React.FC<CodeBadgeProps> = ({
   }[variant];
 
   const clickableStyles = onClick
-    ? 'hover:underline cursor-pointer'
+    ? 'hover:underline cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500'
     : '';
+  const sharedClasses = `font-mono font-bold px-2 py-0.5 rounded-lg border text-xs inline-flex items-center gap-1 max-w-full truncate ${variantStyles} ${clickableStyles} ${className}`;
+
+  if (onClick) {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        title={title}
+        className={sharedClasses}
+        {...(props as React.ButtonHTMLAttributes<HTMLButtonElement>)}
+      >
+        {children ?? code}
+      </button>
+    );
+  }
 
   return (
     <span
-      onClick={onClick}
       title={title}
-      className={`font-mono font-bold px-2 py-0.5 rounded-lg border text-xs inline-flex items-center gap-1 max-w-full truncate ${variantStyles} ${clickableStyles} ${className}`}
+      className={sharedClasses}
       {...props}
     >
       {children ?? code}
@@ -292,21 +306,17 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
   const label = isActive ? activeText : inactiveText;
 
   const colorStyles = disabled
-    ? 'opacity-40 cursor-not-allowed bg-slate-100 dark:bg-[#181c38] text-slate-400 border border-slate-200 dark:border-slate-700'
+    ? 'opacity-40 cursor-not-allowed bg-slate-100 dark:bg-[var(--bg-hover)] text-slate-400 border border-slate-200 dark:border-slate-700'
     : isActive
     ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/20 hover:bg-emerald-100'
-    : 'bg-slate-100 dark:bg-[#181c38] text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-[#272d5a] hover:bg-slate-200';
+    : 'bg-slate-100 dark:bg-[var(--bg-hover)] text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-[var(--border-card)] hover:bg-slate-200';
 
-  const cursorStyles = onClick && !disabled ? 'cursor-pointer' : '';
+  const badgeClass = `sf-badge ${isActive ? 'success' : ''} ${className}`;
+  if (!onClick) return <span title={title} className={badgeClass}>{label}</span>;
 
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled || !onClick}
-      title={title}
-      className={`px-3 py-1 rounded-full text-[10px] font-bold font-mono transition-all border ${colorStyles} ${cursorStyles} ${className}`}
-    >
+    <button type="button" onClick={onClick} disabled={disabled} title={title}
+      className={`min-h-6 ${badgeClass} ${colorStyles}`}>
       {label}
     </button>
   );
@@ -347,8 +357,8 @@ export const ActionEditButton: React.FC<ActionEditButtonProps> = ({
       title={label}
       className={`p-2 rounded-xl border inline-flex items-center justify-center transition-all shadow-xs ${
         disabled
-          ? 'opacity-40 cursor-not-allowed bg-slate-100 dark:bg-[#181c38] text-slate-400 border-slate-200 dark:border-slate-800'
-          : 'bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-[#181c38] dark:hover:bg-[#20254b] dark:text-slate-200 border-slate-200 dark:border-[#272d5a] cursor-pointer'
+          ? 'opacity-40 cursor-not-allowed bg-slate-100 dark:bg-[var(--bg-hover)] text-slate-400 border-slate-200 dark:border-slate-800'
+          : 'bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-[var(--bg-hover)] dark:hover:bg-[var(--bg-hover-strong)] dark:text-slate-200 border-slate-200 dark:border-[var(--border-card)] cursor-pointer'
       } ${className}`}
       {...props}
     >

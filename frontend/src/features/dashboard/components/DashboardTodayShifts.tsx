@@ -43,7 +43,7 @@ export const DashboardTodayShifts: React.FC<DashboardTodayShiftsProps> = ({ shif
   };
 
   return (
-    <div className="bg-white dark:bg-[#13162b] border border-slate-200/80 dark:border-[#21264b] rounded-2xl p-5 flex flex-col justify-between shadow-xs transition-colors h-full">
+    <div className="bg-white dark:bg-[var(--bg-card)] border border-slate-200/80 dark:border-[var(--border-card)] rounded-2xl p-5 flex flex-col justify-between shadow-xs transition-colors h-full">
       <div>
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
@@ -65,7 +65,7 @@ export const DashboardTodayShifts: React.FC<DashboardTodayShiftsProps> = ({ shif
               return (
                 <div
                   key={shift.id}
-                  className="min-h-[84px] p-3 rounded-xl bg-slate-50/80 dark:bg-[#181c38]/60 border border-slate-200/60 dark:border-[#272d5a] flex items-center justify-between gap-3 hover:border-slate-300 dark:hover:border-[#383f7a] transition-colors"
+                  className="min-h-[84px] p-3 rounded-xl bg-slate-50/80 dark:bg-[var(--bg-hover)]/60 border border-slate-200/60 dark:border-[var(--border-card)] flex items-center justify-between gap-3 hover:border-slate-300 dark:hover:border-[var(--info-border)] transition-colors"
                 >
                   <div className="flex items-center gap-3">
                     <div className="w-8 h-8 rounded-lg bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">

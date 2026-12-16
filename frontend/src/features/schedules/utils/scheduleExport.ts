@@ -159,8 +159,8 @@ export const exportScheduleToExcel = ({
 
   const colWidths = calculateAutoFitColumnWidths(headers, rows, 4, daysOfWeek.length);
 
-  const safeStart = startLabel.replace(/[\/\\]/g, '-');
-  const safeEnd = endLabel.replace(/[\/\\]/g, '-');
+  const safeStart = startLabel.replace(/[/\\]/g, '-');
+  const safeEnd = endLabel.replace(/[/\\]/g, '-');
   const filename = `Lich_lam_viec_Tuan_${weekNumber}_${safeStart}_${safeEnd}.xlsx`;
 
   return exportToExcel({

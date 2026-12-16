@@ -41,6 +41,7 @@ export function useAttendanceSocket({ showToast, externalTodayLogs }: UseAttenda
   showToastRef.current = showToast;
   const [today, setToday] = useState(getTodayVNString);
 
+  const handlesToast = Boolean(showToast);
   const hasExternalLogs = Boolean(externalTodayLogs);
   const todayLogs = useQuery({
     queryKey: [...ATTENDANCE_QUERY_KEY, 'today-log', today],
@@ -188,8 +189,8 @@ export function useAttendanceSocket({ showToast, externalTodayLogs }: UseAttenda
       }
     };
 
-    return subscribeAttendanceSocket(handleEvent, { handlesToast: Boolean(showToast) });
-  }, [subscribeAttendanceSocket, Boolean(showToast)]);
+    return subscribeAttendanceSocket(handleEvent, { handlesToast });
+  }, [subscribeAttendanceSocket, handlesToast]);
 
   const sourceRecords = hasExternalLogs ? (externalTodayLogs?.data || []) : (todayLogs.data || []);
 

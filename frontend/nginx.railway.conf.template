@@ -64,11 +64,12 @@ server {
         proxy_set_header Content-Length "";
     }
 
-    location ~ ^/camera/(?<hls_file>pi4_cam/[^/]+\.(m3u8|mp4|m4s|ts))$ {
+    location ~ ^/camera/pi4_cam/[^/]+\.(m3u8|mp4|m4s|ts)$ {
         auth_request /_camera_access;
         add_header Cache-Control "private, no-store" always;
         set $hls_upstream "http://${MEDIAMTX_HLS_UPSTREAM}";
-        proxy_pass $hls_upstream/$hls_file$is_args$args;
+        rewrite ^/camera/(.*)$ /$1 break;
+        proxy_pass $hls_upstream$uri$is_args$args;
         proxy_http_version 1.1;
         proxy_set_header Cookie "";
         proxy_set_header Authorization "";

@@ -38,6 +38,8 @@ class RTSPStreamer:
         command = [
             "ffmpeg",
             "-y",
+            "-loglevel", "warning",
+            "-nostats",
             "-f", "rawvideo",
             "-vcodec", "rawvideo",
             "-pix_fmt", "bgr24",
@@ -90,6 +92,7 @@ class RTSPStreamer:
         latest_frame = None
         last_capture_at = 0.0
         next_frame_at = time.monotonic()
+        startup_until = 0.0
         while not self._stop.is_set():
             if not self.enabled:
                 latest_frame = None
@@ -106,7 +109,7 @@ class RTSPStreamer:
                         latest_frame = self._frames.get_nowait()
                         last_capture_at = time.monotonic()
                     except queue.Empty:
-                        if time.monotonic() - last_capture_at > 2:
+                        if time.monotonic() - last_capture_at > 10:
                             latest_frame = None
                             self._close_process()
                             continue
@@ -116,6 +119,7 @@ class RTSPStreamer:
                     if self.process is None:
                         self._stop.wait(3)
                         continue
+                    startup_until = time.monotonic() + 8
                 process = self.process
                 if process is None or not self.enabled:
                     continue
@@ -123,7 +127,8 @@ class RTSPStreamer:
                 tick = time.monotonic()
                 next_frame_at = tick + frame_interval
                 data = memoryview(latest_frame).cast('B')
-                deadline = tick + 0.8
+                # FFmpeg can stop reading stdin while it negotiates RTSP with Railway.
+                deadline = max(tick + 0.8, startup_until)
                 fd = process.stdin.fileno()
                 while data and not self._stop.is_set():
                     if time.monotonic() > deadline:

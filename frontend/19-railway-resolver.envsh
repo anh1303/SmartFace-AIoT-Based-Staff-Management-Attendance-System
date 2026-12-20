@@ -37,3 +37,14 @@ if ! printf '%s\n' "$MEDIAMTX_HLS_UPSTREAM" | awk '
     exit 1
 fi
 export MEDIAMTX_HLS_UPSTREAM
+
+# Use MediaMTX's CDN session mode for the authenticated same-origin HLS proxy.
+case ${MEDIAMTX_HLS_CDN_SECRET:-} in
+    "") MEDIAMTX_HLS_AUTHORIZATION='""' ;;
+    *[!a-zA-Z0-9_-]*)
+        echo "MEDIAMTX_HLS_CDN_SECRET contains invalid characters" >&2
+        exit 1
+        ;;
+    *) MEDIAMTX_HLS_AUTHORIZATION=$(printf '"Bearer %s"' "$MEDIAMTX_HLS_CDN_SECRET") ;;
+esac
+export MEDIAMTX_HLS_AUTHORIZATION

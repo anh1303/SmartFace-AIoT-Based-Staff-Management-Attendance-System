@@ -16,6 +16,29 @@ export function formatDevice(d: Device) {
   }
 }
 
+type DeviceView = ReturnType<typeof formatDevice>
+
+function applyEdgeHeartbeat(result: DeviceView[], deviceId: string, seen: Date) {
+  const current = result.find(item => item.name === deviceId || item.id === deviceId)
+  const online = Date.now() - seen.getTime() <= 90_000
+  if (current) {
+    if (!current.lastSeen || seen.getTime() > Date.parse(current.lastSeen)) {
+      current.lastSeen = seen.toISOString()
+    }
+    if (online && current.status !== 'MAINTENANCE') current.status = 'ONLINE'
+  } else {
+    result.push({
+      id: deviceId,
+      name: deviceId,
+      location: 'Pi Edge (SmartFace)',
+      ip: null,
+      status: online ? 'ONLINE' : 'OFFLINE',
+      lastSeen: seen.toISOString(),
+      createdAt: seen.toISOString(),
+    })
+  }
+}
+
 export async function list() {
   const devices = await prisma.device.findMany({
     orderBy: { createdAt: 'desc' },
@@ -50,13 +73,15 @@ export async function list() {
       })
     }
   } catch { /* existing devices stay offline unless their last_seen is recent */ }
+  const edgeDevices = await prisma.fingerprintDevice.findMany({
+    select: { device_id: true, last_seen: true },
+  })
+  for (const edge of edgeDevices) applyEdgeHeartbeat(result, edge.device_id, edge.last_seen)
   return result
 }
 
 export async function get(id: string) {
-  let device = await prisma.device.findUnique({
-    where: { id },
-  })
+  let device = isValidUuid(id) ? await prisma.device.findUnique({ where: { id } }) : null
   if (!device) {
     device = await prisma.device.findFirst({
       where: { name: id },
@@ -92,26 +117,31 @@ export async function get(id: string) {
     }
   }
 
-  if (!device) {
-    if (targetObj) {
-      return {
-        id: targetObj.id.id,
-        name: targetObj.name,
-        location: 'Pi Edge (ThingsBoard)',
-        ip: liveIp,
-        status: tbStatus || 'OFFLINE',
-        lastSeen: tbLastSeen,
-        createdAt: new Date(targetObj.createdTime || Date.now()).toISOString(),
-      }
-    }
-    throw new AppError(404, 'Device not found')
+  const result: DeviceView[] = device ? [formatDevice(device)] : []
+  if (result[0]) {
+    const formatted = result[0]
+    if (tbStatus && formatted.status !== 'MAINTENANCE') formatted.status = tbStatus
+    if (tbLastSeen) formatted.lastSeen = tbLastSeen
+    if (!formatted.ip && liveIp) formatted.ip = liveIp
+  } else if (targetObj) {
+    result.push({
+      id: targetObj.id.id,
+      name: targetObj.name,
+      location: 'Pi Edge (ThingsBoard)',
+      ip: liveIp,
+      status: tbStatus || 'OFFLINE',
+      lastSeen: tbLastSeen,
+      createdAt: new Date(targetObj.createdTime || Date.now()).toISOString(),
+    })
   }
 
-  const formatted = formatDevice(device)
-  if (tbStatus) formatted.status = formatted.status === 'MAINTENANCE' ? 'MAINTENANCE' : tbStatus
-  if (tbLastSeen) formatted.lastSeen = tbLastSeen
-  if (!formatted.ip && liveIp) formatted.ip = liveIp
-  return formatted
+  const edge = await prisma.fingerprintDevice.findUnique({
+    where: { device_id: device?.name || targetObj?.name || id },
+    select: { device_id: true, last_seen: true },
+  })
+  if (edge) applyEdgeHeartbeat(result, edge.device_id, edge.last_seen)
+  if (!result[0]) throw new AppError(404, 'Device not found')
+  return result[0]
 }
 
 export async function create(

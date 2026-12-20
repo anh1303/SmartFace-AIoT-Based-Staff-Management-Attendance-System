@@ -4,7 +4,7 @@ import { timeAttendanceStage } from '../../../common/perf-trace.js'
 import { AppError } from '../../../common/AppError.js'
 import { scanSchema, requireFingerprintBinding } from '../../biometrics/fingerprint.public.js'
 import { MAX_PAIR_MS } from '../attendance.policy.js'
-import { findAttendanceLogByEventKey, findRecentValidAttendanceLog } from '../queries/attendance.log-queries.js'
+import { findAttendanceLogByEventKey, findRecentValidAttendanceLog, resolveAutomaticAttendanceMode } from '../queries/attendance.log-queries.js'
 
 export async function processFingerprintAttendance(input: unknown, actions: {
   checkIn: typeof import('../attendance.service.js').checkIn,
@@ -22,7 +22,7 @@ export async function processFingerprintAttendance(input: unknown, actions: {
     new Date(data.client_timestamp - MAX_PAIR_MS),
     new Date(data.client_timestamp)
   ) : null
-  const mode = existing?.type || (data.mode === 'AUTO' ? last?.type === 'CHECK_IN' ? 'CHECK_OUT' : 'CHECK_IN' : data.mode)
+  const mode = existing?.type || (data.mode === 'AUTO' ? await resolveAutomaticAttendanceMode(employee.id, last, new Date(data.client_timestamp)) : data.mode)
   const capture = { eventId: data.event_id, capturedAt: data.client_timestamp, deviceId: data.device_id,
     method: 'FINGERPRINT' as const, fingerprint: data, syncSummary: false }
   try {

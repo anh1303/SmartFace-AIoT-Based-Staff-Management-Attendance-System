@@ -1,3 +1,4 @@
+import { resolveAutomaticAttendanceMode } from '../queries/attendance.log-queries.js'
 import { timeAttendanceStage } from '../../../common/perf-trace.js'
 import { processFingerprintAttendance } from './attendance.fingerprint.js'
 import { prisma } from '../../../config/database.js'
@@ -185,7 +186,7 @@ export async function processThingsBoardWebhook(data: ThingsBoardWebhookPayload,
     // Chưa có lượt nào hôm nay hoặc lượt gần nhất là CHECK_OUT -> CHECK_IN
     // Lượt gần nhất là CHECK_IN và đã qua cooldown -> CHECK_OUT
     resolvedMode = isReplay ? lastLog!.type as 'CHECK_IN' | 'CHECK_OUT'
-      : (!lastLog || lastLog.type === 'CHECK_OUT') ? 'CHECK_IN' : 'CHECK_OUT'
+      : await resolveAutomaticAttendanceMode(match.emp_id, lastLog, new Date(capturedAt))
   } else {
     resolvedMode = normalizedRequestedMode === 'CHECK_OUT' ? 'CHECK_OUT' : 'CHECK_IN'
   }
@@ -244,7 +245,7 @@ export async function processThingsBoardWebhook(data: ThingsBoardWebhookPayload,
         similarity: Number(match.similarity.toFixed(4)),
         attendance: attendanceRecord,
         code: 403,
-        message: 'Kỳ công đã chốt hoặc nhân viên đã quyết toán nghỉ việc; điểm danh bị gắn cờ và từ chối mở cửa',
+        message: attendanceRecord.message || 'Lượt chấm công bị gắn cờ và từ chối mở cửa',
       }
     }
 

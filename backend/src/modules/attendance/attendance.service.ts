@@ -19,7 +19,7 @@ import { type DevSimulateFaceScanInput, devSimulateFaceScanSchema } from './atte
 import { findActiveManagerAndAdminUserIds } from '../auth/public.js'
 import { sourceHourlyRate } from '../employees/public.js'
 import { attendancePayroll } from './aggregation/attendance.payroll-port.js'
-import { attendanceWorkDate, resolvePairWorkDate, calculateDay, prepareAttendance, vnDay, MAX_PAIR_MS, roundHours, hasLegacyOvernightBounds } from './attendance.policy.js'
+import { canPairAttendance, attendanceWorkDate, resolvePairWorkDate, calculateDay, prepareAttendance, vnDay, MAX_PAIR_MS, roundHours, hasLegacyOvernightBounds } from './attendance.policy.js'
 import { prisma } from '../../config/database.js'
 import {
   assertCanManageEmployee,
@@ -577,7 +577,7 @@ async function recordAttendance(
     const eventDay = new Date(`${vnDay(eventTime)}T00:00:00Z`)
     const nearShifts = await getEmployeeNearShifts(employee.id, eventDay, MAX_PAIR_MS, tx)
     const schedule = nearShifts.map(s => ({ ...s, start_time: s.start_time ?? s.work_shifts.start_time, end_time: s.end_time ?? s.work_shifts.end_time }))
-    const isPairing = type === 'CHECK_OUT' && previous?.type === 'CHECK_IN' && +eventTime - +previous.event_time <= MAX_PAIR_MS
+    const isPairing = type === 'CHECK_OUT' && previous?.type === 'CHECK_IN' && canPairAttendance(previous.event_time, eventTime, schedule)
     const pairDate = isPairing ? resolvePairWorkDate(previous.event_time, eventTime, schedule) : null
     const date = pairDate ?? attendanceWorkDate(eventTime, schedule)
     const previousCheckInDate = isPairing ? attendanceWorkDate(previous.event_time, schedule) : null

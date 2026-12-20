@@ -85,6 +85,20 @@ export function shiftBounds(workDate: string, shift: PolicyShift | null) {
   return { start, end, off, isZeroDuration }
 }
 
+export function canPairAttendance(start: Date, end: Date, assignments: DatedPolicyShift[]) {
+  if (+end < +start || +end - +start > MAX_PAIR_MS) return false
+  const startDay = vnDay(start)
+  if (startDay === vnDay(end)) return true
+  return assignments.some(shift => {
+    const date = vnDay(shift.work_date)
+    if (date !== startDay) return false
+    const bounds = shiftBounds(date, shift)
+    return !bounds.off && !bounds.isZeroDuration && vnDay(bounds.end) !== date
+      && +start >= +bounds.start - 4 * 3600000 && +start < +bounds.end
+      && +end <= +bounds.end + 4 * 3600000
+  })
+}
+
 export function hasLegacyOvernightBounds(workDate: string, shift: PolicyShift, value: unknown): boolean {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false
   const details = value as Record<string, unknown>

@@ -13,6 +13,14 @@ map $http_upgrade $connection_upgrade {
     ''      close;
 }
 
+log_format camera_upstream '$time_iso8601 $request_method $uri status=$status upstream=$upstream_addr upstream_status=$upstream_status';
+
+upstream camera_hls {
+    zone camera_hls 64k;
+    resolver ${BACKEND_DNS_RESOLVERS} valid=10s;
+    server ${MEDIAMTX_HLS_UPSTREAM} resolve;
+}
+
 server {
     listen 80;
     listen [::]:80;
@@ -64,12 +72,13 @@ server {
         proxy_set_header Content-Length "";
     }
 
-    location ~ ^/camera/pi4_cam/[^/]+\.(m3u8|mp4|m4s|ts)$ {
+    location ^~ /camera/pi4_cam/ {
+        if ($uri !~ "^/camera/pi4_cam/[^/]+\.(m3u8|mp4|m4s|ts)$") { return 404; }
+        limit_except GET { deny all; }
         auth_request /_camera_access;
+        access_log /dev/stdout camera_upstream;
         add_header Cache-Control "private, no-store" always;
-        set $hls_upstream "http://${MEDIAMTX_HLS_UPSTREAM}";
-        rewrite ^/camera/(.*)$ /$1 break;
-        proxy_pass $hls_upstream$uri$is_args$args;
+        proxy_pass http://camera_hls/pi4_cam/;
         proxy_http_version 1.1;
         proxy_set_header Cookie "";
         proxy_set_header Authorization "";

@@ -804,7 +804,7 @@ export async function triggerDeviceAction(
   action: string,
   params?: any,
 ): Promise<{ success: boolean; data?: any; message: string }> {
-  const requiresDeviceAck = ['bluetooth-connect', 'bluetooth-reconnect', 'bluetooth-disconnect', 'test-audio'].includes(action)
+  const requiresDeviceAck = ['bluetooth-connect', 'bluetooth-reconnect', 'bluetooth-disconnect', 'test-audio', 'openGateOnce'].includes(action)
   // 1. Thử gọi ThingsBoard RPC nếu có kết nối
   if (isThingsBoardConfigured() && process.env.NODE_ENV !== 'test') {
     try {
@@ -823,9 +823,12 @@ export async function triggerDeviceAction(
         params: params || {},
         timeout: 12000,
       })
+      if (action === 'openGateOnce' && result?.id === params?.id && result?.success === false) {
+        return { success: false, message: result.message || 'Pi đã từ chối mở cổng' }
+      }
       if (requiresDeviceAck) {
         const connectionAction = action === 'bluetooth-connect' || action === 'bluetooth-reconnect'
-        if (!result || result.success === false || (connectionAction && result.connected !== true)
+        if (!result || result.success === false || (action === 'openGateOnce' && (result.success !== true || result.id !== params?.id)) || (connectionAction && result.connected !== true)
             || (action === 'bluetooth-disconnect' && result.connected !== false)) {
           throw new AppError(502, result?.message || 'Pi chưa xác nhận thao tác Bluetooth/âm thanh thành công')
         }

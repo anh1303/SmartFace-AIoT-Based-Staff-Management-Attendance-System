@@ -1,4 +1,6 @@
 model User {
+  gateEvents GateOpenEvent[]
+  piUpdateJobs PiUpdateJob[]
   operations    BackgroundOperation[]
   id            String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   username      String     @unique @db.VarChar(50)

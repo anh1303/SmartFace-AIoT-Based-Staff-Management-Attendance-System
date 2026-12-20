@@ -1,7 +1,7 @@
 import { timeAttendanceStage } from '../../common/perf-trace.js'
 import { requireFingerprintBinding, assertNoFingerprintMaintenance, type FingerprintScan } from '../biometrics/fingerprint.public.js'
 import { aggregateDailyAttendance } from './aggregation/attendance.aggregation.js'
-import { attendanceIntervalRemaining, attendanceIntervalMessage } from './capture/attendance.interval.js'
+import { attendanceIntervalRemaining, attendanceIntervalMessage, readAttendanceInterval } from './capture/attendance.interval.js'
 export { aggregateDailyAttendance } from './aggregation/attendance.aggregation.js'
 import { createAttendanceSnapshot, restoreAttendanceFromSnapshot } from './review/attendance.snapshot.js'
 export { createAttendanceSnapshot, restoreAttendanceFromSnapshot } from './review/attendance.snapshot.js'
@@ -562,7 +562,7 @@ async function recordAttendance(
       orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
     })
     // Use server receipt time inside the employee lock; device timestamps cannot shorten the interval.
-    const remaining = attendanceIntervalRemaining(latestAccepted?.created_at)
+    const remaining = latestAccepted ? attendanceIntervalRemaining(latestAccepted.created_at, Date.now(), await readAttendanceInterval(tx)) : 0
     if (!flagged && latestAccepted && remaining > 0) {
       return { ignored: true as const, remaining, latestAccepted, employee, recipientMeta }
     }

@@ -1,6 +1,9 @@
 import { ContentSkeleton } from '@/components/common/feedback/ContentSkeleton';
 import { KpiCard } from '@/components/common/data-display/KpiCard';
 import { ActionError, ActionButton, ActionForm } from '@/components/common/feedback/ActionFeedback';
+import { PiUpdatePanel } from '../../features/devices/components/PiUpdatePanel';
+import { GateControlPanel } from '../../features/devices/components/GateControlPanel';
+import { AttendanceIntervalPanel } from '../../features/devices/components/AttendanceIntervalPanel';
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -386,6 +389,13 @@ const DeviceManagement: React.FC = () => {
                   </p>
                 </section>
               </div>
+              {device && role === 'admin' && (
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                  <GateControlPanel id={device.id} name={device.name} online={device.status === 'ONLINE'} />
+                  <AttendanceIntervalPanel />
+                  <PiUpdatePanel device={device.name} />
+                </div>
+              )}
               <DeviceKioskSettingsPanel deviceId={device?.name || id} deviceName={device?.name} />
             </>
           )}

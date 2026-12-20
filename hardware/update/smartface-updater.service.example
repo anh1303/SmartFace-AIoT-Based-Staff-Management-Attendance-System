@@ -1,0 +1,17 @@
+[Unit]
+Description=SmartFace Pi application updater
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=piuser
+WorkingDirectory=/home/piuser/test/smartface-update
+Environment=SMARTFACE_UPDATE_ROOT=/home/piuser/test/smartface-update
+Environment=SMARTFACE_RELEASE_KEY=/etc/smartface/pi-release.pub
+ExecStart=/home/piuser/tflite-env/bin/python -u /home/piuser/test/hardware/update/pi_updater.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -5,6 +5,8 @@ from .servo_controller import ServoController
 
 
 class ArduinoServoController(ServoController):
+    _settle_at_open_before_close = False
+
     def __init__(self, port: str, enabled: bool = True):
         self.port = port
         self._serial = None
@@ -30,26 +32,34 @@ class ArduinoServoController(ServoController):
     def _connect(self):
         import serial
 
-        connection = serial.Serial(self.port, 115200, timeout=0.05,
-                                   write_timeout=0.2, exclusive=True)
-        try:
-            # USB open can reset an Uno. Verify the sketch before moving the gate.
-            deadline = time.monotonic() + 4
-            while time.monotonic() < deadline and not self._stopping.is_set():
-                connection.write(b"\nPING\n")
-                for _ in range(4):
-                    if connection.readline().strip() == b"PONG SMARTFACE_GATE":
-                        self._serial = connection
-                        return
-            raise RuntimeError("Arduino did not identify as SMARTFACE_GATE")
-        except Exception:
-            connection.close()
-            raise
+        deadline = time.monotonic() + 5.0
+        last_error = None
+        while time.monotonic() < deadline and not self._stopping.is_set():
+            connection = None
+            try:
+                connection = serial.Serial(self.port, 115200, timeout=0.05,
+                                           write_timeout=0.2, exclusive=True)
+                # Opening USB can reset the Uno. Wait for its firmware to answer.
+                while time.monotonic() < deadline and not self._stopping.is_set():
+                    connection.write(b"\nPING\n")
+                    for _ in range(4):
+                        if connection.readline().strip() == b"PONG SMARTFACE_GATE":
+                            self._serial = connection
+                            return
+            except OSError as exc:
+                last_error = exc
+            finally:
+                if connection is not None and connection is not self._serial:
+                    connection.close()
+            self._stopping.wait(0.25)
+        raise RuntimeError(f"Arduino không phản hồi SMARTFACE_GATE trên {self.port}") from last_error
 
     def _move_between(self, start: float, end: float, seconds: float):
-        if self._serial is None and not self._stopping.is_set():
-            self._connect()
-        super()._move_between(start, end, seconds, smooth=True)
+        """Send the target once and keep PWM active while the servo travels."""
+        if self._stopping.is_set():
+            return
+        self.set_angle(end)
+        self._stopping.wait(seconds)
 
     def set_angle(self, angle):
         if self._serial is None:

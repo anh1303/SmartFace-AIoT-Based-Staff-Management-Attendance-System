@@ -112,3 +112,10 @@ model AttendanceAlertCheckpoint {
 
   @@map("attendance_alert_checkpoints")
 }
+
+model AttendanceIntervalSetting {
+  id      Int @id
+  seconds Int
+
+  @@map("attendance_interval_setting")
+}

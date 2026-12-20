@@ -288,7 +288,7 @@ const DeviceManagement: React.FC = () => {
                     <dd>{device?.location || '—'}</dd>
                     <dt>Địa chỉ IP</dt>
                     <dd>{device?.ip || 'Chưa khai báo'}</dd>
-                    <dt>Kết nối</dt>
+                    <dt>Liên lạc với SmartFace</dt>
                     <dd>{device?.status ? <Status status={device.status} /> : '—'}</dd>
                     <dt>Liên lạc cuối</dt>
                     <dd>{time(device?.lastSeen || null)}</dd>

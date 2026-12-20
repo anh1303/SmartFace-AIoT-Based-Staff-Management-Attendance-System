@@ -176,12 +176,12 @@ export const DeviceKioskSettingsPanel: React.FC<DeviceKioskSettingsPanelProps> =
           {settings.online ? (
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/50">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              Đang trực tuyến {settings.fps > 0 ? `• ${settings.fps.toFixed(1)} FPS` : ''}
+              Kênh điều khiển đã kết nối {settings.fps > 0 ? `• ${settings.fps.toFixed(1)} FPS` : ''}
             </span>
           ) : (
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800/50">
               <span className="w-2 h-2 rounded-full bg-rose-500" />
-              Thiết bị ngoại tuyến (Offline)
+              Kênh điều khiển chưa kết nối
             </span>
           )}
         </div>
@@ -213,14 +213,14 @@ export const DeviceKioskSettingsPanel: React.FC<DeviceKioskSettingsPanelProps> =
               <div className="min-w-0">
                 <div className="text-sm font-semibold text-slate-800 dark:text-slate-100 truncate">
                   {!settings.online
-                    ? 'Thiết bị đang Offline'
+                    ? 'Chưa nhận được trạng thái mạng'
                     : settings.wifi.connected && settings.wifi.ssid
                     ? settings.wifi.ssid
                     : 'Chưa kết nối Wi-Fi'}
                 </div>
                 <div className="text-xs text-slate-500 dark:text-slate-400">
                   {!settings.online
-                    ? 'Hãy chạy python edge_client.py trên Raspberry Pi'
+                    ? 'SmartFace chưa nhận được dữ liệu ngoại vi qua ThingsBoard.'
                     : settings.wifi.connected && settings.wifi.ssid
                     ? `Đã kết nối • Cường độ tín hiệu ${settings.wifi.signalStrength}%`
                     : 'Chưa có tín hiệu mạng'}
@@ -569,7 +569,7 @@ export const DeviceKioskSettingsPanel: React.FC<DeviceKioskSettingsPanelProps> =
                       : 'bg-slate-200 dark:bg-slate-800 text-slate-500'
                   }`}
                 >
-                  {!settings.online ? 'OFFLINE' : settings.streamEnabled ? 'ĐANG BẬT' : 'ĐÃ TẮT'}
+                  {!settings.online ? 'CHƯA KẾT NỐI' : settings.streamEnabled ? 'ĐANG BẬT' : 'ĐÃ TẮT'}
                 </span>
               </div>
               <div>
@@ -611,7 +611,7 @@ export const DeviceKioskSettingsPanel: React.FC<DeviceKioskSettingsPanelProps> =
                   }`}
                 >
                   {!settings.online
-                    ? 'OFFLINE'
+                    ? 'CHƯA KẾT NỐI'
                     : settings.showFps
                     ? settings.fps > 0
                       ? `${settings.fps.toFixed(1)} FPS`

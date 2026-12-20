@@ -22,6 +22,7 @@ vi.mock('../../modules/attendance/attendance.format.js', () => ({ formatAttendan
 vi.mock('../../modules/employees/public.js', () => ({
   findEmployeeByIdOrCode: vi.fn(async id => ({ id, employee_code: id, status: 'ACTIVE' })),
   findEmployeeWageProfile: vi.fn(async id => ({ id, status: 'ACTIVE' })),
+  isEmployeeManager: vi.fn(() => false),
 }))
 vi.mock('../../modules/shifts/public.js', () => ({ getEmployeeNearShifts: shifts }))
 vi.mock('../../modules/payroll/public.js', () => ({ isPayrollPeriodClosed: vi.fn(async () => false) }))
@@ -46,8 +47,9 @@ beforeEach(() => {
     try { return await callback(db) } finally { state.locked = false; release() }
   })
   db.$executeRaw.mockImplementation(async (_query, value) => {
-    state.locks.push(value)
-    if (String(value).startsWith('employee:')) state.locked = true
+    const keys: string[] = Array.isArray(value) ? value : [value]
+    state.locks.push(...keys)
+    if (keys.some(key => key.startsWith('employee:'))) state.locked = true
     return 1
   })
   db.$queryRaw.mockImplementation(async () => state.override === null ? [] : [{ seconds: state.override }])

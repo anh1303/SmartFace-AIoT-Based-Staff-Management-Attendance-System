@@ -40,6 +40,7 @@ async function github(path: string, binary = false) {
     },
     signal: AbortSignal.timeout(30000),
   })
+  if (response.status === 401) throw new Error('GitHub rejected PI_RELEASE_GITHUB_TOKEN (HTTP 401)')
   if (!response.ok) throw new Error(`GitHub release request failed (${response.status})`)
   return response
 }
@@ -97,8 +98,13 @@ export function startPiReleaseSync() {
   const run = async () => {
     if (running) return
     running = true
-    try { await sync() } catch (error) { console.warn('[pi-release] Sync failed:', (error as Error).name) }
-    finally { running = false }
+    try {
+      await sync()
+    } catch (error) {
+      console.warn('[pi-release] Sync failed:', error instanceof Error ? error.message : 'Unknown error')
+    } finally {
+      running = false
+    }
   }
   setInterval(() => void run(), 120000).unref()
   void run()

@@ -51,6 +51,7 @@ vi.mock('../../config/database.js', () => ({
   prisma: {
     $transaction: vi.fn(async (fn: any) => fn({
       $executeRaw: executeRaw,
+      $queryRaw: vi.fn(async () => []),
       attendance_logs: {
         findUnique: logsFindUnique,
         findFirst: logsFindFirst,

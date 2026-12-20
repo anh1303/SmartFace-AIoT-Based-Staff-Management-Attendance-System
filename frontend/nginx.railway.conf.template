@@ -57,6 +57,24 @@ server {
         proxy_set_header X-Forwarded-Proto $trusted_forwarded_proto;
     }
 
+    location = /_camera_access {
+        internal;
+        proxy_pass $backend_upstream/api/devices/camera-access;
+        proxy_pass_request_body off;
+        proxy_set_header Content-Length "";
+    }
+
+    location ~ ^/camera/(?<hls_file>pi4_cam/[^/]+\.(m3u8|mp4|m4s|ts))$ {
+        auth_request /_camera_access;
+        add_header Cache-Control "private, no-store" always;
+        set $hls_upstream "http://${MEDIAMTX_HLS_UPSTREAM}";
+        proxy_pass $hls_upstream/$hls_file$is_args$args;
+        proxy_http_version 1.1;
+        proxy_set_header Cookie "";
+        proxy_set_header Authorization "";
+        proxy_buffering off;
+    }
+
     location /assets/ {
         add_header Cache-Control "public, max-age=31536000, immutable" always;
         add_header X-Content-Type-Options "nosniff" always;

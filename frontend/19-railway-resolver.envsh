@@ -23,3 +23,17 @@ if [ -z "$BACKEND_DNS_RESOLVERS" ]; then
     exit 1
 fi
 export BACKEND_DNS_RESOLVERS
+
+# Default to a closed loopback port when the media proxy is not configured.
+MEDIAMTX_HLS_UPSTREAM=${MEDIAMTX_HLS_UPSTREAM:-127.0.0.1:1}
+if ! printf '%s\n' "$MEDIAMTX_HLS_UPSTREAM" | awk '
+    NR == 1 && /^[A-Za-z0-9][A-Za-z0-9.-]*:[0-9]+$/ {
+        split($0, parts, ":")
+        valid = (parts[2] + 0 >= 1 && parts[2] + 0 <= 65535)
+    }
+    END { exit !(NR == 1 && valid) }
+'; then
+    echo "MEDIAMTX_HLS_UPSTREAM must be host:port" >&2
+    exit 1
+fi
+export MEDIAMTX_HLS_UPSTREAM

@@ -55,6 +55,8 @@ const AdminWebRTCPlayer: React.FC<WebRTCPlayerProps> = ({
   showToast,
 }) => {
   const { settings, toggleStream } = useDeviceSettings(deviceId);
+  const hlsUrl = import.meta.env.VITE_MEDIAMTX_HLS_URL?.trim();
+  const hlsCleanup = useRef<(() => void) | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const pcRef = useRef<RTCPeerConnection | null>(null);
@@ -134,6 +136,9 @@ const AdminWebRTCPlayer: React.FC<WebRTCPlayerProps> = ({
   }, [deviceId, fetchDeviceRealMode, onModeChange, showToast]);
 
   const stopConnection = useCallback(() => {
+    hlsCleanup.current?.();
+    hlsCleanup.current = null;
+
     // 0. Hủy timer auto-retry
     if (retryTimerRef.current) {
       clearTimeout(retryTimerRef.current);
@@ -182,6 +187,68 @@ const AdminWebRTCPlayer: React.FC<WebRTCPlayerProps> = ({
 
     const abortController = new AbortController();
     abortControllerRef.current = abortController;
+
+    if (hlsUrl) {
+      const video = videoRef.current;
+      if (!video) {
+        setIsConnecting(false);
+        return;
+      }
+      const fail = (message: string) => {
+        if (abortController.signal.aborted) return;
+        stopConnection();
+        setIceState('failed');
+        setErrorMsg(message);
+      };
+      const onPlaying = () => {
+        if (connectionTimeoutRef.current) clearTimeout(connectionTimeoutRef.current);
+        connectionTimeoutRef.current = null;
+        setIceState('connected');
+        setIsConnecting(false);
+      };
+      const onError = () => fail('Không thể phát luồng HLS từ MediaMTX.');
+      let destroyPlayer: (() => void) | undefined;
+      video.addEventListener('playing', onPlaying);
+      video.addEventListener('error', onError);
+      hlsCleanup.current = () => {
+        video.removeEventListener('playing', onPlaying);
+        video.removeEventListener('error', onError);
+        destroyPlayer?.();
+        video.removeAttribute('src');
+        video.load();
+      };
+      connectionTimeoutRef.current = setTimeout(
+        () => fail('MediaMTX chưa cung cấp khung hình HLS. Kiểm tra luồng pi4_cam.'),
+        25000,
+      );
+
+      try {
+        if (video.canPlayType('application/vnd.apple.mpegurl')) {
+          video.src = hlsUrl;
+          void video.play().catch(onError);
+        } else {
+          const { default: Hls } = await import('hls.js');
+          if (abortController.signal.aborted) return;
+          if (!Hls.isSupported()) {
+            fail('Trình duyệt này không hỗ trợ phát HLS.');
+            return;
+          }
+          const player = new Hls({ enableWorker: false });
+          destroyPlayer = () => player.destroy();
+          player.on(Hls.Events.ERROR, (_event, detail) => {
+            if (detail.fatal) fail('Lỗi HLS: ' + detail.details);
+          });
+          player.on(Hls.Events.MANIFEST_PARSED, () => {
+            void video.play().catch(onError);
+          });
+          player.loadSource(hlsUrl);
+          player.attachMedia(video);
+        }
+      } catch {
+        onError();
+      }
+      return;
+    }
 
     // Timeout thiết lập kết nối WebRTC (12 giây)
     connectionTimeoutRef.current = setTimeout(() => {
@@ -297,7 +364,7 @@ const AdminWebRTCPlayer: React.FC<WebRTCPlayerProps> = ({
         }, 1200);
       }
     }
-  }, [streamUrl, stopConnection]);
+  }, [hlsUrl, streamUrl, stopConnection]);
 
   useEffect(() => {
     if (settings.streamEnabled) {
@@ -382,7 +449,7 @@ const AdminWebRTCPlayer: React.FC<WebRTCPlayerProps> = ({
             {!settings.streamEnabled
               ? 'CAMERA TẮT'
               : isLive
-              ? 'LIVE WEBRTC'
+              ? (hlsUrl ? 'LIVE HLS' : 'LIVE WEBRTC')
               : isConnecting
               ? 'CONNECTING...'
               : 'OFFLINE'}
@@ -484,8 +551,8 @@ const AdminWebRTCPlayer: React.FC<WebRTCPlayerProps> = ({
             {isConnecting ? (
               <>
                 <div className="w-12 h-12 rounded-full border-4 border-emerald-500/20 border-t-emerald-500 animate-spin mb-4" />
-                <p className="text-sm font-medium text-slate-200">Đang thiết lập kênh WebRTC tới MediaMTX...</p>
-                <p className="text-xs text-slate-300 font-mono mt-1">{streamUrl}</p>
+                <p className="text-sm font-medium text-slate-200">Đang kết nối {hlsUrl ? 'HLS' : 'WebRTC'} tới MediaMTX...</p>
+                <p className="text-xs text-slate-300 font-mono mt-1">{hlsUrl || streamUrl}</p>
               </>
             ) : (
               <>
@@ -514,7 +581,7 @@ const AdminWebRTCPlayer: React.FC<WebRTCPlayerProps> = ({
         <div className="flex min-w-0 items-center gap-1.5 font-medium text-slate-300">
           <Video className="w-3.5 h-3.5 shrink-0 text-blue-400" />
           <span className="shrink-0">Kênh:</span>
-          <span className="truncate text-emerald-400 font-mono" title={!settings.streamEnabled ? 'STREAM PAUSED' : `WebRTC WHEP (${iceState.toUpperCase()})`}>{!settings.streamEnabled ? 'STREAM PAUSED' : `WebRTC WHEP (${iceState.toUpperCase()})`}</span>
+          <span className="truncate text-emerald-400 font-mono" title={!settings.streamEnabled ? 'STREAM PAUSED' : `${hlsUrl ? 'HLS' : 'WebRTC WHEP'} (${iceState.toUpperCase()})`}>{!settings.streamEnabled ? 'STREAM PAUSED' : `${hlsUrl ? 'HLS' : 'WebRTC WHEP'} (${iceState.toUpperCase()})`}</span>
         </div>
         <div className="flex min-w-0 items-center gap-1.5" title="AI Pipeline: SCRFD + MiniFASNet R7 + ArcFace">
           <SlidersHorizontal className="w-3.5 h-3.5 shrink-0 text-blue-400" />

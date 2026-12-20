@@ -19,6 +19,8 @@ deviceRouter.post('/:id/face-embedding', asyncHandler(authenticateFaceExtraction
 
 deviceRouter.use(authenticate, authorize('ADMIN'));
 
+deviceRouter.get('/camera-access', (_req, res) => { res.sendStatus(204); });
+
 deviceRouter.get('/attendance-interval', asyncHandler(async (_req, res) => {
   res.json({ success: true, data: { seconds: await readAttendanceInterval() } });
 }));

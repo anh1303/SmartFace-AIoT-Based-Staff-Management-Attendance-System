@@ -32,7 +32,7 @@ export async function processFingerprintAttendance(input: unknown, actions: {
     return { success: !denied, matched: true, door_open: !denied && !attendance.ignored, employee,
       event_id: data.event_id, mode, method: 'FINGERPRINT', match_score: data.match_score,
       ignored: attendance.ignored, cooldown: attendance.cooldown, retry_after_seconds: attendance.retry_after_seconds,
-      attendance, message: denied ? 'Từ chối điểm danh/mở cửa' : attendance.message || `${mode} thành công` }
+      attendance, message: attendance.message || (denied ? 'Từ chối điểm danh/mở cửa' : `${mode} thành công`) }
   } catch (error: any) {
     return { success: false, matched: true, door_open: false, employee, event_id: data.event_id,
       mode, code: error.statusCode || 503, message: error instanceof AppError ? error.message : 'Chưa xác nhận được điểm danh; thử lại cùng event ID' }

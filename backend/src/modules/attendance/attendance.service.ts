@@ -553,8 +553,12 @@ async function recordAttendance(
         const summary = await tx.daily_attendance_summary.findUnique({ where: { employee_id_work_date: { employee_id: employee.id, work_date } } })
         const reopened = Boolean(summary?.reopened_at)
         const closed = await attendancePayroll().isPayrollPeriodClosed(date.slice(0, 7), employee.id, tx)
-        const accessDenied = flagged || existing.status === 'FLAGGED' || closed || Boolean(!reopened && (lock?.is_locked || summary?.review_status === 'APPROVED'))
-        return { created: existing, affected: lock?.is_locked ? [] : [...new Set([date, vnDay(existing.event_time)])], duplicate: true, accessDenied, ignored: false as const, employee, recipientMeta }
+        const denialReason = closed ? 'Kỳ lương đã chốt'
+          : !reopened && lock?.is_locked ? 'Ngày công đã khóa'
+          : !reopened && summary?.review_status === 'APPROVED' ? 'Ngày công đã duyệt'
+          : flagged || existing.status === 'FLAGGED' ? 'Lượt chấm công cần kiểm tra' : undefined
+        const accessDenied = Boolean(denialReason)
+        return { created: existing, affected: lock?.is_locked ? [] : [...new Set([date, vnDay(existing.event_time)])], duplicate: true, accessDenied, denialReason, ignored: false as const, employee, recipientMeta }
       }
     }
     const latestAccepted = await tx.attendance_logs.findFirst({
@@ -586,6 +590,10 @@ async function recordAttendance(
     const isEmployeeReopened = Boolean(existingDaySummary && (existingDaySummary as any).reopened_at !== null)
     const isDayBlockedForEmployee = Boolean(lockedDay?.is_locked && !isEmployeeReopened)
     const isBlocked = Boolean(closedPeriod || isDayBlockedForEmployee || (isApprovedDay && !isEmployeeReopened))
+    const denialReason = flagged ? 'Thời điểm chấm công nằm ngoài khoảng hợp lệ'
+      : closedPeriod ? 'Kỳ lương đã chốt'
+      : isDayBlockedForEmployee ? 'Ngày công đã khóa'
+      : isBlocked ? 'Ngày công đã duyệt' : undefined
     const recordedMethod = capture.fingerprint
       ? 'FINGERPRINT' : capture.verified
       ? 'FACE'
@@ -689,7 +697,7 @@ async function recordAttendance(
         })
       }
     }
-    return { created, affected, nearShifts, duplicate: false, accessDenied: false, ignored: false as const, employee, recipientMeta }
+    return { created, affected, nearShifts, duplicate: false, accessDenied: false, denialReason, ignored: false as const, employee, recipientMeta }
   }, { timeout: 15000, maxWait: 10000 }))
   const employee = outcome.employee
   const recipientMeta = outcome.recipientMeta
@@ -702,7 +710,7 @@ async function recordAttendance(
       access_denied: false, summaries: [], message: attendanceIntervalMessage(outcome.remaining),
     }
   }
-  const { created, affected, duplicate, accessDenied } = outcome
+  const { created, affected, duplicate, accessDenied, denialReason } = outcome
   // Raw logs are durable even if a summary calculation fails. A replay retries the same summaries.
   const updatedSummaries: Array<Record<string, unknown>> = []
   const shouldSyncSummary = capture.syncSummary !== false
@@ -731,7 +739,7 @@ async function recordAttendance(
   }
 
   const [formatted] = await timeAttendanceStage('format_response', () => formatAttendanceRecords([created], edgeRequest ? outcome.nearShifts : undefined))
-  const result = { ...formatted, duplicate, ignored: false, cooldown: false, retry_after_seconds: 0, message: undefined as string | undefined, access_denied: accessDenied, summaries: updatedSummaries, work_date: vnDay(created.work_date || created.event_time) }
+  const result = { ...formatted, duplicate, ignored: false, cooldown: false, retry_after_seconds: 0, message: denialReason ? `${denialReason} (${vnDay(created.work_date || created.event_time)})` : undefined, access_denied: accessDenied, summaries: updatedSummaries, work_date: vnDay(created.work_date || created.event_time) }
   if (shouldSyncSummary) {
     eventBus.publish('attendance:summary-updated', {
       employeeId: employee.id,

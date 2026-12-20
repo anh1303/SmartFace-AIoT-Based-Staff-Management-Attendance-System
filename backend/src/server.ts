@@ -1,3 +1,5 @@
+import { startPiReleaseSync } from './modules/devices/pi-release.js'
+import { startEventPhotoCleanup } from './modules/devices/device-events.routes.js'
 import { findBestFaceMatch } from './modules/biometrics/public.js'
 import { initializeFingerprintGateway, executeEnrollment } from './modules/biometrics/index.js'
 import { createServer } from 'node:http'
@@ -102,6 +104,8 @@ async function start() {
   }
 
   startBackgroundServices()
+  startEventPhotoCleanup()
+  startPiReleaseSync()
 
   httpServer.listen(env.PORT, () => serverLogger.info(`API listening on http://localhost:${env.PORT}`))
 }

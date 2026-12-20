@@ -1,3 +1,5 @@
+import { piUpdateAdmin, piUpdateDevice } from './modules/devices/pi-update.routes.js';
+import { deviceEventRouter, eventHistoryRouter } from './modules/devices/device-events.routes.js';
 import { Router } from 'express';
 import { operationRouter } from './modules/operations/index.js';
 import { authRouter } from './modules/auth/index.js';
@@ -25,6 +27,10 @@ apiRouter.use('/attendance', attendanceRouter);
 apiRouter.use('/biometrics', biometricRouter);
 apiRouter.use('/devices/:id/fingerprint', fingerprintDeviceRouter);
 apiRouter.use('/devices/:id/attendance', deviceAttendanceRouter);
+apiRouter.use('/devices/:id/events', deviceEventRouter);
+apiRouter.use('/event-history', eventHistoryRouter);
+apiRouter.use('/devices/:id/pi-update', piUpdateDevice);
+apiRouter.use('/pi-updates', piUpdateAdmin);
 apiRouter.use('/devices', deviceRouter);
 apiRouter.use('/payroll', payrollRouter);
 apiRouter.use('/shifts', shiftRouter);

@@ -13,6 +13,7 @@ const labels: Record<string, string> = {
   schedule: 'Lịch làm việc',
   attendance: 'Theo dõi chấm công',
   devices: 'Thiết bị',
+  'event-history': 'Lịch sử chấm công',
   payroll: 'Bảng lương',
   reports: 'Báo cáo & thống kê',
   profile: 'Hồ sơ',

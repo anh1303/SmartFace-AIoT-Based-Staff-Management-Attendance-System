@@ -7,7 +7,7 @@ import { observeRecognition, requiredRecognitionCount } from './recognition-conf
 import { findBestFaceMatch } from '../../biometrics/public.js'
 import { claimAlert } from '../notifications/attendance.alert-dedup.js'
 import { MAX_PAIR_MS } from '../attendance.policy.js'
-import { attendanceIntervalRemaining, attendanceIntervalMessage } from './attendance.interval.js'
+import { attendanceIntervalRemaining, attendanceIntervalMessage, readAttendanceInterval } from './attendance.interval.js'
 import { createHash } from 'node:crypto'
 
 export interface ThingsBoardWebhookPayload {
@@ -159,7 +159,7 @@ export async function processThingsBoardWebhook(data: ThingsBoardWebhookPayload,
     // become a cooldown response or switch to the opposite attendance mode.
     const eventKey = createHash('sha256').update(`${device_id}:${data.event_id}`).digest('hex')
     const isReplay = lastLog?.event_key === eventKey
-    const remainingSec = attendanceIntervalRemaining(lastLog?.created_at ?? lastLog?.event_time)
+    const remainingSec = lastLog ? attendanceIntervalRemaining(lastLog.created_at ?? lastLog.event_time, Date.now(), await readAttendanceInterval()) : 0
     if (lastLog && !isReplay && remainingSec > 0) {
       cooldownResponse = {
         success: true,

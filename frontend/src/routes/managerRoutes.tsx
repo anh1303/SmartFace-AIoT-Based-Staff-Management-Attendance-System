@@ -31,6 +31,7 @@ const ManagerEmployeeDetail = lazy(() =>
   import('../pages/manager/ManagerEmployeeDetail').then(module => ({ default: module.ManagerEmployeeDetail }))
 );
 
+const ManagerEventHistory = lazy(() => import('../pages/manager/ManagerEventHistory').then(m => ({ default: m.ManagerEventHistory })));
 const ManagerDevices = lazy(() => import('../pages/manager/ManagerDevices').then(m => ({default:m.ManagerDevices})));
 
 export const managerRoutes: RouteObject = {
@@ -52,6 +53,7 @@ export const managerRoutes: RouteObject = {
     { path: 'biometrics', element: <ManagerBiometrics /> },
     { path: 'reports', element: <ManagerReports /> },
     { path: 'payroll', element: <ManagerPayroll /> },
+    { path: 'event-history', element: <AuthGuard allowedRoles={['admin']}><ManagerEventHistory /></AuthGuard> },
     { path: 'devices', element: <ManagerDevices /> },
     { path: 'devices/:id', element: <ManagerDevices /> },
   ],

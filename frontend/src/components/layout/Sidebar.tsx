@@ -53,6 +53,7 @@ export const Sidebar: React.FC<{
               ? [
                   ['Theo dõi chấm công', 'attendance', Clock],
                   ['Thiết bị', 'devices', Server],
+                  ...(role === 'admin' ? [['Lịch sử chấm công', 'event-history', Clock]] : []),
                 ]
               : [['Theo dõi chấm công', 'attendance', Clock]],
           },

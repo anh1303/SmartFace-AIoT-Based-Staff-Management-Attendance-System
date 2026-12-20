@@ -22,3 +22,54 @@ model FingerprintDevice {
   error              String?
   @@map("fingerprint_devices")
 }
+
+model GateOpenEvent {
+  id          String   @id @db.Uuid
+  device_name String   @db.VarChar(100)
+  actor_id    String?  @db.Uuid
+  actor_name  String
+  status      String   @default("REQUESTED")
+  created_at  DateTime @default(now()) @db.Timestamptz(6)
+  actor       User?    @relation(fields: [actor_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+
+  @@index([created_at(sort: Desc)], map: "gate_open_events_created_idx")
+  @@map("gate_open_events")
+}
+
+model DeviceEventPhoto {
+  event_key  String   @id
+  status     String
+  public_id  String?
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  expires_at DateTime @db.Timestamptz(6)
+
+  @@map("device_event_photos")
+}
+
+model PiUpdateDevice {
+  device_name      String   @id
+  current_version  String
+  previous_version String?
+  last_seen        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@map("pi_update_devices")
+}
+
+/// Only one active job per device, enforced by the partial SQL index.
+model PiUpdateJob {
+  id           String    @id @db.Uuid
+  device_name  String
+  actor_id     String?   @db.Uuid
+  version      String
+  rollback     Boolean   @default(false)
+  scheduled_at DateTime? @db.Timestamptz(6)
+  expires_at   DateTime  @db.Timestamptz(6)
+  status       String    @default("QUEUED")
+  bytes        Int       @default(0)
+  total        Int       @default(0)
+  message      String?
+  created_at   DateTime  @default(now()) @db.Timestamptz(6)
+  actor        User?     @relation(fields: [actor_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+
+  @@map("pi_update_jobs")
+}

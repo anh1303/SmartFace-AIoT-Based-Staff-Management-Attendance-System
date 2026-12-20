@@ -1,0 +1,17 @@
+[Unit]
+Description=SmartFace attendance application
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=piuser
+WorkingDirectory=/home/piuser/test/smartface-update/current
+Environment=SMARTFACE_UPDATE_ROOT=/home/piuser/test/smartface-update
+Environment=SMARTFACE_GATE_LOCK=/home/piuser/test/smartface-update/gate.lock
+ExecStart=/home/piuser/tflite-env/bin/python -u edge_client.py
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

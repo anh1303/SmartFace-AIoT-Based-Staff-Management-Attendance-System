@@ -77,3 +77,19 @@ desktop.ini
 /docs/experiments/2026-10-21-pad-domain/
 /docs/experiments/2026-10-21-pad-crossdataset/
 /docs/experiments/2026-10-22-pad-final/
+
+# Local report deliverables; keep sources on disk, outside version control.
+/docs/reports/
+/PBL6_SYSTEM_CONTEXT_FOR_REPORT.md
+
+# Local presentation deliverables; keep sources on disk, outside version control.
+/docs/presentation*/
+
+# Notebook/editor and development-server caches.
+.ipynb_checkpoints/
+.vite-cache/
+
+# Original employee avatars and rollback data contain personal images.
+/.local/database-backups/
+
+.pi-release-cache/

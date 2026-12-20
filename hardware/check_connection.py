@@ -17,6 +17,9 @@ def main():
     done = threading.Event()
     result = {"ok": False}
     client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
+    port = int(os.getenv("TB_PORT", "1883"))
+    if port == 8883:
+        client.tls_set()
     client.username_pw_set(token)
 
     def connected(client, userdata, flags, reason, properties):
@@ -45,10 +48,10 @@ def main():
     client.on_subscribe = subscribed
     client.on_message = message
     try:
-        client.connect_async(host, int(os.getenv("TB_PORT", "1883")), 30)
+        client.connect_async(host, port, 30)
         client.loop_start()
         if not done.wait(15):
-            print("FAIL: Timeout. Kiểm tra IP, port 1883, firewall, ThingsBoard và token.")
+            print("FAIL: Timeout. Kiểm tra địa chỉ, cổng MQTT, firewall, ThingsBoard và token.")
     finally:
         client.disconnect()
         client.loop_stop()

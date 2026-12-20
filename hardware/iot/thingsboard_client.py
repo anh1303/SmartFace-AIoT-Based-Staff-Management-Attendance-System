@@ -46,6 +46,8 @@ class ThingsBoardClient:
                 self.client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=f'smartface_{device_id}')
             except (AttributeError, TypeError):
                 self.client = mqtt.Client(client_id=f'smartface_{device_id}')
+            if self.port == 8883:
+                self.client.tls_set()
             self.client.username_pw_set(token)
             self.client.on_connect, self.client.on_message, self.client.on_disconnect = self.on_connect, self.on_message, self.on_disconnect
         except ImportError:

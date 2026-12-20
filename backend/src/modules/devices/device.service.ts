@@ -337,14 +337,15 @@ async function getThingsBoardToken(): Promise<string> {
 }
 
 async function tbRequest(path: string, data?: unknown, retry = true): Promise<any> {
-  const token = await getThingsBoardToken()
+  const apiKey = process.env.TB_API_KEY?.trim()
+  const authorization = apiKey ? `ApiKey ${apiKey}` : `Bearer ${await getThingsBoardToken()}`
   const response = await fetch(tbBase() + path, {
     method: data === undefined ? 'GET' : 'POST',
     signal: AbortSignal.timeout(12000),
-    headers: { 'Content-Type': 'application/json', 'X-Authorization': `Bearer ${token}` },
+    headers: { 'Content-Type': 'application/json', 'X-Authorization': authorization },
     body: data === undefined ? undefined : JSON.stringify(data),
   })
-  if (response.status === 401 && retry) {
+  if (response.status === 401 && retry && !apiKey) {
     cachedTbJwt = null
     return tbRequest(path, data, false)
   }

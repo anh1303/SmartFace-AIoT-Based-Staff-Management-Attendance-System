@@ -33,6 +33,7 @@ const envSchema = z.object({
 
   // ThingsBoard IoT Gateway Configuration (cấu hình qua .env, không để default nhạy cảm)
   TB_BASE_URL: z.string().optional().default(''),
+  TB_API_KEY: z.string().optional().default(''),
   TB_HOST: z.string().optional().default(''),
   TB_PROTOCOL: z.enum(['http', 'https']).optional().default('http'),
   TB_HTTP_PORT: z.string().optional().default('8080'),

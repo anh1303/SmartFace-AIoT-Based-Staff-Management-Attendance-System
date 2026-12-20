@@ -544,6 +544,4 @@ validate_config()
 ATTENDANCE_STABLE_COUNT = max(1, _get_env_int("ATTENDANCE_STABLE_COUNT", 3))
 
 # Maximum selected faces passed to tracking, PAD and recognition.
-MAX_FACES_PER_FRAME = _get_env_int("MAX_FACES_PER_FRAME", 3)
-if MAX_FACES_PER_FRAME < 1:
-    raise ValueError("MAX_FACES_PER_FRAME phải >= 1")
+MAX_FACES_PER_FRAME = 1

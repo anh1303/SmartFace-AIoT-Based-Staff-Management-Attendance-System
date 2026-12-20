@@ -17,7 +17,8 @@ class ThingsBoardClient:
                  initial_stream_enabled: bool = True,
                  initial_max_faces: int = 3,
                  on_settings_change: Optional[Callable] = None,
-                 on_action_request: Optional[Callable] = None):
+                 on_action_request: Optional[Callable] = None,
+                 max_faces_limit: int = 10):
         self.host, self.port, self.token, self.device_id = host, port, token, device_id
         self.current_mode = initial_mode
         self.on_mode_change, self.on_attendance_result = on_mode_change, on_attendance_result
@@ -25,7 +26,8 @@ class ThingsBoardClient:
         self.is_muted = False
         self.show_fps = bool(initial_show_fps)
         self.stream_enabled = bool(initial_stream_enabled)
-        self.max_faces = max(1, min(10, int(initial_max_faces)))
+        self.max_faces_limit = max(1, min(10, int(max_faces_limit)))
+        self.max_faces = max(1, min(self.max_faces_limit, int(initial_max_faces)))
         self.on_settings_change = on_settings_change
         self.on_action_request = on_action_request
         # TB RPC protobuf requestId is int32. UUID event_id provides durable correlation.
@@ -162,7 +164,7 @@ class ThingsBoardClient:
         return self.stream_enabled
 
     def set_max_faces(self, max_faces: int):
-        val = max(1, min(10, int(max_faces)))
+        val = max(1, min(self.max_faces_limit, int(max_faces)))
         self.max_faces = val
         if self.on_settings_change:
             try:
@@ -332,7 +334,7 @@ class ThingsBoardClient:
                     self.stream_enabled = bool(shared['stream_enabled'])
                     updated['stream_enabled'] = self.stream_enabled
                 if 'max_faces' in shared:
-                    self.max_faces = max(1, min(10, int(shared['max_faces'])))
+                    self.max_faces = max(1, min(self.max_faces_limit, int(shared['max_faces'])))
                     updated['max_faces'] = self.max_faces
 
                 if updated and self.on_settings_change:

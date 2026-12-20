@@ -358,30 +358,8 @@ def main(args=None):
             status_banner_time = time.time()
             print(f"[EDGE] ⚠️ KHÔNG KHỚP: {res.get('message', 'Không tìm thấy')} (Sim: {sim:.2f})")
 
-    def _persist_env_max_faces(val: int):
-        env_path = BASE_DIR / ".env"
-        if not env_path.exists():
-            return
-        try:
-            with open(env_path, "r", encoding="utf-8") as f:
-                lines = f.readlines()
-            updated_lines = []
-            found = False
-            for line in lines:
-                if line.strip().startswith("MAX_FACES_PER_FRAME="):
-                    updated_lines.append(f"MAX_FACES_PER_FRAME={val}\n")
-                    found = True
-                else:
-                    updated_lines.append(line)
-            if not found:
-                updated_lines.append(f"\nMAX_FACES_PER_FRAME={val}\n")
-            with open(env_path, "w", encoding="utf-8") as f:
-                f.writelines(updated_lines)
-        except Exception as exc:
-            print(f"[SETTINGS] Không thể ghi MAX_FACES_PER_FRAME vào .env: {exc}")
-
     def on_settings_change(new_settings: dict):
-        nonlocal current_show_fps, current_stream_enabled, current_max_faces, current_volume, current_is_muted
+        nonlocal current_show_fps, current_stream_enabled, current_volume, current_is_muted
         if "show_fps" in new_settings:
             current_show_fps = bool(new_settings["show_fps"])
             print(f"[SETTINGS] Đã đổi FPS LCD: {current_show_fps}")
@@ -390,11 +368,6 @@ def main(args=None):
             streamer.set_enabled(current_stream_enabled)
             tb_client.send_telemetry({"stream_enabled": current_stream_enabled})
             print(f"[SETTINGS] Đã đổi trạng thái Camera (phần cứng + stream): {'BẬT' if current_stream_enabled else 'TẮT'}")
-        if "max_faces" in new_settings:
-            current_max_faces = max(1, min(10, int(new_settings["max_faces"])))
-            vision.MAX_FACES_PER_FRAME = current_max_faces
-            _persist_env_max_faces(current_max_faces)
-            print(f"[SETTINGS] Đã đổi số khuôn mặt nhận diện tối đa (MAX_FACES_PER_FRAME): {current_max_faces}")
         if "volume" in new_settings:
             current_volume = int(new_settings["volume"])
             audio_manager.set_volume(current_volume)
@@ -531,6 +504,7 @@ def main(args=None):
         initial_show_fps=current_show_fps,
         initial_stream_enabled=current_stream_enabled,
         initial_max_faces=current_max_faces,
+        max_faces_limit=MAX_FACES_PER_FRAME,
         on_settings_change=on_settings_change,
         on_action_request=on_action_request,
     )
@@ -651,6 +625,20 @@ def main(args=None):
     cv2.putText(camera_off_frame, "CAMERA OFF", (max(10, WIDTH // 2 - 120), HEIGHT // 2),
                 cv2.FONT_HERSHEY_SIMPLEX, 1.0, (180, 180, 180), 2, cv2.LINE_AA)
 
+    version_file = BASE_DIR / "VERSION"
+    version_label = "v" + version_file.read_text(encoding="ascii").strip() if version_file.is_file() else "initial"
+
+    def frame_for_tft(frame):
+        canvas = frame.copy()
+        font = cv2.FONT_HERSHEY_SIMPLEX
+        scale = 0.7
+        (text_width, text_height), baseline = cv2.getTextSize(version_label, font, scale, 2)
+        x = max(0, canvas.shape[1] - text_width - 12)
+        y = text_height + 11
+        cv2.rectangle(canvas, (max(0, x - 5), 3), (x + text_width + 5, y + baseline + 3), (25, 25, 25), -1)
+        cv2.putText(canvas, version_label, (x, y), font, scale, (255, 255, 255), 2, cv2.LINE_AA)
+        return canvas
+
     # 4. Khởi tạo Live Streamer (RTSP -> MediaMTX)
     streamer = RTSPStreamer(RTSP_URL, WIDTH, HEIGHT, FPS, enabled=STREAM_ENABLED)
 
@@ -747,7 +735,7 @@ def main(args=None):
                     tb_client.send_telemetry({'ai_state': 'CAMERA_OFF', 'fps': 0.0, 'status': 'ONLINE'})
                     last_telemetry_time = now_idle
                 if tft_display.wants_frame():
-                    tft_display.show_frame(camera_off_frame)
+                    tft_display.show_frame(frame_for_tft(camera_off_frame))
                 time.sleep(0.2)
                 continue
             if cap is None:
@@ -1243,7 +1231,7 @@ def main(args=None):
 
             # ── 9. Hiển thị lên Màn hình phần cứng TFT ST7789V ──────────────
             if tft_due:
-                tft_display.show_frame(frame)
+                tft_display.show_frame(frame_for_tft(frame))
 
             # ── 10. Hiển thị GUI nếu được bật ───────────────────────────────
             if SHOW_GUI:

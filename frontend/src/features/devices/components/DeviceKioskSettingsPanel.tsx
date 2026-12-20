@@ -20,7 +20,6 @@ import {
   Search,
   X,
   Filter,
-  Users,
 } from 'lucide-react';
 import {
   useDeviceSettings,
@@ -44,7 +43,6 @@ export const DeviceKioskSettingsPanel: React.FC<DeviceKioskSettingsPanelProps> =
     toggleMute,
     toggleFps,
     toggleStream,
-    setMaxFaces,
     testAudio,
     reconnectBluetooth,
     connectBluetooth,
@@ -628,51 +626,7 @@ export const DeviceKioskSettingsPanel: React.FC<DeviceKioskSettingsPanelProps> =
             </ActionButton>
           </div>
 
-          {/* Cài đặt Số khuôn mặt được nhận diện tối đa (MAX_FACES_PER_FRAME) */}
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-[var(--bg-card)] border border-slate-200/80 dark:border-[var(--border-card)] space-y-3">
-            <div className="flex items-start justify-between gap-2">
-              <div className="flex items-center gap-3">
-                <div className="p-2.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400">
-                  <Users className="w-5 h-5" />
-                </div>
-                <div>
-                  <div className="text-sm font-semibold text-slate-800 dark:text-slate-100">
-                    Số khuôn mặt nhận diện tối đa trên khung hình
-                  </div>
-                  <div className="text-xs text-slate-500 dark:text-slate-400">
-                    Biến môi trường <code className="font-mono text-indigo-600 dark:text-indigo-400">MAX_FACES_PER_FRAME</code> — ưu tiên khuôn mặt lớn nhất (gần camera nhất)
-                  </div>
-                </div>
-              </div>
-              <span className="text-xs font-bold font-mono px-2.5 py-1 rounded-lg bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 shrink-0">
-                {settings.maxFaces || 3} khuôn mặt
-              </span>
-            </div>
 
-            <div className="grid grid-cols-5 gap-2">
-              {[1, 2, 3, 4, 5].map((num) => {
-                const isActive = (settings.maxFaces || 3) === num;
-                return (
-                  <ActionButton busyLabel="Đang lưu…"
-                    key={num}
-                    type="button"
-                    disabled={!settings.online || isUpdating}
-                    onClick={() => setMaxFaces(num)}
-                    className={`py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer border ${
-                      !settings.online
-                        ? 'bg-slate-100 dark:bg-slate-900 text-slate-400 border-slate-200 dark:border-slate-800 opacity-50 cursor-not-allowed'
-                        : isActive
-                        ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
-                        : 'bg-white dark:bg-[var(--bg-page)] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-[var(--border-card)] hover:border-indigo-400'
-                    }`}
-                  >
-                    {num} người
-                  </ActionButton>
-                );
-              })}
-            </div>
-
-          </div>
         </div>
       </div>
     </section>

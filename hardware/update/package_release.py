@@ -1,5 +1,6 @@
 """Build only the runtime files used by the Pi application."""
 import hashlib
+import io
 import json
 import pathlib
 import sys
@@ -23,6 +24,10 @@ def package(version, commit, directory):
             if not file.is_file() or file.is_symlink():
                 raise ValueError(f"Missing or invalid runtime file: {file}")
             archive.add(file, arcname=file.relative_to(ROOT).as_posix(), recursive=False)
+        version_bytes = (version + "\n").encode("ascii")
+        info = tarfile.TarInfo("VERSION")
+        info.size = len(version_bytes)
+        archive.addfile(info, io.BytesIO(version_bytes))
     data = path.read_bytes()
     (directory / "manifest.json").write_text(json.dumps({
         "version": version, "commit": commit, "target": "linux-arm64", "bytes": len(data),

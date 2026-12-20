@@ -20,7 +20,7 @@ class RTSPStreamer:
         self.rtsp_url = rtsp_url
         self.width = width
         self.height = height
-        self.fps = fps
+        self.fps = min(15, max(5, int(fps)))
         self.enabled = enabled
         self.process = None
 
@@ -33,10 +33,8 @@ class RTSPStreamer:
 
     def start_ffmpeg(self):
         self._close_process()
-        # Giới hạn framerate và cấu hình Keyframe ngắn (GOP=10 ~ 1.0-1.5s)
-        # để WebRTC (WHEP) bắt hình tức thì khi client kết nối, không phải chờ IDR keyframe
-        stream_fps = min(15, max(5, int(self.fps)))
-        gop_size = max(5, stream_fps)
+        # Một keyframe mỗi giây giúp HLS cắt phân đoạn đều.
+        gop_size = self.fps
         command = [
             "ffmpeg",
             "-y",
@@ -44,7 +42,7 @@ class RTSPStreamer:
             "-vcodec", "rawvideo",
             "-pix_fmt", "bgr24",
             "-s", f"{self.width}x{self.height}",
-            "-r", str(stream_fps),
+            "-r", str(self.fps),
             "-i", "-",
             "-c:v", "libx264",
             "-pix_fmt", "yuv420p",
@@ -88,31 +86,59 @@ class RTSPStreamer:
             except queue.Full: pass
 
     def _run(self):
+        frame_interval = 1 / self.fps
+        latest_frame = None
+        last_capture_at = 0.0
+        next_frame_at = time.monotonic()
         while not self._stop.is_set():
-            if self.process is None or self.process.poll() is not None:
-                self.start_ffmpeg()
-                if self.process is None:
-                    self._stop.wait(3)
-                    continue
+            if not self.enabled:
+                latest_frame = None
+                self._stop.wait(0.1)
+                continue
+            if self._stop.wait(max(0, next_frame_at - time.monotonic())):
+                break
             try:
-                frame = self._frames.get(timeout=0.2)
-                data = memoryview(frame.tobytes())
-                deadline = time.monotonic() + 0.8
-                fd = self.process.stdin.fileno()
+                if latest_frame is None:
+                    latest_frame = self._frames.get(timeout=0.2)
+                    last_capture_at = time.monotonic()
+                else:
+                    try:
+                        latest_frame = self._frames.get_nowait()
+                        last_capture_at = time.monotonic()
+                    except queue.Empty:
+                        if time.monotonic() - last_capture_at > 2:
+                            latest_frame = None
+                            self._close_process()
+                            continue
+
+                if self.process is None or self.process.poll() is not None:
+                    self.start_ffmpeg()
+                    if self.process is None:
+                        self._stop.wait(3)
+                        continue
+                process = self.process
+                if process is None or not self.enabled:
+                    continue
+
+                tick = time.monotonic()
+                next_frame_at = tick + frame_interval
+                data = memoryview(latest_frame).cast('B')
+                deadline = tick + 0.8
+                fd = process.stdin.fileno()
                 while data and not self._stop.is_set():
                     if time.monotonic() > deadline:
-                        # Staggered frame drop thay vì kill process: giữ luồng RTSP/WebRTC luôn sống
-                        break
+                        # A partial raw frame cannot be followed by a different frame.
+                        raise TimeoutError('FFmpeg không nhận đủ dữ liệu của một khung hình')
                     if select.select([], [fd], [], 0.05)[1]:
                         try:
-                            written = os.write(fd, data)
-                            data = data[written:]
+                            data = data[os.write(fd, data):]
                         except (BlockingIOError, InterruptedError):
                             pass
             except queue.Empty:
                 continue
             except (OSError, ValueError) as exc:
-                print(f'[STREAM] {exc}; khởi động lại sau 3 giây.')
+                if self.enabled:
+                    print(f'[STREAM] {exc}; khởi động lại sau 3 giây.')
                 self._close_process()
                 self._stop.wait(3)
         self._close_process()

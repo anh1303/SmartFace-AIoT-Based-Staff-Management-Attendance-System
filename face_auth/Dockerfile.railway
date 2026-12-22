@@ -40,8 +40,8 @@ COPY recognition ./recognition
 COPY tracking ./tracking
 COPY face_login ./face_login
 COPY antispoof/*.py ./antispoof/
-COPY antispoof/models/R7_SC_FULL_pi_final_conservative_runtime.json /app/login-models/
-COPY antispoof/models/R7_SC_FULL_crop15.onnx /app/login-models/
+COPY antispoof/models/R7_SC_FULL_pi_final_conservative_runtime.json antispoof/models/R7_SC_FULL_pi_dec22_stationary_spoof_runtime.json antispoof/models/R7_SC_FULL_crop15.onnx /app/antispoof/models/
+RUN ln -s /app/antispoof/models /app/login-models
 ENV PYTHONUNBUFFERED=1
 EXPOSE 5000
 CMD ["python", "-m", "uvicorn", "api_service:app", "--host", "::", "--port", "5000"]

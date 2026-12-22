@@ -104,7 +104,8 @@ class WorkerTests(unittest.TestCase):
 
 
 class CameraIntegrationTests(unittest.TestCase):
-    def run_camera(self, invalidate=None, publish_result=1, reply_after_reset=False, force_cache_hit=False):
+    def run_camera(self, invalidate=None, publish_result=1, reply_after_reset=False,
+                   force_cache_hit=False, verify_capture=False):
         embedder = BlockingEmbedder()
         tb, streamer, display, ultrasonic = Mock(), Mock(), Mock(), Mock()
         tb.send_scan_rpc.return_value = publish_result
@@ -173,11 +174,24 @@ class CameraIntegrationTests(unittest.TestCase):
             RTSPStreamer=lambda *a, **kw: streamer, TFTDisplay=lambda **kw: display,
             UltrasonicSensor=lambda **kw: ultrasonic, get_input_face=lambda *a: np.zeros((112, 112, 3), np.uint8),
             update_track_pad=lambda *a, **kw: 0,
-            ULTRASONIC_ENABLED=False, SHOW_GUI=False, current_mode='CHECK_IN', mode_generation=0,
+            ULTRASONIC_ENABLED=False, SHOW_GUI=verify_capture, current_mode='CHECK_IN', mode_generation=0,
         )
+        capture = Mock(saved_count=0, label='fake')
+        args = SimpleNamespace(capture_dir='unused' if verify_capture else None,
+                               subject='test', condition='test', label='fake')
         try:
-            with patch.multiple(edge, **replacements), patch.object(edge.cv2, 'VideoCapture', return_value=camera), patch('builtins.print'), patch.dict('os.environ', {'ATTENDANCE_TRANSPORT': 'thingsboard'}):
-                edge.main()
+            with patch.multiple(edge, **replacements), \
+                 patch.object(edge.cv2, 'VideoCapture', return_value=camera), \
+                 patch.object(edge.cv2, 'imshow') as show_frame, \
+                 patch.object(edge.cv2, 'waitKey', side_effect=[ord('c'), 0, 0]), \
+                 patch.object(edge.cv2, 'destroyAllWindows'), \
+                 patch('pad_capture.PADCapture', return_value=capture), \
+                 patch('builtins.print'), patch.dict('os.environ', {'ATTENDANCE_TRANSPORT': 'thingsboard'}):
+                edge.main(args)
+                if verify_capture:
+                    capture.save.assert_called_once()
+                    self.assertFalse(capture.save.call_args.args[0].any())
+                    self.assertTrue(show_frame.call_args_list[0].args[1].any())
                 if reply_after_reset:
                     track.update_result.assert_not_called()
                     self.assertFalse(cache.entries)
@@ -201,6 +215,9 @@ class CameraIntegrationTests(unittest.TestCase):
 
     def test_camera_keeps_reading_while_embedding_waits_then_sends_rpc(self):
         self.run_camera()
+
+    def test_pad_capture_saves_clean_frame_even_when_preview_has_overlays(self):
+        self.run_camera(verify_capture=True)
 
     def test_camera_off_does_not_open_capture_or_run_inference(self):
         # STREAM_ENABLED now controls the physical camera too. The old fixture

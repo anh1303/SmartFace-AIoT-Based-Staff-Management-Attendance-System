@@ -791,6 +791,9 @@ def main(args=None):
             now_mono = time.monotonic()
             tft_due = tft_display.wants_frame()
             render_output = SHOW_GUI or current_stream_enabled or tft_due
+            inference_frame = frame
+            if render_output or capture is not None:
+                frame = inference_frame.copy()
 
             # Heartbeat định kỳ 10 giây một lần gửi lên ThingsBoard
             if now_wall - last_hb_time >= 10.0:
@@ -888,15 +891,15 @@ def main(args=None):
                 )
 
                 if not detector_due:
-                    tracked = tracker.update([], frame=frame, detector_called=False)
+                    tracked = tracker.update([], frame=inference_frame, detector_called=False)
                 else:
                     try:
-                        detections = limit_faces(detector.detect(frame))
+                        detections = limit_faces(detector.detect(inference_frame))
                     except Exception as e:
                         print(f"[Detector Error] {e}")
                         detections = []
                     last_detection_time = now_mono
-                    tracked = tracker.update(detections, frame=frame, detector_called=True)
+                    tracked = tracker.update(detections, frame=inference_frame, detector_called=True)
 
                 # Giới hạn số lượng track được xử lý
                 selected_ids = {id(d) for d in limit_faces([d for d, _ in tracked])}
@@ -919,7 +922,7 @@ def main(args=None):
                         observed_track.perf_scope = timing_scope
                         observed_track.perf_first_seen = time.monotonic()
 
-                update_track_pad(tracked, frame, fas_predictor, PAD_INTERVAL_SECONDS,
+                update_track_pad(tracked, inference_frame, fas_predictor, PAD_INTERVAL_SECONDS,
                                  frame_id, detector_due, vision.PAD_DIAGNOSTIC_LOG,
                                  crop_smoothing=vision.PAD_CROP_SMOOTHING)
                 # Match face_auth: loss of PAD/track eligibility invalidates the
@@ -942,9 +945,6 @@ def main(args=None):
                             attendance_latch = False
                             last_submission = None
                 previous_recognition_tracks = visible_tracks
-                inference_frame = frame
-                if render_output:
-                    frame = frame.copy()  # Never draw on model input.
                 if last_submission is not None and attendance_latch:
                     same_session = any(track.track_id == last_submission[0]
                                        and track.verification_generation == last_submission[5]
@@ -1245,7 +1245,7 @@ def main(args=None):
                         print(f"[KEYBOARD] Đã chuyển mode: {current_mode}")
                     elif (key == ord('c') or key == ord('C')) and capture is not None:
                         try:
-                            paths = capture.save(frame, tracked, fas_predictor)
+                            paths = capture.save(inference_frame, tracked, fas_predictor)
                             if paths:
                                 print(f"[Capture] +{len(paths)} mặt mới -> Tổng số ảnh đã chụp: {capture.saved_count} ({capture.directory})")
                             else:

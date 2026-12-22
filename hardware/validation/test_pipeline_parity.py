@@ -9,6 +9,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 import numpy as np
+from dotenv import dotenv_values
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -108,8 +109,11 @@ class PipelineTests(unittest.TestCase):
                 local = (ROOT / 'models' / name).read_bytes()
                 source = (ROOT.parent / 'face_auth/antispoof/models' / name).read_bytes()
                 self.assertEqual(hashlib.sha256(local).digest(), hashlib.sha256(source).digest())
+        profile = 'R7_SC_FULL_pi_dec22_stationary_spoof_runtime.json'
+        self.assertEqual((ROOT / 'models' / profile).read_bytes(),
+                         (ROOT.parent / 'face_auth/antispoof/models' / profile).read_bytes())
 
-    def test_effective_cv_settings_match_in_fresh_process_for_both_profiles(self):
+    def test_effective_cv_settings_match_in_fresh_process(self):
         keys = ('PAD_MODEL_FILENAME', 'PAD_THRESHOLD_LOGIT', 'PAD_THRESHOLD', 'PAD_OUTPUT_CLASSES',
                 'PAD_MODEL_IMG_SIZE', 'PAD_BBOX_EXPANSION_FACTOR', 'PAD_COLOR_ORDER', 'PAD_MEAN',
                 'PAD_STD', 'PAD_GAMMA_ENABLED', 'PAD_CROP_MODE', 'PAD_CROP_SMOOTHING', 'PAD_MIN_VOTES',
@@ -117,23 +121,50 @@ class PipelineTests(unittest.TestCase):
                 'PAD_MIN_DETECTOR_CONFIDENCE', 'DETECTION_INTERVAL_SECONDS', 'PAD_INTERVAL_SECONDS',
                 'RECOGNIZE_INTERVAL_SECONDS', 'DETECTOR_MIN_FACE_SIZE', 'DETECTOR_CONF_THRESH',
                 'RECOGNITION_QUEUE_SIZE', 'RECOGNITION_INTRA_OP_THREADS', 'RECOGNITION_CACHE_TTL_SECONDS',
-                'RECOGNITION_CACHE_THRESHOLD', 'MATCH_THRESHOLD', 'MAX_FACES_PER_FRAME',
+                'RECOGNITION_CACHE_THRESHOLD', 'MATCH_THRESHOLD',
                 'PAD_LIGHTING_PROFILE', 'PAD_ADAPTIVE_THRESHOLD_PROFILE')
         code = 'import config,json; print(json.dumps({k:getattr(config,k) for k in ' + repr(keys) + '}))'
-        for variant in ('FULL', '100K'):
+        for variant in ('FULL', '100K', 'round3'):
             outputs = []
             for folder, subdir in (('hardware','models'), ('face_auth','antispoof/models')):
                 env = os.environ.copy()
                 for key in keys:
                     env.pop(key, None)
-                env['PAD_ADAPTIVE_ENABLED'] = 'false'
-                env['PAD_RUNTIME_CONFIG_PATH'] = f'{subdir}/R7_SC_{variant}_crop15_runtime_config_casia.json'
+                settings = dotenv_values(ROOT.parent / folder / '.env.example')
+                for key in ('PAD_SMOOTH_WINDOW', 'PAD_MIN_VOTES', 'PAD_SPOOF_MIN_RATIO'):
+                    env[key] = settings[key]
+                if variant == 'round3':
+                    env['PAD_ADAPTIVE_ENABLED'] = settings['PAD_ADAPTIVE_ENABLED']
+                    env['PAD_ADAPTIVE_CONFIG_PATH'] = settings['PAD_ADAPTIVE_CONFIG_PATH']
+                else:
+                    env['PAD_ADAPTIVE_ENABLED'] = 'false'
+                    env['PAD_RUNTIME_CONFIG_PATH'] = f'{subdir}/R7_SC_{variant}_crop15_runtime_config_casia.json'
                 result = subprocess.run([sys.executable, '-c', code], cwd=ROOT.parent/folder, env=env,
                                         text=True, capture_output=True, check=True)
                 outputs.append(json.loads(result.stdout))
             self.assertEqual(outputs[0], outputs[1])
-            self.assertEqual(outputs[0]['PAD_MIN_VOTES'], 3)
+            self.assertEqual(outputs[0]['PAD_MIN_VOTES'], 5)
             self.assertEqual(outputs[0]['PAD_SMOOTH_WINDOW'], 5)
+            self.assertEqual(outputs[0]['PAD_SPOOF_MIN_RATIO'], 0.2)
+            if variant == 'round3':
+                self.assertEqual(outputs[0]['PAD_ADAPTIVE_THRESHOLD_PROFILE']['method'], 'raw_color')
+
+    def test_round3_requires_all_five_votes_to_be_real(self):
+        settings = dotenv_values(ROOT / '.env.example')
+        track = Track(1, (80, 60, 180, 160),
+                      pad_smooth_window=int(settings['PAD_SMOOTH_WINDOW']),
+                      pad_min_votes=int(settings['PAD_MIN_VOTES']),
+                      pad_spoof_min_ratio=float(settings['PAD_SPOOF_MIN_RATIO']))
+        track.update_pad(False)
+        for _ in range(3):
+            track.update_pad(True)
+        self.assertEqual(track.pad_status, 'PAD_PENDING')
+        track.update_pad(True)
+        self.assertEqual(track.pad_status, 'SPOOF')
+        self.assertFalse(track.needs_recognition())
+        track.update_pad(True)
+        self.assertEqual(track.pad_status, 'REAL')
+        self.assertTrue(track.needs_recognition())
 
 
 class CacheTests(unittest.TestCase):

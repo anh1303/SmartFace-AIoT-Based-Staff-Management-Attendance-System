@@ -169,8 +169,18 @@ YuNet, công cụ báo lỗi để bạn biết detector thực tế chưa đún
 
 ## Pipeline CV và chế độ vận hành
 
-- Mặc định chọn FULL qua `PAD_RUNTIME_CONFIG_PATH=models/R7_SC_FULL_crop15_runtime_config_casia.json`; có sẵn 100K và runtime JSON đi kèm để chuyển profile. Nếu cần ghi đè ngưỡng, đặt `PAD_THRESHOLD_LOGIT` hoặc `PAD_THRESHOLD` trong `.env`; để trống dùng JSON.
-- PAD dùng tối thiểu 3 phiếu, cửa sổ 5; recognition 1,0 giây, detection/PAD 0,2 giây. Camera yêu cầu 640×480/30 FPS theo cấu hình chung; giá trị thật phụ thuộc camera/driver.
+- `.env.example` bật R7 FULL với profile PAD vòng 3. Profile adaptive được ưu tiên hơn `PAD_RUNTIME_CONFIG_PATH` và các giá trị ngưỡng thủ công khi `PAD_ADAPTIVE_ENABLED=true`.
+- Pi đã có `hardware/.env` giữ cấu hình đó sau khi cập nhật code. Để dùng vòng 3, cập nhật các dòng PAD sau trong file hiện có rồi khởi động lại tiến trình edge.
+
+  ```dotenv
+  PAD_ADAPTIVE_ENABLED=true
+  PAD_ADAPTIVE_CONFIG_PATH=models/R7_SC_FULL_pi_dec22_stationary_spoof_runtime.json
+  PAD_SMOOTH_WINDOW=5
+  PAD_MIN_VOTES=5
+  PAD_SPOOF_MIN_RATIO=0.2
+  ```
+
+- Track đủ điều kiện nhận diện khi cả 5 phiếu PAD gần nhất đều là REAL. Với 4 REAL và 1 SPOOF, tỷ lệ spoof đạt 0,2 và track bị chặn. Recognition chạy theo chu kỳ 1,0 giây, detection/PAD 0,2 giây. Camera yêu cầu 640×480/30 FPS theo cấu hình chung, giá trị thật phụ thuộc camera và driver.
 - ArcFace chạy worker riêng, một thread ONNX; queue 2, không chờ inference trong vòng camera. Lỗi PAD xóa vote và yêu cầu xác minh lại; kết quả cũ bị chặn theo track/mode/phiên xác minh.
 - Cache danh tính trên Pi dùng cho hiển thị, không thay thế xác nhận backend. TTL 30 giây, cosine tối thiểu 0,65.
 - MQTT watchdog thử lại tối đa 3 lượt; timeout trả trạng thái chưa xác nhận. Event ID giữ ổn định cho retry. Latch chỉ khóa sau publish thành công.

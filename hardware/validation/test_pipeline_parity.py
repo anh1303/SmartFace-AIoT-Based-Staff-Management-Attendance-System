@@ -109,9 +109,12 @@ class PipelineTests(unittest.TestCase):
                 local = (ROOT / 'models' / name).read_bytes()
                 source = (ROOT.parent / 'face_auth/antispoof/models' / name).read_bytes()
                 self.assertEqual(hashlib.sha256(local).digest(), hashlib.sha256(source).digest())
-        profile = 'R7_SC_FULL_pi_dec22_stationary_spoof_runtime.json'
-        self.assertEqual((ROOT / 'models' / profile).read_bytes(),
-                         (ROOT.parent / 'face_auth/antispoof/models' / profile).read_bytes())
+        profiles = ('R7_SC_FULL_pi_dec22_stationary_spoof_runtime.json',
+                    'R7_SC_FULL_pi_dec22_clean_replay_round4_runtime.json',
+                    'R7_SC_FULL_pi_dec22_clean_replay_round5_runtime.json')
+        for profile in profiles:
+            self.assertEqual((ROOT / 'models' / profile).read_bytes(),
+                             (ROOT.parent / 'face_auth/antispoof/models' / profile).read_bytes())
 
     def test_effective_cv_settings_match_in_fresh_process(self):
         keys = ('PAD_MODEL_FILENAME', 'PAD_THRESHOLD_LOGIT', 'PAD_THRESHOLD', 'PAD_OUTPUT_CLASSES',
@@ -124,7 +127,7 @@ class PipelineTests(unittest.TestCase):
                 'RECOGNITION_CACHE_THRESHOLD', 'MATCH_THRESHOLD',
                 'PAD_LIGHTING_PROFILE', 'PAD_ADAPTIVE_THRESHOLD_PROFILE')
         code = 'import config,json; print(json.dumps({k:getattr(config,k) for k in ' + repr(keys) + '}))'
-        for variant in ('FULL', '100K', 'round3'):
+        for variant in ('FULL', '100K', 'round4', 'round5'):
             outputs = []
             for folder, subdir in (('hardware','models'), ('face_auth','antispoof/models')):
                 env = os.environ.copy()
@@ -133,9 +136,14 @@ class PipelineTests(unittest.TestCase):
                 settings = dotenv_values(ROOT.parent / folder / '.env.example')
                 for key in ('PAD_SMOOTH_WINDOW', 'PAD_MIN_VOTES', 'PAD_SPOOF_MIN_RATIO'):
                     env[key] = settings[key]
-                if variant == 'round3':
+                if variant == 'round5':
                     env['PAD_ADAPTIVE_ENABLED'] = settings['PAD_ADAPTIVE_ENABLED']
                     env['PAD_ADAPTIVE_CONFIG_PATH'] = settings['PAD_ADAPTIVE_CONFIG_PATH']
+                    self.assertEqual(Path(env['PAD_ADAPTIVE_CONFIG_PATH']).name,
+                                     'R7_SC_FULL_pi_dec22_clean_replay_round5_runtime.json')
+                elif variant == 'round4':
+                    env['PAD_ADAPTIVE_ENABLED'] = 'true'
+                    env['PAD_ADAPTIVE_CONFIG_PATH'] = f'{subdir}/R7_SC_FULL_pi_dec22_clean_replay_round4_runtime.json'
                 else:
                     env['PAD_ADAPTIVE_ENABLED'] = 'false'
                     env['PAD_RUNTIME_CONFIG_PATH'] = f'{subdir}/R7_SC_{variant}_crop15_runtime_config_casia.json'
@@ -146,10 +154,10 @@ class PipelineTests(unittest.TestCase):
             self.assertEqual(outputs[0]['PAD_MIN_VOTES'], 5)
             self.assertEqual(outputs[0]['PAD_SMOOTH_WINDOW'], 5)
             self.assertEqual(outputs[0]['PAD_SPOOF_MIN_RATIO'], 0.2)
-            if variant == 'round3':
+            if variant.startswith('round'):
                 self.assertEqual(outputs[0]['PAD_ADAPTIVE_THRESHOLD_PROFILE']['method'], 'raw_color')
 
-    def test_round3_requires_all_five_votes_to_be_real(self):
+    def test_default_pad_requires_all_five_votes_to_be_real(self):
         settings = dotenv_values(ROOT / '.env.example')
         track = Track(1, (80, 60, 180, 160),
                       pad_smooth_window=int(settings['PAD_SMOOTH_WINDOW']),

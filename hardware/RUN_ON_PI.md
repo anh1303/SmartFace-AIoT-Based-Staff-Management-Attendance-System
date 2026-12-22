@@ -169,17 +169,18 @@ YuNet, công cụ báo lỗi để bạn biết detector thực tế chưa đún
 
 ## Pipeline CV và chế độ vận hành
 
-- `.env.example` bật R7 FULL với profile PAD vòng 3. Profile adaptive được ưu tiên hơn `PAD_RUNTIME_CONFIG_PATH` và các giá trị ngưỡng thủ công khi `PAD_ADAPTIVE_ENABLED=true`.
-- Pi đã có `hardware/.env` giữ cấu hình đó sau khi cập nhật code. Để dùng vòng 3, cập nhật các dòng PAD sau trong file hiện có rồi khởi động lại tiến trình edge.
+- `.env.example` bật R7 FULL với profile PAD vòng 5. Profile adaptive được ưu tiên hơn `PAD_RUNTIME_CONFIG_PATH` và các giá trị ngưỡng thủ công khi `PAD_ADAPTIVE_ENABLED=true`.
+- Pi đã có `hardware/.env` giữ cấu hình đó sau khi cập nhật code. Để dùng vòng 5, cập nhật các dòng PAD sau trong file hiện có rồi khởi động lại tiến trình edge.
 
   ```dotenv
   PAD_ADAPTIVE_ENABLED=true
-  PAD_ADAPTIVE_CONFIG_PATH=models/R7_SC_FULL_pi_dec22_stationary_spoof_runtime.json
+  PAD_ADAPTIVE_CONFIG_PATH=models/R7_SC_FULL_pi_dec22_clean_replay_round5_runtime.json
   PAD_SMOOTH_WINDOW=5
   PAD_MIN_VOTES=5
   PAD_SPOOF_MIN_RATIO=0.2
   ```
 
+- Để dùng lại vòng 4, chọn `PAD_ADAPTIVE_CONFIG_PATH=models/R7_SC_FULL_pi_dec22_clean_replay_round4_runtime.json` rồi khởi động lại tiến trình edge.
 - Track đủ điều kiện nhận diện khi cả 5 phiếu PAD gần nhất đều là REAL. Với 4 REAL và 1 SPOOF, tỷ lệ spoof đạt 0,2 và track bị chặn. Recognition chạy theo chu kỳ 1,0 giây, detection/PAD 0,2 giây. Camera yêu cầu 640×480/30 FPS theo cấu hình chung, giá trị thật phụ thuộc camera và driver.
 - ArcFace chạy worker riêng, một thread ONNX; queue 2, không chờ inference trong vòng camera. Lỗi PAD xóa vote và yêu cầu xác minh lại; kết quả cũ bị chặn theo track/mode/phiên xác minh.
 - Cache danh tính trên Pi dùng cho hiển thị, không thay thế xác nhận backend. TTL 30 giây, cosine tối thiểu 0,65.
